@@ -30,6 +30,7 @@ import { argv, cwd, exit } from "node:process";
 
 import {
   attachTo,
+  bereiteInstanzVor,
   Cdp,
   closeExtraLeaves,
   openExisting,
@@ -239,6 +240,13 @@ async function main(): Promise<void> {
     await cdp.mitschnitt((zeile) => console.log(`      » ${zeile}`));
     await requireVisible(cdp);
     await new Promise((r) => setTimeout(r, 3000));
+
+    // Frisches Profil: Vertrauensdialog bestätigen, Restricted Mode aufheben, Plugin laden, Aufnahmesprache setzen. Ohne den Aufruf zeigt jedes Bild
+    // den Vertrauensdialog, und das Plugin fehlt im Renderer (Brücke README § Frisches Profil vorbereiten).
+    const vor = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: "en" });
+    console.log(`Instanz: ${vor.hinweis}`);
+    // Der Sprach-Guard unten liest nur `localStorage.language`, das `sprache: "en"` selbst setzt; die Oberfläche kommt vom Start (`--lang=en-US`).
+    if (vor.sprachePasst === false) throw new Error(`Oberfläche nicht Englisch: ${vor.hinweis}`);
 
     // Sprache: die Bilder sind englisch (App-weit, localStorage UND obsidian.json).
     const sprache = await cdp.evaluate<string>(`return String(window.localStorage.getItem("language"));`);
