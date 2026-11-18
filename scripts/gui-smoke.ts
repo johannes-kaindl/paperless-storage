@@ -17,13 +17,8 @@
  * (CORE-TEST-02). Derselbe Fixture-Vault dient später auch `scripts/shots.ts`
  * (Skill `readme-shots`).
  *
- * Der Smoke läuft in einer **Zweitinstanz** mit eigenem Profil und eigenem Port, nie in der
- * regulären Instanz (Dach-AGENTS § Staging-Vaults). `--port` ist Pflicht, es gibt keinen
- * Standardport. Profil: aktuelle `.asar` der regulären Instanz ins `--user-data-dir` kopieren,
- * den Vault `paperless-storage` aus `$STAGING_VAULTS_DIR` und `"language":"en"` in dessen
- * `obsidian.json` eintragen, mit `--remote-debugging-port=<port>` starten, den CDP-Lock für den
- * eigenen Port halten (`python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label paperless-storage --intent … --exclusive focus --port <port>`).
- * Vertrauensdialog und Restricted Mode erledigt `bereiteInstanzVor`.
+ * Lauf: `tools/obsidian-cdp/messlauf.sh` (Dach, README § Messlauf in einem Aufruf) startet die Zweitinstanz, hält den Lock (`--exclusive focus`, davor, mit `export`)
+ * und räumt auf; das Rezept steht nur dort. Für diesen Treiber: `REPO=paperless-storage`.
  *
  * Die Embed-Punkte (3–5) brauchen eine Gegenstelle. Sind Server und Token in den Einstellungen
  * gesetzt (`--setup` mit `PAPERLESS_URL`/`PAPERLESS_TOKEN`), ist es die **echte** paperless-Instanz;
