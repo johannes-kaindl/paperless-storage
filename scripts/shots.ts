@@ -72,7 +72,6 @@ const PDF_SICHTBAR = `
 
 /** Notiz mit dem Embed oeffnen und warten, bis Obsidians PDF-Viewer wirklich steht. */
 async function notizMitEmbed(cdp: Cdp): Promise<boolean> {
-  await cdp.send("Page.bringToFront");
   await setAppConfig(cdp, "livePreview", true);
   // Erst auf eine andere Notiz: eine bereits offene Notiz rendert ihre Embeds beim erneuten
   // Oeffnen nicht neu und zeigt sonst den Zustand des vorigen Bildes (etwa den Offline-Hinweis).
@@ -119,7 +118,6 @@ const SHOTS: Shot[] = [
     name: "insert-document.png",
     klasse: "feature",
     async run(cdp) {
-      await cdp.send("Page.bringToFront");
       await setAppConfig(cdp, "livePreview", true);
       if (!(await openExisting(cdp, NOTE, "source"))) return null;
       await closeExtraLeaves(cdp);
@@ -240,7 +238,6 @@ async function main(): Promise<void> {
   try {
     await cdp.mitschnitt((zeile) => console.log(`      » ${zeile}`));
     await requireVisible(cdp);
-    await cdp.send("Page.bringToFront");
     await new Promise((r) => setTimeout(r, 3000));
 
     // Sprache: die Bilder sind englisch (App-weit, localStorage UND obsidian.json).
