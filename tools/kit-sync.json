@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.63.0"
+      "ref": "0.101.0"
     },
     "code-kit": {
-      "ref": "0.31.0"
+      "ref": "0.80.0"
     }
   },
   "targets": [
@@ -20,10 +20,9 @@
         "secret-value",
         "folder-scope",
         "rel-path",
-        {
-          "name": "filename-policy",
-          "ref": "0.63.0"
-        }
+        "filename-policy",
+        "error-message",
+        "fold-case"
       ]
     },
     {
@@ -32,7 +31,8 @@
       "from": "src/obsidian",
       "modules": [
         "folder-suggest",
-        "settings_walker"
+        "settings_walker",
+        "setting-body-host"
       ],
       "vendorJson": "src/vendor/kit"
     },
@@ -45,14 +45,8 @@
         "folder-hide",
         "confirm",
         "secret-store-loose",
-        {
-          "name": "safe-file-name",
-          "ref": "0.82.2"
-        },
-        {
-          "name": "plugin-api",
-          "ref": "0.82.2"
-        }
+        "safe-file-name",
+        "plugin-api"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -68,10 +62,7 @@
       "from": "src/pure",
       "modules": [
         "folder-hide",
-        {
-          "name": "filename-sanitizer-source",
-          "ref": "0.82.2"
-        }
+        "filename-sanitizer-source"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -89,6 +80,25 @@
         "obsidian-mock"
       ],
       "vendorJson": "src/vendor/kit"
+    },
+    {
+      "dir": "tests/vendor/kit",
+      "source": "obsidian-kit",
+      "from": "tests",
+      "modules": [
+        "filename-sanitizer-source.types.test.ts"
+      ],
+      "vendorJson": "src/vendor/kit",
+      "rewrite": [
+        [
+          "../src/pure/",
+          "../../../src/vendor/pure/"
+        ],
+        [
+          "../src/vendor/code-kit/pure/",
+          "../../../src/vendor/kit/"
+        ]
+      ]
     }
   ]
 }
