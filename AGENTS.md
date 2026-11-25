@@ -52,9 +52,7 @@ Derselbe Umgebungsvertrag gilt für `scripts/gui-smoke.ts -- --setup` (s. `docs/
 der getrackte Fixture-Vault (`docs/images/fixture/`) enthält nie Zugangsdaten, die kommen
 erst beim Vault-Aufbau aus der Umgebung in die (nicht getrackte) `data.json`.
 
-Server-Betrieb, Backup und Ressourcenlage sind hier nicht Thema; sie stehen in
-`40_Tools/paperless-ngx/CLAUDE.md` (maintainer-lokal) und im Vault-Hub
-`10_Pallas/60_Bereiche/70_Lernen/paperless-ngx/paperless-ngx.md`.
+Server-Betrieb, Backup und Ressourcenlage sind hier nicht Thema; sie stehen maintainer-lokal in der Server-Doku von paperless-ngx und im Vault-Hub zu paperless-ngx.
 
 ## Sprache
 

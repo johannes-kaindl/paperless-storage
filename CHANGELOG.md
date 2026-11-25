@@ -1,10 +1,12 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
 
 ## [Unreleased]
+
+### Changed
+
+- Kit pins move to obsidian-kit 0.111.0 and code-kit 0.91.1 (before: 0.102.0 and 0.82.0); the store scanner `eslint-plugin-obsidianmd` moves to 0.6.0. A free stub name (` 2`, ` 3`, …) is found with `firstFreeName` of the kit, the cache folder is made with `ensureDir` (missing parents included; a folder that cannot be made is now reported instead of failing later at the write), and the API reply is checked with `isPlainObject`. No other change in behaviour.
 
 ## [0.5.0] — 2026-11-11
 

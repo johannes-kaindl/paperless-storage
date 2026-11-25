@@ -17,6 +17,7 @@ function vaultDouble(initial: Record<string, string> = {}, folder = "cache") {
   for (const p of texts.keys()) mk(p);
   const vault = {
     getAbstractFileByPath: (p: string) => files.get(p) ?? null,
+    getFileByPath: (p: string) => files.get(p) ?? null,
     getFiles: () => [...files.values()],
     read: (f: TFile) => Promise.resolve(texts.get(f.path) ?? ""),
     create: (p: string, text: string) => { texts.set(p, text); return Promise.resolve(mk(p)); },

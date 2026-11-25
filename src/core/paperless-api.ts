@@ -5,6 +5,7 @@
 // download, metadata als Actions am DocumentViewSet).
 
 import type { FileVersion } from "./settings";
+import { isPlainObject } from "../vendor/kit/settings_schema";
 
 export interface ApiConfig {
   serverUrl: string;
@@ -107,9 +108,8 @@ export function parseSearchResults(text: string): DocumentSearchResult[] {
   if (!Array.isArray(results)) {
     throw new Error("Unexpected paperless response: missing 'results'");
   }
-  const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
   return (results as unknown[])
-    .filter(isRecord)
+    .filter(isPlainObject)
     .map((r) => ({
       id: typeof r["id"] === "number" ? r["id"] : null,
       title: typeof r["title"] === "string" ? r["title"] : "",

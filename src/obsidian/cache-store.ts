@@ -3,6 +3,7 @@
 
 import { normalizePath, TFile, type Vault } from "obsidian";
 import { isInFolder } from "../vendor/kit/folder-scope";
+import { ensureDir } from "../vendor/kit/ensure-dir";
 
 export class CacheStore {
   constructor(
@@ -14,8 +15,7 @@ export class CacheStore {
   ) {}
 
   file(path: string): TFile | null {
-    const found = this.vault.getAbstractFileByPath(normalizePath(path));
-    return found instanceof TFile ? found : null;
+    return this.vault.getFileByPath(normalizePath(path));
   }
 
   has(path: string): boolean {
@@ -79,11 +79,7 @@ export class CacheStore {
   private async ensureFolder(filePath: string): Promise<void> {
     const dir = filePath.slice(0, filePath.lastIndexOf("/"));
     if (!dir) return;
-    if (this.vault.getAbstractFileByPath(dir)) return;
-    try {
-      await this.vault.createFolder(dir);
-    } catch {
-      // Nebenlaeufig bereits angelegt — der naechste Zugriff findet ihn.
-    }
+    // Samt fehlender Eltern (code-kit ensureDir, ein Rennen ist kein Fehler); mkdir ueber vault.createFolder, damit vault.create danach den Ordner kennt.
+    await ensureDir({ exists: async (p) => this.vault.getAbstractFileByPath(p) !== null, mkdir: async (p) => { await this.vault.createFolder(p); } }, dir);
   }
 }

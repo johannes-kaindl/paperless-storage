@@ -3,6 +3,8 @@
 // Maszgeblich ist allein `id` — `title` und `checksum` sind Anzeige- und
 // Invalidierungs-Cache und duerfen vom Server abweichen.
 
+import { firstFreeName } from "../vendor/kit/filename-policy";
+
 export interface DocumentStub {
   id: number;
   title: string;
@@ -46,7 +48,7 @@ export function serializeStub(stub: DocumentStub): string {
 }
 
 /** Findet einen im Vault freien `<base>.paperless`-Pfad, mit " 2", " 3", … bei
- *  Kollision — Vault-Pfade muessen eindeutig sein, `vault.create()` wirft sonst.
+ *  Kollision (code-kit `firstFreeName`, Stil `space`) — Vault-Pfade muessen eindeutig sein, `vault.create()` wirft sonst.
  *  Rein: die Kollisionslogik ist ohne Vault-Mock testbar, der Aufrufer liefert die
  *  vorhandenen Pfade (z. B. aus `vault.getFiles().map(f => f.path)`). */
 export function uniqueStubPath(
@@ -56,11 +58,5 @@ export function uniqueStubPath(
 ): string {
   const dir = folder.replace(/\/+$/, "");
   const prefix = dir === "" ? "" : `${dir}/`;
-  let candidate = `${prefix}${base}.paperless`;
-  let n = 2;
-  while (existingPaths.has(candidate)) {
-    candidate = `${prefix}${base} ${n}.paperless`;
-    n++;
-  }
-  return candidate;
+  return prefix + firstFreeName(`${base}.paperless`, "file", (name) => existingPaths.has(`${prefix}${name}`));
 }

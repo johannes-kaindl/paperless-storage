@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.102.0"
+      "ref": "0.111.0"
     },
     "code-kit": {
-      "ref": "0.82.0"
+      "ref": "0.91.1"
     }
   },
   "targets": [
@@ -22,7 +22,10 @@
         "rel-path",
         "filename-policy",
         "error-message",
-        "fold-case"
+        "fold-case",
+        "ensure-dir",
+        "settings_schema",
+        "num"
       ]
     },
     {

@@ -27,6 +27,7 @@ function setup(serverTitles: Record<number, string>, extraDocs = 0) {
     vault: {
       getFiles: () => [...files.values()],
       getAbstractFileByPath: (p: string) => files.get(p) ?? null,
+      getFileByPath: (p: string) => files.get(p) ?? null,
       cachedRead: (f: TFile) => Promise.resolve(texts.get(f.path) ?? ""),
       modify, adapter,
     },

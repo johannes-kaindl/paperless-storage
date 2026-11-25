@@ -1,11 +1,11 @@
 {
   "source": "code-kit",
-  "version": "0.82.0",
-  "sha": "4e12a8e",
-  "vendored": "i18n.ts, error_body.ts, settings.ts, secrets.ts, secret-value.ts, folder-scope.ts, rel-path.ts, filename-policy.ts, error-message.ts, fold-case.ts",
+  "version": "0.91.1",
+  "sha": "512aa5c",
+  "vendored": "i18n.ts, error_body.ts, settings.ts, secrets.ts, secret-value.ts, folder-scope.ts, rel-path.ts, filename-policy.ts, error-message.ts, fold-case.ts, ensure-dir.ts, settings_schema.ts, num.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Seit obsidian-kit 2ab1bb5 liegt die domaenenfreie pure-Teilmenge in code-kit; welche Datei woher stammt, sagt ihr eigener Kopf. endpoint_config bewusst NICHT vendored: sein authHeaders() erzeugt 'Bearer', paperless braucht 'Token'.",
-  "obsidian_kit_version": "0.102.0",
-  "obsidian_kit_sha": "c8312d9",
+  "obsidian_kit_version": "0.111.0",
+  "obsidian_kit_sha": "3ba6442",
   "obsidian_kit_vendored": "folder-suggest.ts, settings_walker.ts, setting-body-host.ts, help-setting.ts, folder-hide.ts, confirm.ts, secret-store-loose.ts, safe-file-name.ts, plugin-api.ts, folder-hide.ts, filename-sanitizer-source.ts, obsidian-mock.ts, filename-sanitizer-source.types.test.ts",
   "license": "AGPL-3.0-or-later"
 }

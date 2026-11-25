@@ -3,7 +3,7 @@
 // entscheiden lassen, dann per app.fileManager.renameFile umbenennen — Obsidian zieht
 // darueber alle Links im Vault selbst nach (Spec §3.6).
 
-import { Notice, TFile, type App } from "obsidian";
+import { Notice, type App } from "obsidian";
 import { parseStub, serializeStub, uniqueStubPath, StubParseError } from "../core/stub";
 import { stubBaseName } from "./stub-name";
 import { documentMetaRequest, parseDocumentMeta, type DocumentMeta } from "../core/paperless-api";
@@ -87,17 +87,17 @@ export async function runTitleSync(deps: TitleSyncDeps): Promise<void> {
     const backupPath = `${deps.backupDir}/title-sync-backup-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
     const items: { path: string; content: string }[] = [];
     for (const plan of plans) {
-      const file = deps.app.vault.getAbstractFileByPath(plan.path);
-      if (file instanceof TFile) items.push({ path: plan.path, content: await deps.app.vault.cachedRead(file) });
+      const file = deps.app.vault.getFileByPath(plan.path);
+      if (file) items.push({ path: plan.path, content: await deps.app.vault.cachedRead(file) });
     }
     await deps.app.vault.adapter.write(backupPath, JSON.stringify({ items }, null, 2) + "\n");
     new Notice(t("notice.titleBackup", backupPath));
   }
 
   for (const plan of plans) {
-    const file = deps.app.vault.getAbstractFileByPath(plan.path);
+    const file = deps.app.vault.getFileByPath(plan.path);
     const oldStub = stubByPath.get(plan.path);
-    if (!(file instanceof TFile) || !oldStub) continue;
+    if (!file || !oldStub) continue;
 
     const dir = plan.path.includes("/") ? plan.path.slice(0, plan.path.lastIndexOf("/")) : "";
     const base = stubBaseName(deps.app, plan.newTitle);
@@ -107,8 +107,8 @@ export async function runTitleSync(deps: TitleSyncDeps): Promise<void> {
     const newPath = uniqueStubPath(dir, base, existingPaths);
 
     await deps.app.fileManager.renameFile(file, newPath);
-    const renamedFile = deps.app.vault.getAbstractFileByPath(newPath);
-    if (renamedFile instanceof TFile) {
+    const renamedFile = deps.app.vault.getFileByPath(newPath);
+    if (renamedFile) {
       await deps.app.vault.modify(renamedFile, serializeStub({ ...oldStub, title: plan.newTitle }));
     }
     renamed++;
