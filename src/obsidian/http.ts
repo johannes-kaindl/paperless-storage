@@ -1,33 +1,37 @@
 // PROF-OBS-12: `requestUrl` statt globalem `fetch` (nicht CORS- und nicht mobilsicher).
 // Der Transport wird injiziert, nie global gegriffen — dadurch bleibt der Kern testbar.
 //
-// `throw: false` ist entscheidend: sonst wirft requestUrl bei 4xx/5xx eine eigene
-// Fehlerform und der Rohbody geht verloren. Genau der wird fuer die Diagnose gebraucht.
+// Die Anfrage laeuft ueber das Kit (`requestWithTimeout`): `throw: false` (der Rohbody bleibt fuer die Diagnose
+// erhalten) und eine Frist. Ohne Frist haengt eine Einbettung fuer immer in „Loading document…", wenn der Server
+// die Verbindung annimmt und nie antwortet, und die Reihung je Cache-Datei haengt mit ihr.
 
-import { requestUrl } from "obsidian";
 import type { RequestSpec } from "../core/paperless-api";
 import { PaperlessHttpError } from "../core/errors";
+import { requestWithTimeout, type RequestOk, type RequestWithTimeoutOptions } from "../vendor/kit-obsidian/request";
 
 export interface Transport {
   text(spec: RequestSpec): Promise<string>;
   binary(spec: RequestSpec): Promise<ArrayBuffer>;
 }
 
-export function obsidianTransport(): Transport {
+/** Frist fuer Metadaten und Suche. */
+export const TEXT_TIMEOUT_MS = 30_000;
+/** Frist fuer den Download eines Dokuments: grosse Scans ueber eine langsame Mobilverbindung brauchen Minuten. */
+export const BINARY_TIMEOUT_MS = 300_000;
+
+export function obsidianTransport(deps: Pick<RequestWithTimeoutOptions, "request" | "timers"> = {}): Transport {
+  async function send(spec: RequestSpec, timeoutMs: number): Promise<RequestOk> {
+    const res = await requestWithTimeout({ url: spec.url, headers: spec.headers }, { ...deps, timeoutMs });
+    if (res.ok) return res;
+    if (res.kind === "http") throw new PaperlessHttpError(res.status, res.text ?? "");
+    throw new Error(res.message);
+  }
   return {
     async text(spec) {
-      const res = await requestUrl({ url: spec.url, headers: spec.headers, throw: false });
-      if (res.status < 200 || res.status >= 300) {
-        throw new PaperlessHttpError(res.status, res.text ?? "");
-      }
-      return res.text;
+      return (await send(spec, TEXT_TIMEOUT_MS)).text;
     },
     async binary(spec) {
-      const res = await requestUrl({ url: spec.url, headers: spec.headers, throw: false });
-      if (res.status < 200 || res.status >= 300) {
-        throw new PaperlessHttpError(res.status, res.text ?? "");
-      }
-      return res.arrayBuffer;
+      return (await send(spec, BINARY_TIMEOUT_MS)).arrayBuffer;
     },
   };
 }

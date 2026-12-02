@@ -1,21 +1,26 @@
 // Der Cache liegt in einem sichtbaren Ordner: Obsidian ignoriert Dot-Ordner vollstaendig,
 // darin liegende Dateien sind keine TFile und fuer den nativen PDF-Viewer unsichtbar.
 
-import { normalizePath, TFile, type Vault } from "obsidian";
+import { normalizePath, TFile, type App } from "obsidian";
+import { foldCase } from "../vendor/kit/fold-case";
 import { isInFolder } from "../vendor/kit/folder-scope";
-import { ensureDir } from "../vendor/kit/ensure-dir";
+import { isRecord } from "../vendor/kit/is-record";
+import { ensureVaultFolder } from "../vendor/kit-obsidian/vault-folder";
 
 export class CacheStore {
   constructor(
-    private readonly vault: Vault,
+    private readonly app: App,
     private readonly folder: () => string,
-    /** app.fileManager.trashFile — respektiert die Papierkorb-Einstellung des Nutzers,
-     *  anders als vault.delete (obsidianmd/prefer-file-manager-trash-file). */
-    private readonly trash: (file: TFile) => Promise<void>,
   ) {}
 
+  /** Die Datei am Pfad. Steht der Ordner auf der Platte in anderer Gross-/Kleinschreibung als in der Einstellung,
+   *  wird dorthin geschrieben (`ensureVaultFolder` nimmt den vorhandenen Ordner) — dann findet auch das Lesen sie. */
   file(path: string): TFile | null {
-    return this.vault.getFileByPath(normalizePath(path));
+    const normalized = normalizePath(path);
+    const exact = this.app.vault.getFileByPath(normalized);
+    if (exact) return exact;
+    const wanted = foldCase(normalized);
+    return this.app.vault.getFiles().find((f) => foldCase(f.path) === wanted) ?? null;
   }
 
   has(path: string): boolean {
@@ -23,14 +28,12 @@ export class CacheStore {
   }
 
   async store(path: string, bytes: ArrayBuffer): Promise<TFile> {
-    const normalized = normalizePath(path);
-    await this.ensureFolder(normalized);
-    const existing = this.file(normalized);
+    const existing = this.file(path);
     if (existing) {
-      await this.vault.modifyBinary(existing, bytes);
+      await this.app.vault.modifyBinary(existing, bytes);
       return existing;
     }
-    return await this.vault.createBinary(normalized, bytes);
+    return await this.app.vault.createBinary(await this.prepare(path), bytes);
   }
 
   /** Sidecar neben dem Cache-PDF (`<id>.json`): haelt die Pruefsumme, mit der das PDF geladen wurde.
@@ -45,8 +48,8 @@ export class CacheStore {
     const file = this.file(this.sidecarPath(pdfPath));
     if (!file) return undefined;
     try {
-      const parsed: unknown = JSON.parse(await this.vault.read(file));
-      const value = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>)["checksum"] : undefined;
+      const parsed: unknown = JSON.parse(await this.app.vault.read(file));
+      const value = isRecord(parsed) ? parsed["checksum"] : undefined;
       return typeof value === "string" && value !== "" ? value : undefined;
     } catch {
       return undefined;
@@ -55,11 +58,10 @@ export class CacheStore {
 
   async writeChecksum(pdfPath: string, checksum: string): Promise<void> {
     const path = this.sidecarPath(pdfPath);
-    await this.ensureFolder(path);
     const text = JSON.stringify({ checksum }) + "\n";
     const existing = this.file(path);
-    if (existing) await this.vault.modify(existing, text);
-    else await this.vault.create(path, text);
+    if (existing) await this.app.vault.modify(existing, text);
+    else await this.app.vault.create(await this.prepare(path), text);
   }
 
   /** Loescht alle gecachten Dateien samt Pruefsummen-Sidecars. Gibt die Anzahl der PDFs zurueck. */
@@ -69,17 +71,25 @@ export class CacheStore {
     // Segmente, alle Tiefen, der Ordner selbst nicht, leerer Ordner enthaelt nichts) vergleicht in Normalform C und kennt `./`, `/` am
     // Anfang und Ende; der Vergleich per `startsWith(dir + "/")` kannte nichts davon.
     const dir = this.folder().trim();
-    const victims = this.vault
+    // Steht der Ordner genau so im Vault, gilt die Schreibung; sonst der anders geschriebene, in den `store` geschrieben hat.
+    const ignoreCase = this.app.vault.getFolderByPath(normalizePath(dir)) === null;
+    const victims = this.app.vault
       .getFiles()
-      .filter((f) => isInFolder(f.path, dir) && (f.extension === "pdf" || f.extension === "json"));
-    for (const f of victims) await this.trash(f);
+      .filter((f) => isInFolder(f.path, dir, { ignoreCase }) && (f.extension === "pdf" || f.extension === "json"));
+    // `fileManager.trashFile` respektiert die Papierkorb-Einstellung des Nutzers, anders als `vault.delete`.
+    for (const f of victims) await this.app.fileManager.trashFile(f);
     return victims.filter((f) => f.extension === "pdf").length;
   }
 
-  private async ensureFolder(filePath: string): Promise<void> {
-    const dir = filePath.slice(0, filePath.lastIndexOf("/"));
-    if (!dir) return;
-    // Samt fehlender Eltern (code-kit ensureDir, ein Rennen ist kein Fehler); mkdir ueber vault.createFolder, damit vault.create danach den Ordner kennt.
-    await ensureDir({ exists: async (p) => this.vault.getAbstractFileByPath(p) !== null, mkdir: async (p) => { await this.vault.createFolder(p); } }, dir);
+  /** Legt den Ordner der Datei samt Eltern an (Kit `ensureVaultFolder`) und gibt den Pfad in der Schreibung
+   *  zurueck, die auf der Platte steht. Wirft, wenn der Ordner nicht anzulegen ist. */
+  private async prepare(filePath: string): Promise<string> {
+    const normalized = normalizePath(filePath);
+    const slash = normalized.lastIndexOf("/");
+    if (slash < 0) return normalized;
+    const folder = await ensureVaultFolder(this.app, normalized.slice(0, slash));
+    if (!folder.ok) throw new Error(folder.message);
+    const name = normalized.slice(slash + 1);
+    return folder.path === "" ? name : `${folder.path}/${name}`;
   }
 }

@@ -50,7 +50,7 @@ Most messages appear inside the embed itself, some as a notice at the top right.
 
 ### "Server unreachable and no cached copy available."
 
-**Cause:** The document has never been downloaded on this device and the server could not be reached (or answered with an error) — wrong address, http instead of https, wrong port, server offline, a certificate Obsidian does not trust, or your phone is outside the network that reaches paperless.
+**Cause:** The document has never been downloaded on this device and the server could not be reached (or answered with an error, or did not answer within 30 seconds; a download is given up after 5 minutes) — wrong address, http instead of https, wrong port, server offline, a certificate Obsidian does not trust, or your phone is outside the network that reaches paperless.
 
 **Fix:** Open the Server URL in the browser of the same device. Use the same address in Settings, without a trailing path such as `/api`. On a phone, connect to the VPN or network paperless lives in.
 

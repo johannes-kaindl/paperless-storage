@@ -15,17 +15,34 @@ function vaultDouble(initial: Record<string, string> = {}, folder = "cache") {
     return f;
   };
   for (const p of texts.keys()) mk(p);
+  const dirs = new Set<string>();
+  for (const p of texts.keys()) if (p.includes("/")) dirs.add(p.slice(0, p.lastIndexOf("/")));
+  const children = (parent: string, all: Iterable<string>) => {
+    const prefix = parent === "/" ? "" : `${parent}/`;
+    return [...all].filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"));
+  };
   const vault = {
+    configDir: ".obsidian",
     getAbstractFileByPath: (p: string) => files.get(p) ?? null,
     getFileByPath: (p: string) => files.get(p) ?? null,
+    getFolderByPath: (p: string) => (dirs.has(p) ? { path: p } : null),
     getFiles: () => [...files.values()],
     read: (f: TFile) => Promise.resolve(texts.get(f.path) ?? ""),
     create: (p: string, text: string) => { texts.set(p, text); return Promise.resolve(mk(p)); },
     modify: (f: TFile, text: string) => { texts.set(f.path, text); return Promise.resolve(); },
-    createFolder: () => Promise.resolve(),
+    createBinary: (p: string) => { texts.set(p, "bin"); return Promise.resolve(mk(p)); },
+    modifyBinary: (f: TFile) => { texts.set(f.path, "bin2"); return Promise.resolve(); },
+    createFolder: (p: string) => { dirs.add(p); return Promise.resolve(); },
+    adapter: {
+      exists: (p: string) => Promise.resolve(dirs.has(p) || files.has(p)),
+      stat: (p: string) => Promise.resolve(dirs.has(p) ? { type: "folder" } : files.has(p) ? { type: "file" } : null),
+      list: (p: string) => Promise.resolve({ folders: children(p, dirs), files: children(p, files.keys()) }),
+      mkdir: (p: string) => { dirs.add(p); return Promise.resolve(); },
+    },
   };
   const trash = vi.fn((f: TFile) => { files.delete(f.path); texts.delete(f.path); return Promise.resolve(); });
-  return { store: new CacheStore(vault as never, () => folder, trash), texts, trash, mk };
+  const app = { vault, fileManager: { trashFile: trash } };
+  return { store: new CacheStore(app as never, () => folder), texts, dirs, trash, mk };
 }
 
 describe("CacheStore — Pruefsummen-Sidecar", () => {
@@ -93,5 +110,26 @@ describe("CacheStore — Pruefsummen-Sidecar", () => {
     mk("C\u00e4che/7.pdf");
     expect(await store.clear()).toBe(1);
     expect(trash).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CacheStore — Cache-Ordner in anderer Schreibung", () => {
+  it("schreibt in den vorhandenen Ordner und findet die Datei unter dem Pfad aus der Einstellung wieder", async () => {
+    const { store, texts, dirs } = vaultDouble({ "Cache/alt.pdf": "x" }, "cache");
+    const file = await store.store("cache/7.pdf", new ArrayBuffer(1));
+    expect(file.path).toBe("Cache/7.pdf");
+    expect([...dirs]).toEqual(["Cache"]);
+    expect(store.has("cache/7.pdf")).toBe(true);
+    await store.writeChecksum("cache/7.pdf", "abc");
+    expect(texts.has("Cache/7.json")).toBe(true);
+    expect(await store.readChecksum("cache/7.pdf")).toBe("abc");
+  });
+
+  it("leert den anders geschriebenen Ordner, aber nicht den gleichnamigen daneben, wenn der eigene da ist", async () => {
+    const anders = vaultDouble({ "Cache/1.pdf": "x" }, "cache");
+    expect(await anders.store.clear()).toBe(1);
+    const beide = vaultDouble({ "Cache/1.pdf": "x", "cache/2.pdf": "y" }, "cache");
+    expect(await beide.store.clear()).toBe(1);
+    expect(beide.texts.has("Cache/1.pdf")).toBe(true);
   });
 });

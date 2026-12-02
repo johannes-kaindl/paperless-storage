@@ -14,6 +14,9 @@ export interface PaperlessSettings {
   embedHeight: number | null;
 }
 
+/** Die ID dieses Plugins (manifest.json): fuer den Einstellungs-Tab und als Absender gegenueber `filename-sanitizer`. */
+export const PLUGIN_ID = "paperless-storage";
+
 /** Feste ID des Schluesselbund-Eintrags: lowercase-alphanumerisch mit Bindestrichen, wie SecretStorage sie verlangt. */
 export const API_TOKEN_SECRET_ID = "paperless-storage-api-token";
 

@@ -2,7 +2,7 @@
 
 **Dokumente aus deiner [paperless-ngx](https://docs.paperless-ngx.com/)-Instanz direkt in Notizen einbetten — im Lesefluss, nicht über einen Link.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/paperless-storage?label=release)](https://github.com/johannes-kaindl/paperless-storage/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.8.7%2B%20·%20Desktop%20%26%20Mobil-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/paperless-storage?label=release)](https://github.com/johannes-kaindl/paperless-storage/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20·%20Desktop%20%26%20Mobil-7c3aed)
 
 > [🇬🇧 English](https://github.com/johannes-kaindl/paperless-storage/blob/main/README.md) · 🇩🇪 Deutsch
 
@@ -23,7 +23,7 @@ paperless-ngx kann öffentliche Freigabe-Links für ein Dokument erzeugen, aber 
 
 ## Voraussetzungen
 
-- **Obsidian 1.8.7+**, Desktop und Mobil (`isDesktopOnly: false` — das Plugin nutzt keine Node- oder Electron-API: es holt über Obsidians `requestUrl`, cacht über die Vault-API und zeigt Dokumente im eingebauten PDF-Betrachter).
+- **Obsidian 1.15.1+**, Desktop und Mobil (`isDesktopOnly: false` — das Plugin nutzt keine Node- oder Electron-API: es holt über Obsidians `requestUrl`, cacht über die Vault-API und zeigt Dokumente im eingebauten PDF-Betrachter).
 - Eine erreichbare **paperless-ngx**-Instanz und ein **API-Token** dafür (in den Einstellungen von paperless selbst anzulegen).
 
 ## Installation
@@ -74,7 +74,7 @@ Obsidian zeigt beim Umbenennen einer `.paperless`-Datei seinen eigenen Dialog �
 | Einstellung (Bezeichnung in Obsidian, englisch) | Wirkung | Standard |
 |---|---|---|
 | Server URL | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
-| API token | Token für diese Instanz, in paperless selbst angelegt. | *(leer)* |
+| API token | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät (auf jedem Gerät neu eingeben). | *(leer)* |
 | Cache folder | Vault-Ordner, in dem heruntergeladene PDFs liegen. | `_paperless-storage/` |
 | Hide cache folder | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
 | File version | Welche Fassung eingebettet und gecacht wird — das durchsuchbare Archiv-PDF oder die Originaldatei. | Archiv |

@@ -1,5 +1,5 @@
 // Der API-Token lag im Klartext in data.json (wandert mit jedem Vault-Sync). Jetzt: Obsidians
-// Schluesselbund, Migration beim ersten Laden, Klartext mit Hinweis auf Obsidian vor 1.11.4.
+// Schluesselbund, Migration beim ersten Laden; nimmt er den Wert nicht an, bleibt der Klartext.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearNotices, noticeTexts } from "./notice-helper";
 
@@ -11,7 +11,6 @@ vi.mock("../../src/obsidian/title-sync-runner", () => ({ runTitleSync: vi.fn() }
 
 import PaperlessStoragePlugin from "../../src/obsidian/main";
 import { API_TOKEN_SECRET_ID } from "../../src/core/settings";
-import { t } from "../../src/core/i18n";
 
 function keychain() {
   const values = new Map<string, string>();
@@ -71,21 +70,17 @@ describe("API-Token im Schluesselbund", () => {
     expect(p.saved().apiToken).toBe("");
   });
 
-  it("ohne Schluesselbund (Obsidian vor 1.11.4) bleibt der Token in data.json — mit Hinweis, ohne Verlust", async () => {
-    const p = plugin(undefined, { apiToken: "tok-alt" });
+  it("ein unlesbarer Schluesselbund laesst den Token in data.json stehen, ohne Verlust", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const kaputt = () => { throw new Error("locked"); };
+    const p = plugin({ getSecret: kaputt, setSecret: kaputt, listSecrets: () => [] }, { apiToken: "tok-alt" });
     await p.onload();
     expect(p.settings.apiToken).toBe("tok-alt");
-    expect(p.saved()?.apiToken ?? "tok-alt").toBe("tok-alt");
-    expect(noticeTexts()).toEqual([t("notice.tokenPlaintext")]);
     p.settings.apiToken = "tok-2";
     await p.saveSettings();
     expect(p.saved().apiToken).toBe("tok-2");
-  });
-
-  it("ohne Schluesselbund und ohne Token kein Hinweis (ein Nutzer ohne Token sieht keine Warnung)", async () => {
-    const p = plugin(undefined, null);
-    await p.onload();
-    expect(noticeTexts()).toEqual([]);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("ein Schluesselbund, der den Wert verwirft, laesst ihn in data.json stehen (Klartext mit Warnung, kein Verlust)", async () => {

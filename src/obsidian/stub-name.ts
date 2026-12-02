@@ -1,7 +1,7 @@
 import type { App } from "obsidian";
+import { PLUGIN_ID } from "../core/settings";
 import { safeFileName } from "../vendor/kit-obsidian/safe-file-name";
 
-const PLUGIN_ID = "paperless-storage";
 /** Obergrenze für den Namen ohne Endung, in Zeichen (handhabbare Länge; `.paperless` kommt dahinter). */
 const MAX_BASE_CHARS = 100;
 /** Und in UTF-8-Bytes: ein Dateiname hat höchstens 255 Bytes, `.paperless` braucht zehn davon. */

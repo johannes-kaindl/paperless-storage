@@ -52,7 +52,7 @@ Die meisten Meldungen erscheinen in der Einbettung selbst, einige als Hinweis ob
 
 ### „Server nicht erreichbar, keine zwischengespeicherte Fassung vorhanden."
 
-**Ursache:** Das Dokument wurde auf diesem Gerät noch nie geladen, und der Server war nicht erreichbar (oder antwortete mit einem Fehler) — falsche Adresse, http statt https, falscher Port, Server aus, ein Zertifikat, dem Obsidian nicht traut, oder das Handy ist außerhalb des Netzes, das paperless erreicht.
+**Ursache:** Das Dokument wurde auf diesem Gerät noch nie geladen, und der Server war nicht erreichbar (oder antwortete mit einem Fehler oder gar nicht binnen 30 Sekunden; ein Download wird nach 5 Minuten aufgegeben) — falsche Adresse, http statt https, falscher Port, Server aus, ein Zertifikat, dem Obsidian nicht traut, oder das Handy ist außerhalb des Netzes, das paperless erreicht.
 
 **Abhilfe:** Die Server URL im Browser desselben Geräts öffnen. Dieselbe Adresse in den Einstellungen eintragen, ohne Pfad wie `/api`. Am Handy mit dem VPN bzw. dem Netz verbinden, in dem paperless liegt.
 

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.111.0"
+      "ref": "0.116.0"
     },
     "code-kit": {
-      "ref": "0.91.1"
+      "ref": "0.97.0"
     }
   },
   "targets": [
@@ -25,7 +25,11 @@
         "fold-case",
         "ensure-dir",
         "settings_schema",
-        "num"
+        "num",
+        "is-record",
+        "timeout",
+        "redact",
+        "regexp-escape"
       ]
     },
     {
@@ -33,9 +37,7 @@
       "source": "obsidian-kit",
       "from": "src/obsidian",
       "modules": [
-        "folder-suggest",
-        "settings_walker",
-        "setting-body-host"
+        "folder-suggest"
       ],
       "vendorJson": "src/vendor/kit"
     },
@@ -47,9 +49,14 @@
         "help-setting",
         "folder-hide",
         "confirm",
-        "secret-store-loose",
+        "secrets",
         "safe-file-name",
-        "plugin-api"
+        "plugin-api",
+        "vault-folder",
+        "plugin-settings",
+        "plugin-language",
+        "request",
+        "clock"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [

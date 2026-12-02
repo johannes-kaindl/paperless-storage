@@ -2,7 +2,7 @@
 
 **Embed documents from your [paperless-ngx](https://docs.paperless-ngx.com/) instance directly in your notes — read in the flow of your writing, not through a link.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/paperless-storage?label=release)](https://github.com/johannes-kaindl/paperless-storage/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.8.7%2B%20·%20desktop%20%26%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/paperless-storage?label=release)](https://github.com/johannes-kaindl/paperless-storage/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20·%20desktop%20%26%20mobile-7c3aed)
 
 > 🇬🇧 English · [🇩🇪 Deutsch](https://github.com/johannes-kaindl/paperless-storage/blob/main/README.de.md)
 
@@ -21,7 +21,7 @@ paperless-ngx can generate public share links for a document, but a link like th
 
 ## Requirements
 
-- **Obsidian 1.8.7+**, desktop and mobile. The plugin uses no Node or Electron API: it fetches over Obsidian's own `requestUrl`, caches through the vault API, and displays documents in Obsidian's built-in PDF viewer — all of which exist on mobile too.
+- **Obsidian 1.15.1+**, desktop and mobile. The plugin uses no Node or Electron API: it fetches over Obsidian's own `requestUrl`, caches through the vault API, and displays documents in Obsidian's built-in PDF viewer — all of which exist on mobile too.
 - A reachable **paperless-ngx** instance and an **API token** for it (created under paperless' own settings).
 
 ## Install
@@ -72,7 +72,7 @@ Obsidian shows its own "Update internal links?" confirmation dialog when a `.pap
 | Setting | Effect | Default |
 |---|---|---|
 | Server URL | Base URL of your paperless-ngx instance. | *(empty)* |
-| API token | Token for that instance, created under paperless' own settings. Stored in Obsidian's keychain on this device (enter it again on each device); Obsidian before 1.11.4 has no keychain, so the token stays in the plugin's `data.json` there. | *(empty)* |
+| API token | Token for that instance, created under paperless' own settings. Stored in Obsidian's keychain on this device (enter it again on each device). | *(empty)* |
 | Cache folder | Vault folder where downloaded PDFs are cached. | `_paperless-storage/` |
 | Hide cache folder | Hides the cache folder in the file explorer (it stays a normal, syncable folder — only the display is suppressed). | on |
 | File version | Which version of the document to embed and cache — the searchable archive PDF, or the original file. | Archive |

@@ -77,7 +77,7 @@ const PUNKTE = [
   "5. FileView öffnet die .paperless-Datei im ganzen Pane",
   "6. Settings-Tab zeichnet alle definierten Zeilen",
   "9. Geänderte Prüfsumme lädt das Dokument neu, eine unveränderte nicht (Sidecar)",
-  "7. API-Token-Zeile ist maskiert (Render-Hatch greift in beiden Pfaden)",
+  "7. API-Token-Zeile ist maskiert (Render-Hatch greift)",
   "7b. Die Hilfe-Zeile steht als erste Zeile im Tab, mit Text-Knopf und Icon-Knopf",
   "8a. Kein liegen gebliebener Smoke-Cache-Ordner aus einem abgebrochenen Vorlauf",
   "8. Cache-Leeren ruft fileManager.trashFile (Papierkorb-Einstellung des Nutzers)",
@@ -579,15 +579,13 @@ async function main(): Promise<void> {
 
     // --- 6./7. Settings-Tab zeichnet seine Zeilen wirklich -------------------
     // Regressions-Gegenstand von d182c67 (0.1.2): der Tab definiert seine Zeilen
-    // deklarativ (`getSettingDefinitions`) und zeichnet DIESELBE Struktur im
-    // `display()`-Fallback nach. Welchen der beiden Pfade der Host nimmt, entscheidet
-    // dessen Version — die vitest-Tests sehen weder den echten Host noch die echte
-    // `Setting`-API und koennen deshalb nur die Definitionsliste pruefen, nicht das
-    // Ergebnis. Hier wird das Ergebnis geprueft: stehen die Zeilen im DOM?
+    // deklarativ (`getSettingDefinitions`), gezeichnet werden sie vom Host. Die
+    // vitest-Tests sehen weder den echten Host noch die echte `Setting`-API und koennen
+    // deshalb nur die Definitionsliste pruefen, nicht das Ergebnis. Hier wird das
+    // Ergebnis geprueft: stehen die Zeilen im DOM?
     interface SettingsProbe {
       ok: boolean;
       reason?: string;
-      displayCalled?: boolean;
       expected?: string[];
       missing?: string[];
       tokenInputType?: string | null;
@@ -600,18 +598,13 @@ async function main(): Promise<void> {
       if (typeof app.setting.open !== "function" || typeof app.setting.openTabById !== "function") {
         return { ok: false, reason: "app.setting.open/openTabById fehlt in dieser Obsidian-Version" };
       }
-      // Faellt der Tab hinter d182c67 zurueck (nur display(), keine Definitionsliste) —
+      // Faellt der Tab hinter d182c67 zurueck (keine Definitionsliste) —
       // dann ist das ein roter Pruefpunkt, kein Abbruch. Sonst risse die Gegenprobe
       // gegen eine aeltere Plugin-Version den ganzen Smoke mit.
       if (typeof tab.getSettingDefinitions !== "function") {
         return { ok: false, reason: "Tab hat kein getSettingDefinitions() — deklarative Settings fehlen" };
       }
       const expected = tab.getSettingDefinitions().map((d) => d.name);
-
-      // Verraet, welchen Pfad der Host gewaehlt hat: ab 1.13 ruft er display() nicht mehr.
-      let displayCalled = false;
-      const originalDisplay = tab.display;
-      tab.display = function (...args) { displayCalled = true; return originalDisplay.apply(this, args); };
 
       // NICHT app.setting.containerEl: ab 1.13 zeichnet der Host die Einstellungen in ein
       // ausgelagertes FENSTER (eigenes Dokument), waehrend containerEl der leere
@@ -630,8 +623,8 @@ async function main(): Promise<void> {
           if (expected.every((n) => names.includes(n))) break;
           await new Promise((r) => setTimeout(r, 100));
         }
-      } finally {
-        tab.display = originalDisplay;
+      } catch (e) {
+        return { ok: false, reason: "Einstellungen nicht zu öffnen: " + String(e) };
       }
 
       const tokenItem = Array.from(scope().querySelectorAll(".setting-item")).find(
@@ -642,25 +635,21 @@ async function main(): Promise<void> {
       app.setting.close();
       return {
         ok: true,
-        displayCalled,
         expected,
         missing: expected.filter((n) => !names.includes(n)),
         tokenInputType: type,
       };
     `);
-    const settingsPath = settings.displayCalled
-      ? "display()-Fallback"
-      : "deklarativ (getSettingDefinitions)";
     record(
       "6. Settings-Tab zeichnet alle definierten Zeilen",
       settings.ok === true && settings.missing?.length === 0,
       settings.ok
-        ? `Pfad: ${settingsPath} · ${settings.expected?.length ?? 0} Zeilen` +
+        ? `${settings.expected?.length ?? 0} Zeilen` +
             (settings.missing?.length ? ` · fehlt: ${settings.missing.join(", ")}` : "")
         : (settings.reason ?? "unbekannt"),
     );
     record(
-      "7. API-Token-Zeile ist maskiert (Render-Hatch greift in beiden Pfaden)",
+      "7. API-Token-Zeile ist maskiert (Render-Hatch greift)",
       settings.tokenInputType === "password",
       settings.ok ? `input.type: ${settings.tokenInputType ?? "(kein Eingabefeld)"}` : "Tab nicht geöffnet",
     );

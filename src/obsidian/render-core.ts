@@ -2,13 +2,14 @@
 // Muster „Adapter um einen Kern" aus 3d-codeblocks. Fehlerbehandlung, Ladezustand und
 // Cache-Logik liegen dadurch an genau einer Stelle.
 
-import { Component, TFile, setIcon, type App } from "obsidian";
+import { Component, Notice, TFile, setIcon, type App } from "obsidian";
 import { parseStub, StubParseError } from "../core/stub";
 import { cachePath, needsRefresh } from "../core/cache-policy";
 import { documentFileRequest, documentMetaRequest, parseDocumentMeta } from "../core/paperless-api";
 import type { DocumentMeta } from "../core/paperless-api";
 import { PaperlessHttpError } from "../core/errors";
-import { isConfigured, resolveCacheFolder, type PaperlessSettings } from "../core/settings";
+import { isConfigured, PLUGIN_ID, resolveCacheFolder, type PaperlessSettings } from "../core/settings";
+import { openPluginSettings } from "../vendor/kit-obsidian/plugin-settings";
 import { t } from "../core/i18n";
 import type { Transport } from "./http";
 import type { CacheStore } from "./cache-store";
@@ -77,7 +78,7 @@ export async function renderStub(
   const settings = deps.settings();
 
   const retry: MessageAction = { label: t("retry"), run: () => { void renderStub(deps, stubFile, containerEl, parent); } };
-  const openSettings: MessageAction = { label: t("openSettings"), run: () => { openPluginSettings(deps.app); } };
+  const openSettings: MessageAction = { label: t("openSettings"), run: () => { if (!openPluginSettings(deps.app, PLUGIN_ID)) new Notice(t("notice.openSettingsManually")); } };
 
   if (!isConfigured(settings)) {
     message(containerEl, t("notConfigured"), "warning", [openSettings]);
@@ -201,17 +202,6 @@ const MESSAGE_ICON: Record<MessageKind, string> = {
 interface MessageAction {
   label: string;
   run: () => void;
-}
-
-/** Die ID dieses Plugins fuer `app.setting.openTabById`. */
-const PLUGIN_ID = "paperless-storage";
-
-/** Oeffnet die Plugin-Einstellungen. `app.setting` ist nicht Teil der oeffentlichen Typen: mit
- *  Feature-Detection, damit sein Verschwinden nur den Knopf wirkungslos macht. */
-function openPluginSettings(app: App): void {
-  const setting = (app as unknown as { setting?: { open?: () => void; openTabById?: (id: string) => void } }).setting;
-  setting?.open?.();
-  setting?.openTabById?.(PLUGIN_ID);
 }
 
 /** Zeichnet (oder ersetzt) eine Meldung mit Icon, `is-*`-Klasse, `aria-live` und optionalen Knoepfen. */

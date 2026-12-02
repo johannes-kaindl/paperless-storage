@@ -6,7 +6,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- Kit pins move to obsidian-kit 0.111.0 and code-kit 0.91.1 (before: 0.102.0 and 0.82.0); the store scanner `eslint-plugin-obsidianmd` moves to 0.6.0. A free stub name (` 2`, ` 3`, …) is found with `firstFreeName` of the kit, the cache folder is made with `ensureDir` (missing parents included; a folder that cannot be made is now reported instead of failing later at the write), and the API reply is checked with `isPlainObject`. No other change in behaviour.
+- **Paperless Storage now needs Obsidian 1.15.1 or newer** (before: 1.8.7). The settings page is drawn by Obsidian itself from the plugin's definitions, and the API token always goes to Obsidian's keychain; the notice for versions without a keychain is gone.
+- Kit pins move to obsidian-kit 0.116.0 and code-kit 0.97.0 (before: 0.102.0 and 0.82.0); the store scanner `eslint-plugin-obsidianmd` moves to 0.6.0. Opening the settings from an embed, reading the display language, creating the cache folder, the help row in the settings, a free stub name (` 2`, ` 3`, …) and the check of the API reply now come from the shared kit.
+
+### Fixed
+
+- **A server that accepts the connection and never answers no longer leaves an embed at "Loading document…" for good.** Metadata and search requests are given up after 30 seconds, a document download after 5 minutes; the embed then shows the cached copy or the matching message with **Retry**.
+- A cache folder that exists in a different spelling than in the settings (`Paperless` for `paperless`) is now used: documents are written there, found again for offline reading, and removed by **Clear document cache**.
 
 ## [0.5.0] — 2026-11-11
 
