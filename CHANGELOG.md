@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-02
+
 ### Fixed
 
 - **Clear document cache only removes files in the cache folder spelled exactly as in the settings.** Since 0.6.0 a folder that differed only in upper or lower case (`Paperless` for `paperless`) was cleared too, including your own PDFs and JSON files in it. If the configured folder does not exist, nothing is removed now and a notice names the folder with the other spelling. While only that other folder exists, downloads are still cached and read there. If both spellings exist (possible on case-sensitive file systems), only the configured one is read and written.
