@@ -111,7 +111,7 @@ Die meisten Meldungen erscheinen in der Einbettung selbst, einige als Hinweis ob
 
 **Ursache:** **Hide cache folder** blendet nur die Ordnerzeile im Dateibaum aus; Ordner und Dateien bleiben im Vault und werden wie alles andere synchronisiert. Es gilt für den unter **Cache folder** eingetragenen Ordner. Benennst du den Cache-Ordner in den Einstellungen um, wird der alte Ordner weder verschoben noch gelöscht und ist wieder sichtbar; neue Downloads landen im neuen Ordner.
 
-**Abhilfe:** **Hide cache folder** nach Bedarf an- oder ausschalten. Einen alten Cache-Ordner von Hand löschen, wenn du ihn nicht mehr brauchst. **Clear document cache** entfernt nur die PDFs im aktuell eingestellten Ordner.
+**Abhilfe:** **Hide cache folder** nach Bedarf an- oder ausschalten. Einen alten Cache-Ordner von Hand löschen, wenn du ihn nicht mehr brauchst. **Clear document cache** entfernt nur die PDFs im aktuell eingestellten Ordner, in genau dieser Schreibung; gibt es nur einen anders geschriebenen Ordner, wird nichts entfernt, und der Hinweis nennt ihn.
 
 ### Ein Umbenennen wirkt eingefroren
 

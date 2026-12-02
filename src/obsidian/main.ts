@@ -85,8 +85,10 @@ export default class PaperlessStoragePlugin extends Plugin {
           cancelLabel: t("confirm.cancel"),
         });
         if (!go) return;
-        const n = await cache.clear();
-        new Notice(t("notice.cacheCleared", n));
+        const result = await cache.clear();
+        if (result.ok) new Notice(t("notice.cacheCleared", result.removed));
+        else if (result.existing.length === 0) new Notice(t("notice.cacheFolderMissing", result.folder));
+        else new Notice(t("notice.cacheFolderOtherSpelling", result.folder, result.existing.join(", ")), 10000);
       },
     });
 

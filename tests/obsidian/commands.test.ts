@@ -25,7 +25,7 @@ async function loaded(lang: "en" | "de" = "en") {
   const trashed: string[] = [];
   const app = {
     workspace: { rootSplit: { doc: {} }, onLayoutReady: (cb: () => void) => cb() },
-    vault: { getFiles: () => [{ path: "_paperless-storage/1.pdf", extension: "pdf" }], getAbstractFileByPath: () => null, getFileByPath: () => null, getFolderByPath: () => ({}) },
+    vault: { getFiles: () => [{ path: "_paperless-storage/1.pdf", extension: "pdf" }], getAbstractFileByPath: () => null, getFileByPath: () => null, getFolderByPath: (): object | null => ({}), getAllFolders: (): Array<{ path: string }> => [] },
     secretStorage: (() => { const m = new Map<string, string>(); return { getSecret: (id: string) => m.get(id) ?? null, setSecret: (id: string, v: string) => void m.set(id, v), listSecrets: () => [...m.keys()] }; })(),
     fileManager: { trashFile: (f: { path: string }) => { trashed.push(f.path); return Promise.resolve(); } },
   };
@@ -35,7 +35,7 @@ async function loaded(lang: "en" | "de" = "en") {
   p.loadData = vi.fn(() => Promise.resolve({ serverUrl: "https://p.example", apiToken: "T" }));
   await p.onload();
   setLang(lang);
-  return { p, trashed, commands: (p as unknown as { commands: Array<{ id: string; name: string; callback?: () => unknown }> }).commands };
+  return { p, app, trashed, commands: (p as unknown as { commands: Array<{ id: string; name: string; callback?: () => unknown }> }).commands };
 }
 
 beforeEach(() => {
@@ -61,6 +61,30 @@ describe("Clear document cache fragt nach", () => {
     await commands.find((c) => c.id === "clear-cache")?.callback?.();
     expect(trashed).toEqual([]);
     expect(noticeTexts()).toEqual([]);
+  });
+});
+
+describe("Clear document cache bei fehlendem Ordner", () => {
+  for (const lang of ["en", "de"] as const) {
+    it(`loescht nichts und nennt den anders geschriebenen Ordner (${lang})`, async () => {
+      const { commands, trashed, app } = await loaded(lang);
+      app.vault.getFiles = () => [{ path: "_Paperless-Storage/1.pdf", extension: "pdf" }];
+      app.vault.getFolderByPath = () => null;
+      app.vault.getAllFolders = () => [{ path: "_Paperless-Storage" }];
+      await commands.find((c) => c.id === "clear-cache")?.callback?.();
+      expect(trashed).toEqual([]);
+      expect(noticeTexts()).toEqual([t("notice.cacheFolderOtherSpelling", "_paperless-storage", "_Paperless-Storage")]);
+      expect(noticeTexts()[0]).toContain("_Paperless-Storage");
+    });
+  }
+
+  it("ohne jeden Ordner sagt der Hinweis, dass nichts entfernt wurde", async () => {
+    const { commands, trashed, app } = await loaded();
+    app.vault.getFiles = () => [];
+    app.vault.getFolderByPath = () => null;
+    await commands.find((c) => c.id === "clear-cache")?.callback?.();
+    expect(trashed).toEqual([]);
+    expect(noticeTexts()).toEqual([t("notice.cacheFolderMissing", "_paperless-storage")]);
   });
 });
 

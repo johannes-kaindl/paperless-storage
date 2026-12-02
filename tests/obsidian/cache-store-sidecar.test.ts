@@ -27,6 +27,7 @@ function vaultDouble(initial: Record<string, string> = {}, folder = "cache") {
     getFileByPath: (p: string) => files.get(p) ?? null,
     getFolderByPath: (p: string) => (dirs.has(p) ? { path: p } : null),
     getFiles: () => [...files.values()],
+    getAllFolders: () => [...dirs].map((path) => ({ path })),
     read: (f: TFile) => Promise.resolve(texts.get(f.path) ?? ""),
     create: (p: string, text: string) => { texts.set(p, text); return Promise.resolve(mk(p)); },
     modify: (f: TFile, text: string) => { texts.set(f.path, text); return Promise.resolve(); },
@@ -75,7 +76,7 @@ describe("CacheStore — Pruefsummen-Sidecar", () => {
   it("clear() entfernt PDFs UND Sidecars, zaehlt aber nur die PDFs", async () => {
     const { store, trash, mk } = vaultDouble({ "cache/7.json": '{"checksum":"a"}', "other/x.json": "{}" });
     mk("cache/7.pdf");
-    expect(await store.clear()).toBe(1);
+    expect(await store.clear()).toEqual({ ok: true, removed: 1 });
     const gone = trash.mock.calls.map((c) => c[0].path).sort();
     expect(gone).toEqual(["cache/7.json", "cache/7.pdf"]);
   });
@@ -83,7 +84,7 @@ describe("CacheStore — Pruefsummen-Sidecar", () => {
   it("clear() trifft nur den Cache-Ordner, nicht einen Ordner mit gleichem Namensanfang (Kit folder-scope)", async () => {
     const { store, trash, mk } = vaultDouble({ "cache-archiv/1.json": "{}", "cache/7.json": "{}" });
     mk("cache-archiv/1.pdf"); mk("cache/7.pdf");
-    expect(await store.clear()).toBe(1);
+    expect(await store.clear()).toEqual({ ok: true, removed: 1 });
     expect(trash.mock.calls.map((c) => c[0].path).sort()).toEqual(["cache/7.json", "cache/7.pdf"]);
   });
 
@@ -91,7 +92,7 @@ describe("CacheStore — Pruefsummen-Sidecar", () => {
     for (const setting of ["cache/", " cache ", "./cache", "/cache"]) {
       const { store, trash, mk } = vaultDouble({}, setting);
       mk("cache/7.pdf");
-      expect(await store.clear(), setting).toBe(1);
+      expect(await store.clear(), setting).toEqual({ ok: true, removed: 1 });
       expect(trash).toHaveBeenCalledTimes(1);
     }
   });
@@ -100,7 +101,7 @@ describe("CacheStore — Pruefsummen-Sidecar", () => {
     for (const setting of ["", "  ", "/", "."]) {
       const { store, trash, mk } = vaultDouble({}, setting);
       mk("notes/a.pdf"); mk("cache/7.pdf");
-      expect(await store.clear(), JSON.stringify(setting)).toBe(0);
+      expect(await store.clear(), JSON.stringify(setting)).toEqual({ ok: true, removed: 0 });
       expect(trash).not.toHaveBeenCalled();
     }
   });
@@ -108,7 +109,7 @@ describe("CacheStore — Pruefsummen-Sidecar", () => {
   it("clear() vergleicht Umlaute in Normalform C: zerlegte Eingabe trifft den zusammengesetzten Ordner", async () => {
     const { store, trash, mk } = vaultDouble({}, "Ca\u0308che");
     mk("C\u00e4che/7.pdf");
-    expect(await store.clear()).toBe(1);
+    expect(await store.clear()).toEqual({ ok: true, removed: 1 });
     expect(trash).toHaveBeenCalledTimes(1);
   });
 });
@@ -125,11 +126,45 @@ describe("CacheStore — Cache-Ordner in anderer Schreibung", () => {
     expect(await store.readChecksum("cache/7.pdf")).toBe("abc");
   });
 
-  it("leert den anders geschriebenen Ordner, aber nicht den gleichnamigen daneben, wenn der eigene da ist", async () => {
-    const anders = vaultDouble({ "Cache/1.pdf": "x" }, "cache");
-    expect(await anders.store.clear()).toBe(1);
-    const beide = vaultDouble({ "Cache/1.pdf": "x", "cache/2.pdf": "y" }, "cache");
-    expect(await beide.store.clear()).toBe(1);
-    expect(beide.texts.has("Cache/1.pdf")).toBe(true);
+  // Datenschutz: geloescht wird nur im exakt eingestellten Ordner. Ein Ordner in anderer Schreibung kann dem Nutzer
+  // gehoeren (eigene PDFs, JSON); auf Linux koennen sogar beide nebeneinander stehen.
+  it("loescht NICHTS in einem Ordner, der nur in anderer Schreibung dasteht, und nennt ihn", async () => {
+    const { store, texts, trash } = vaultDouble({ "Cache/1.pdf": "x", "Cache/1.json": "{}" }, "cache");
+    expect(await store.clear()).toEqual({ ok: false, folder: "cache", existing: ["Cache"] });
+    expect(trash).not.toHaveBeenCalled();
+    expect(texts.has("Cache/1.pdf")).toBe(true);
+  });
+
+  it("nennt auch den uebergeordneten Ordner in seiner Schreibung", async () => {
+    const { store, trash } = vaultDouble({ "A/Cache/1.pdf": "x" }, "./a/cache/");
+    expect(await store.clear()).toEqual({ ok: false, folder: "a/cache", existing: ["A/Cache"] });
+    expect(trash).not.toHaveBeenCalled();
+  });
+
+  it("ohne Ordner in irgendeiner Schreibung: nichts geloescht, keine Namen", async () => {
+    const { store, trash } = vaultDouble({ "notes/a.pdf": "x" }, "cache");
+    expect(await store.clear()).toEqual({ ok: false, folder: "cache", existing: [] });
+    expect(trash).not.toHaveBeenCalled();
+  });
+
+  it("der eingestellte Ordner ist da, aber leer: 0 entfernt, kein Hinweis", async () => {
+    const { store, dirs } = vaultDouble({ "Cache/1.pdf": "x" }, "cache");
+    dirs.add("cache");
+    expect(await store.clear()).toEqual({ ok: true, removed: 0 });
+  });
+
+  it("stehen beide Schreibungen da, trifft clear() nur die eingestellte", async () => {
+    const { store, texts } = vaultDouble({ "Cache/1.pdf": "x", "cache/2.pdf": "y" }, "cache");
+    expect(await store.clear()).toEqual({ ok: true, removed: 1 });
+    expect(texts.has("Cache/1.pdf")).toBe(true);
+  });
+
+  it("steht der eingestellte Ordner da, lesen und schreiben has/store nicht in den anders geschriebenen", async () => {
+    const { store, texts, dirs } = vaultDouble({ "Cache/7.pdf": "fremd" }, "cache");
+    dirs.add("cache");
+    expect(store.has("cache/7.pdf")).toBe(false);
+    const file = await store.store("cache/7.pdf", new ArrayBuffer(1));
+    expect(file.path).toBe("cache/7.pdf");
+    expect(texts.get("Cache/7.pdf")).toBe("fremd");
   });
 });

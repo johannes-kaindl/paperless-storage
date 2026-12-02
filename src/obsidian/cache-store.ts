@@ -5,7 +5,12 @@ import { normalizePath, TFile, type App } from "obsidian";
 import { foldCase } from "../vendor/kit/fold-case";
 import { isInFolder } from "../vendor/kit/folder-scope";
 import { isRecord } from "../vendor/kit/is-record";
+import { normalizeRelPath } from "../vendor/kit/rel-path";
 import { ensureVaultFolder } from "../vendor/kit-obsidian/vault-folder";
+
+/** Ergebnis von `clear()`: geloescht, oder nichts, weil der eingestellte Ordner so nicht im Vault steht.
+ *  `existing` nennt Ordner, die sich nur in der Gross-/Kleinschreibung unterscheiden. */
+export type ClearResult = { ok: true; removed: number } | { ok: false; folder: string; existing: string[] };
 
 export class CacheStore {
   constructor(
@@ -13,12 +18,16 @@ export class CacheStore {
     private readonly folder: () => string,
   ) {}
 
-  /** Die Datei am Pfad. Steht der Ordner auf der Platte in anderer Gross-/Kleinschreibung als in der Einstellung,
-   *  wird dorthin geschrieben (`ensureVaultFolder` nimmt den vorhandenen Ordner) — dann findet auch das Lesen sie. */
+  /** Die Datei am Pfad. Fehlt der Ordner in der eingestellten Schreibung und steht er in anderer Gross-/Kleinschreibung
+   *  auf der Platte, wird dorthin geschrieben (`ensureVaultFolder` nimmt den vorhandenen Ordner) — dann findet auch das
+   *  Lesen sie. Steht der eingestellte Ordner da, gilt nur er: ein gleichnamiger daneben (case-sensitives Dateisystem)
+   *  wird weder gelesen noch ueberschrieben. */
   file(path: string): TFile | null {
     const normalized = normalizePath(path);
     const exact = this.app.vault.getFileByPath(normalized);
     if (exact) return exact;
+    const slash = normalized.lastIndexOf("/");
+    if (slash > 0 && this.app.vault.getFolderByPath(normalized.slice(0, slash))) return null;
     const wanted = foldCase(normalized);
     return this.app.vault.getFiles().find((f) => foldCase(f.path) === wanted) ?? null;
   }
@@ -64,21 +73,30 @@ export class CacheStore {
     else await this.app.vault.create(await this.prepare(path), text);
   }
 
-  /** Loescht alle gecachten Dateien samt Pruefsummen-Sidecars. Gibt die Anzahl der PDFs zurueck. */
-  async clear(): Promise<number> {
+  /** Loescht alle gecachten Dateien samt Pruefsummen-Sidecars, NUR im eingestellten Ordner in genau dieser Schreibung.
+   *  `removed` zaehlt die PDFs. Fehlt der Ordner, wird nichts geloescht (kein Rueckfall auf eine andere Schreibung: der
+   *  anders geschriebene Ordner kann dem Nutzer gehoeren). */
+  async clear(): Promise<ClearResult> {
     // Der Ordner aus der Einstellung wird VOR dem Aufruf getrimmt (Kit folder-scope: kein Trimmen von Leerraum). Ein leerer Name
     // ist nicht „der ganze Vault“ — `clear()` raeumte sonst jede PDF und jede JSON-Datei weg. `isInFolder` (Standard: ganze
-    // Segmente, alle Tiefen, der Ordner selbst nicht, leerer Ordner enthaelt nichts) vergleicht in Normalform C und kennt `./`, `/` am
-    // Anfang und Ende; der Vergleich per `startsWith(dir + "/")` kannte nichts davon.
+    // Segmente, alle Tiefen, der Ordner selbst nicht, leerer Ordner enthaelt nichts, Gross-/Kleinschreibung zaehlt) vergleicht
+    // in Normalform C und kennt `./`, `/` am Anfang und Ende; der Vergleich per `startsWith(dir + "/")` kannte nichts davon.
     const dir = this.folder().trim();
-    // Steht der Ordner genau so im Vault, gilt die Schreibung; sonst der anders geschriebene, in den `store` geschrieben hat.
-    const ignoreCase = this.app.vault.getFolderByPath(normalizePath(dir)) === null;
     const victims = this.app.vault
       .getFiles()
-      .filter((f) => isInFolder(f.path, dir, { ignoreCase }) && (f.extension === "pdf" || f.extension === "json"));
+      .filter((f) => isInFolder(f.path, dir) && (f.extension === "pdf" || f.extension === "json"));
+    if (victims.length === 0) {
+      const rel = normalizeRelPath(dir, { absolute: "strip", allowEmpty: true });
+      const wanted = rel.ok ? normalizePath(rel.path) : "";
+      if (rel.ok && rel.path !== "" && !this.app.vault.getFolderByPath(wanted)) {
+        const folded = foldCase(wanted);
+        const existing = this.app.vault.getAllFolders().map((f) => f.path).filter((p) => foldCase(p) === folded);
+        return { ok: false, folder: wanted, existing };
+      }
+    }
     // `fileManager.trashFile` respektiert die Papierkorb-Einstellung des Nutzers, anders als `vault.delete`.
     for (const f of victims) await this.app.fileManager.trashFile(f);
-    return victims.filter((f) => f.extension === "pdf").length;
+    return { ok: true, removed: victims.filter((f) => f.extension === "pdf").length };
   }
 
   /** Legt den Ordner der Datei samt Eltern an (Kit `ensureVaultFolder`) und gibt den Pfad in der Schreibung

@@ -109,7 +109,7 @@ Most messages appear inside the embed itself, some as a notice at the top right.
 
 **Cause:** **Hide cache folder** only hides the folder row in the file explorer; the folder and its files stay in the vault and are synced like any other. It applies to the folder named in **Cache folder**. If you rename the cache folder in the settings, the old folder is neither moved nor deleted and becomes visible again; new downloads go to the new folder.
 
-**Fix:** Switch **Hide cache folder** on or off as you like. Delete an old cache folder by hand if you no longer need it. **Clear document cache** removes only the PDFs in the folder currently set.
+**Fix:** Switch **Hide cache folder** on or off as you like. Delete an old cache folder by hand if you no longer need it. **Clear document cache** removes only the PDFs in the folder currently set, in exactly that spelling; if only a differently spelled folder exists, nothing is removed and the notice names it.
 
 ### A rename seems to hang
 
