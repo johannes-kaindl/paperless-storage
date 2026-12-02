@@ -1,7 +1,7 @@
 {
   "id": "paperless-storage",
   "name": "Paperless Storage",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "minAppVersion": "1.15.1",
   "description": "Embed documents from your paperless-ngx instance directly in your notes.",
   "author": "Johannes Kaindl",

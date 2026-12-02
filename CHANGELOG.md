@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-02
+
 ### Changed
 
 - **Paperless Storage now needs Obsidian 1.15.1 or newer** (before: 1.8.7). The settings page is drawn by Obsidian itself from the plugin's definitions, and the API token always goes to Obsidian's keychain; the notice for versions without a keychain is gone.
