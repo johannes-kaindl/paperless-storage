@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.1, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Fuehrt den Befehl "Synchronize document titles" aus: alle .paperless-Stubs im Vault
 // lesen, aktuelle Titel vom Server holen, das reine planTitleSync() (core/title-sync.ts)
 // entscheiden lassen, dann per app.fileManager.renameFile umbenennen — Obsidian zieht
@@ -99,7 +99,7 @@ async function applyPlans(deps: TitleSyncDeps, plans: RenamePlan[], stubByPath: 
   const run = await startRunSnapshot(deps.app, { pluginId: PLUGIN_ID, origin: "title-sync" });
   const captured = new Set(plans.map((p) => p.path));
   await run.capture([...captured]);
-  new Notice(t("notice.titleBackup", `${deps.app.vault.configDir}/plugins/${PLUGIN_ID}/snapshots/by-run/${run.id}`));
+  new Notice(t("notice.titleBackup", `${deps.app.vault.configDir}/plugins/${PLUGIN_ID}/${run.id}`));
   let renamed = 0;
   try {
     for (const plan of plans) {
