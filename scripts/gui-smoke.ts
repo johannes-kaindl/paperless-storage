@@ -5,7 +5,7 @@
  * Warum getrackt (CORE-TEST-02 b): ein Treiber, der nur im Session-Scratchpad liegt,
  * existiert genau einmal und ist beim nächsten Mal wieder Handarbeit.
  *
- * Was er prüft, das die 74 vitest-Tests strukturell nicht können: echtes
+ * Was er prüft, das die vitest-Tests strukturell nicht können: echtes
  * `embedRegistry`-Verhalten, Obsidians eigenen PDF-Viewer, echte Theme-/Explorer-DOM-
  * Mutationen — die Naht zum Host.
  *
@@ -170,12 +170,12 @@ async function main(): Promise<void> {
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
       if (p) {
-        ${previousCacheFolder !== null ? `p.settings.cacheFolder = ${JSON.stringify(previousCacheFolder)};` : ""}
-        ${previousEmbedHeight !== "unset" ? `p.settings.embedHeight = ${JSON.stringify(previousEmbedHeight)};` : ""}
-        ${previousServer !== null ? `p.settings.serverUrl = ${JSON.stringify(previousServer.serverUrl)}; p.settings.apiToken = ${JSON.stringify(previousServer.apiToken)};` : ""}
-        ${previousHideCacheFolder !== null ? `p.settings.hideCacheFolder = ${JSON.stringify(previousHideCacheFolder)};` : ""}
-        await p.saveSettings();
-        ${previousHideCacheFolder !== null ? "if (p.applyCacheFolderVisibility) p.applyCacheFolderVisibility();" : ""}
+        ${previousCacheFolder !== null ? `p.controller.settings.cacheFolder = ${JSON.stringify(previousCacheFolder)};` : ""}
+        ${previousEmbedHeight !== "unset" ? `p.controller.settings.embedHeight = ${JSON.stringify(previousEmbedHeight)};` : ""}
+        ${previousServer !== null ? `p.controller.settings.serverUrl = ${JSON.stringify(previousServer.serverUrl)}; p.controller.settings.apiToken = ${JSON.stringify(previousServer.apiToken)};` : ""}
+        ${previousHideCacheFolder !== null ? `p.controller.settings.hideCacheFolder = ${JSON.stringify(previousHideCacheFolder)};` : ""}
+        await p.controller.saveSettings();
+        ${previousHideCacheFolder !== null ? "if (p.controller.applyCacheFolderVisibility) p.controller.applyCacheFolderVisibility();" : ""}
       }
       return true;
     `);
@@ -271,7 +271,7 @@ async function main(): Promise<void> {
         const roh = await app.vault.adapter.read(app.vault.configDir + "/plugins/" + ${JSON.stringify(PLUGIN_ID)} + "/manifest.json");
         aufPlatte = JSON.parse(roh).version;
       } catch (e) { aufPlatte = undefined; }
-      return { ok: true, version: p.manifest.version, aufPlatte, configured: !!(p.settings.serverUrl && p.settings.apiToken) };
+      return { ok: true, version: p.manifest.version, aufPlatte, configured: !!(p.controller.settings.serverUrl && p.controller.settings.apiToken) };
     `);
     if (!plugin.ok) throw new Error(`Plugin ${PLUGIN_ID} ist nicht geladen (${vorbereitet.hinweis}). Erst \`npm run deploy\`.`);
     // Gegenstelle der Embed-Punkte (3–5): sind Server und Token gesetzt, ist es die echte
@@ -284,14 +284,14 @@ async function main(): Promise<void> {
     } else {
       demo = await startDemoServer(0);
       previousServer = await cdp.evaluate<{ serverUrl: string; apiToken: string }>(`
-        const s = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings;
+        const s = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings;
         return { serverUrl: s.serverUrl ?? "", apiToken: s.apiToken ?? "" };
       `);
       await cdp.evaluate(`
         const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-        p.settings.serverUrl = ${JSON.stringify(demo.url)};
-        p.settings.apiToken = ${JSON.stringify(DEMO_TOKEN)};
-        await p.saveSettings();
+        p.controller.settings.serverUrl = ${JSON.stringify(demo.url)};
+        p.controller.settings.apiToken = ${JSON.stringify(DEMO_TOKEN)};
+        await p.controller.saveSettings();
         return true;
       `);
       if (docArg === undefined) docId = 101;
@@ -306,7 +306,7 @@ async function main(): Promise<void> {
 
     const cacheFolder = await cdp.evaluate<string>(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      const raw = (p.settings.cacheFolder ?? "").trim();
+      const raw = (p.controller.settings.cacheFolder ?? "").trim();
       const chosen = raw === "" ? "_paperless-storage" : raw;
       return chosen.replace(/^\\/+|\\/+$/g, "");
     `);
@@ -323,10 +323,10 @@ async function main(): Promise<void> {
     `);
 
     previousHideCacheFolder = await cdp.evaluate<boolean>(`
-      return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.hideCacheFolder;
+      return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.hideCacheFolder;
     `);
     previousEmbedHeight = await cdp.evaluate<number | null>(`
-      return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.embedHeight;
+      return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.embedHeight;
     `);
 
     // --- 1./2. Cache-Ordner-Sichtbarkeit (Kit folder-hide, Constructable Stylesheet) ---
@@ -334,9 +334,9 @@ async function main(): Promise<void> {
     // kurzen `Runtime.evaluate`-Aufrufen nach — `Cdp.send` bricht sonst nach 30 s ab.
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.hideCacheFolder = true;
-      await p.saveSettings();
-      p.applyCacheFolderVisibility();
+      p.controller.settings.hideCacheFolder = true;
+      await p.controller.saveSettings();
+      p.controller.applyCacheFolderVisibility();
       return true;
     `);
     const hiddenState = await pollUntil<string>(
@@ -356,9 +356,9 @@ async function main(): Promise<void> {
 
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.hideCacheFolder = false;
-      await p.saveSettings();
-      p.applyCacheFolderVisibility();
+      p.controller.settings.hideCacheFolder = false;
+      await p.controller.saveSettings();
+      p.controller.applyCacheFolderVisibility();
       return true;
     `);
     const visibleState = await pollUntil<string>(
@@ -382,9 +382,9 @@ async function main(): Promise<void> {
     // hat gar kein Kinder-Element — deshalb vorher aufklappen (fileItems[..].setCollapsed).
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.hideCacheFolder = true;
-      await p.saveSettings();
-      p.applyCacheFolderVisibility();
+      p.controller.settings.hideCacheFolder = true;
+      await p.controller.saveSettings();
+      p.controller.applyCacheFolderVisibility();
       const view = app.workspace.getLeavesOfType("file-explorer")[0]?.view;
       await view?.fileItems?.[${JSON.stringify(cacheFolder)}]?.setCollapsed?.(false);
       return true;
@@ -415,8 +415,8 @@ async function main(): Promise<void> {
         await new Promise((r) => setTimeout(r, 1500));
         const popDoc = leaf.view.containerEl.ownerDocument;
         const mainDoc = app.workspace.rootSplit.doc;
-        p.settings.hideCacheFolder = false; p.applyCacheFolderVisibility();
-        p.settings.hideCacheFolder = true;  p.applyCacheFolderVisibility();
+        p.controller.settings.hideCacheFolder = false; p.controller.applyCacheFolderVisibility();
+        p.controller.settings.hideCacheFolder = true;  p.controller.applyCacheFolderVisibility();
         const mine = (d) => [...d.adoptedStyleSheets].some((s) =>
           [...s.cssRules].some((r) => r.cssText.includes(${JSON.stringify(cacheFolder)})));
         return JSON.stringify({ separate: popDoc !== mainDoc, main: mine(mainDoc), pop: mine(popDoc) });
@@ -435,17 +435,17 @@ async function main(): Promise<void> {
     // während der restlichen Checks).
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.hideCacheFolder = ${JSON.stringify(previousHideCacheFolder)};
-      await p.saveSettings();
-      p.applyCacheFolderVisibility();
+      p.controller.settings.hideCacheFolder = ${JSON.stringify(previousHideCacheFolder)};
+      await p.controller.saveSettings();
+      p.controller.applyCacheFolderVisibility();
       return true;
     `);
 
     // --- Szene fuer Embed-/Hoehe-Checks herstellen ---------------------------
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.embedHeight = 500;
-      await p.saveSettings();
+      p.controller.settings.embedHeight = 500;
+      await p.controller.saveSettings();
 
       const stubBody = JSON.stringify({ id: ${docId}, title: "GUI-Smoke" }, null, 2) + "\\n";
       const stubPath = ${JSON.stringify(SMOKE_STUB)};
@@ -497,7 +497,7 @@ async function main(): Promise<void> {
     );
 
     // --- 4. Embed-Hoehe uebersteht Obsidians Zwei-Schub-Ueberschreiben --------
-    // render-core.ts applyEmbedHeight(): Obsidians PDF-Viewer setzt die eigene Hoehe in
+    // Kit-App render-core.ts applyEmbedHeight(): Obsidians PDF-Viewer setzt die eigene Hoehe in
     // ZWEI Schueben (erste Layout-Passe ~300-600ms, zweite nach vollstaendiger
     // Seitenberechnung ~1s spaeter). Ein einmalig abgemeldeter Observer faengt nur die
     // erste ab (Regressions-Gegenstand von Commit 3334377/22d0af6).
@@ -609,7 +609,7 @@ async function main(): Promise<void> {
       // NICHT app.setting.containerEl: ab 1.13 zeichnet der Host die Einstellungen in ein
       // ausgelagertes FENSTER (eigenes Dokument), waehrend containerEl der leere
       // modal-container des Hauptfensters bleibt — gemessen 2026-08-14, derselbe
-      // Fallstrick, den main.ts bei applyCacheFolderVisibility schon traegt. Der Tab
+      // Fallstrick, den der Controller (Kit-App) bei applyCacheFolderVisibility schon traegt. Der Tab
       // zeigt in beiden Welten auf seinen eigenen Inhalt.
       const scope = () => tab.containerEl ?? app.setting.containerEl;
       let names = [];
@@ -689,7 +689,7 @@ async function main(): Promise<void> {
     // aufgerufen wird, ist am Ergebnis nicht ablesbar — beide lassen die Datei
     // verschwinden. Der Check misst deshalb den Aufruf selbst.
     previousCacheFolder = await cdp.evaluate<string>(`
-      return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.cacheFolder;
+      return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.cacheFolder;
     `);
     // 8a — ein per Ctrl-C abgebrochener Vorlauf haette `previousCacheFolder` NIE
     // zurueckgeschrieben; der hier gelesene Wert waere dann schon der Smoke-Ordner statt des
@@ -719,9 +719,9 @@ async function main(): Promise<void> {
     if (!einstellungenZu.hauptAktiv) console.log("WARNUNG: Hauptfenster nicht aktiv nach dem Schliessen der Einstellungen");
     const trash = await cdp.evaluate<TrashProbe>(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.cacheFolder = ${JSON.stringify(SMOKE_CACHE_FOLDER)};
-      await p.saveSettings();
-      p.applyCacheFolderVisibility();
+      p.controller.settings.cacheFolder = ${JSON.stringify(SMOKE_CACHE_FOLDER)};
+      await p.controller.saveSettings();
+      p.controller.applyCacheFolderVisibility();
 
       const folder = ${JSON.stringify(SMOKE_CACHE_FOLDER)};
       if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder);

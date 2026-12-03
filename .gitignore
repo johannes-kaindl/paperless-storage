@@ -10,3 +10,4 @@ data.json
 
 # Gebuendelter Aufnahme-Treiber (npm run shots)
 .shots.mjs
+.paperless-lab.mjs

@@ -1,0 +1,178 @@
+// vendored from obsidian-kit@0.117.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
+
+import { Notice, type App, type Plugin } from "obsidian";
+import { mergeSettings } from "../../../kit/settings";
+import { t } from "../../../kit/i18n";
+import { loadSecretValue, persistSecretValue } from "../../../kit/secret-value";
+import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
+import { confirmAction } from "../../../kit-obsidian/confirm";
+import { obsidianSecretStore } from "../../../kit-obsidian/secrets";
+import {
+  DEFAULT_SETTINGS,
+  isConfigured,
+  resolveCacheFolder,
+  API_TOKEN_SECRET_ID,
+  type PaperlessSettings,
+} from "../core/settings";
+import { searchRequest } from "../core/paperless-api";
+import { PaperlessHttpError, describeHttpError } from "../core/errors";
+import { obsidianTransport } from "./http";
+import { CacheStore } from "./cache-store";
+import { registerPaperlessEmbed } from "./embed";
+import { PaperlessFileView, VIEW_TYPE_PAPERLESS } from "./file-view";
+import { PaperlessSettingTab } from "./settings-tab";
+import { runTitleSync } from "./title-sync-runner";
+import { InsertDocumentModal } from "./insert-modal";
+
+export class PaperlessStorageController {
+  settings: PaperlessSettings = DEFAULT_SETTINGS;
+  private folderHide: FolderHideHandle | null = null;
+  private readonly app: App;
+
+  constructor(private readonly plugin: Plugin) {
+    this.app = plugin.app;
+  }
+
+  async load(): Promise<void> {
+    this.settings = mergeSettings(DEFAULT_SETTINGS, await this.plugin.loadData());
+    // Der API-Token gehoert in Obsidians Schluesselbund, nicht in data.json (Klartext, wandert mit jedem
+    // Vault-Sync). Ein Altwert wird beim ersten Laden hinuebergehoben und in der Datei geleert; im Speicher
+    // steht er weiter unter `settings.apiToken`, die Netzwege aendern sich nicht. Nimmt der Schluesselbund
+    // den Wert nicht an, bleibt er in data.json (kein stiller Verlust).
+    const tokenLoad = loadSecretValue(this.settings.apiToken, obsidianSecretStore(this.app), API_TOKEN_SECRET_ID);
+    this.settings.apiToken = tokenLoad.value;
+    if (tokenLoad.error !== undefined) console.warn(`[paperless-storage] API token stays in data.json — ${tokenLoad.error}`);
+    if (tokenLoad.dirty) await this.saveSettings();
+
+    const cache = new CacheStore(this.app, () => resolveCacheFolder(this.settings));
+    const deps = {
+      app: this.app,
+      transport: obsidianTransport(),
+      cache,
+      settings: () => this.settings,
+    };
+
+    // Nicht-werfende Registrierungen zuerst (PROF-OBS-13).
+    this.plugin.addSettingTab(new PaperlessSettingTab(this.plugin, this));
+    // Nach onLayoutReady: der Griff braucht rootSplit.doc, das Dokument des Datei-Explorers.
+    this.app.workspace.onLayoutReady(() => this.applyCacheFolderVisibility());
+    this.plugin.register(() => {
+      this.folderHide?.remove();
+      this.folderHide = null;
+    });
+
+    const unregister = registerPaperlessEmbed(deps);
+    if (unregister) {
+      this.plugin.register(unregister);
+    } else {
+      new Notice(t("notice.embedsUnavailable"));
+    }
+
+    this.plugin.registerView(VIEW_TYPE_PAPERLESS, (leaf) => new PaperlessFileView(leaf, deps));
+    try {
+      this.plugin.registerExtensions(["paperless"], VIEW_TYPE_PAPERLESS);
+    } catch (e) {
+      console.warn("[paperless-storage] could not claim '.paperless' as a file view:", e);
+    }
+
+    this.plugin.addCommand({
+      id: "clear-cache",
+      name: t("command.clearCache"),
+      callback: async () => {
+        // Rueckfrage: das Leeren verwirft alle zwischengespeicherten Dokumente (und damit die
+        // Offline-Lesbarkeit, bis sie neu geladen sind).
+        const go = await confirmAction(this.app, {
+          title: t("confirm.clear.title"),
+          message: t("confirm.clear.body"),
+          confirmLabel: t("confirm.clear.ok"),
+          cancelLabel: t("confirm.cancel"),
+        });
+        if (!go) return;
+        const result = await cache.clear();
+        if (result.ok) new Notice(t("notice.cacheCleared", result.removed));
+        else if (result.existing.length === 0) new Notice(t("notice.cacheFolderMissing", result.folder));
+        else new Notice(t("notice.cacheFolderOtherSpelling", result.folder, result.existing.join(", ")), 10000);
+      },
+    });
+
+    this.plugin.addCommand({
+      id: "sync-titles",
+      name: t("command.syncTitles"),
+      callback: () => {
+        // Eine Ablehnung (renameFile/vault.modify wirft in der Schleife) landete sonst als
+        // unhandled rejection ohne jede Rueckmeldung fuer den Nutzer (Befund 2, Gesamt-
+        // Review Phase 2).
+        runTitleSync(deps).catch((e: unknown) => {
+          new Notice(t("notice.titleSyncFailed", String(e)));
+        });
+      },
+    });
+
+    this.plugin.addCommand({
+      id: "insert-document",
+      name: t("command.insert"),
+      editorCallback: (editor, ctx) => {
+        if (!isConfigured(this.settings)) {
+          new Notice(t("notConfigured"));
+          return;
+        }
+        new InsertDocumentModal(
+          {
+            app: this.app,
+            transport: deps.transport,
+            settings: () => this.settings,
+            sourcePath: ctx.file?.path ?? "",
+          },
+          editor,
+        ).open();
+      },
+    });
+  }
+
+  /** "Verbindung testen" im Einstellungs-Tab: eine Suchanfrage prueft URL, Token und Erreichbarkeit
+   *  in einem Zug. Ein abgelehnter Token bekommt seine eigene Meldung, nicht den HTTP-Rohtext. */
+  async testConnection(): Promise<void> {
+    if (!isConfigured(this.settings)) {
+      new Notice(t("notConfigured"));
+      return;
+    }
+    try {
+      await obsidianTransport().text(searchRequest({ serverUrl: this.settings.serverUrl, apiToken: this.settings.apiToken }, ""));
+      new Notice(t("notice.connected"));
+    } catch (e) {
+      if (e instanceof PaperlessHttpError) {
+        new Notice(e.status === 401 || e.status === 403 ? t("invalidToken") : `Paperless storage: ${describeHttpError(e)}`);
+      } else {
+        new Notice(t("notice.unreachable"));
+      }
+    }
+  }
+
+  /** Blendet den Cache-Ordner samt Inhalt im Datei-Explorer aus bzw. ein (Kit `folder-hide`).
+   *  Erster Aufruf installiert das Stylesheet, jeder weitere aktualisiert es. Ziel ist das
+   *  Dokument des Haupt-Workspace (`rootSplit.doc`), nicht `activeDocument` — das waere im
+   *  ausgelagerten Einstellungsfenster (Obsidian >=1.13) oder einem Pop-out das falsche. */
+  applyCacheFolderVisibility(): void {
+    const folder = resolveCacheFolder(this.settings);
+    const hide = this.settings.hideCacheFolder;
+    if (this.folderHide) {
+      this.folderHide.update(folder, hide);
+      return;
+    }
+    // Kosmetisch: ein Fehler beim Anhaengen darf das Laden nie abbrechen (Kit meldet ihn hier).
+    this.folderHide = installFolderHide(this.app.workspace.rootSplit.doc, folder, hide, (e) => {
+      console.warn("paperless-storage: Cache-Ordner konnte nicht ausgeblendet werden", e);
+    });
+  }
+
+  async saveSettings(): Promise<void> {
+    // Token in den Schluesselbund, data.json ohne ihn; im Speicher bleibt er (nur Zeilenumbrueche
+    // entfernt, wie der Schluesselbund es tut). Verweigert der Schluesselbund den Wert, bleibt er in
+    // data.json (Klartext mit Warnung, kein stiller Verlust).
+    const stored = persistSecretValue(this.settings.apiToken, obsidianSecretStore(this.app), API_TOKEN_SECRET_ID);
+    this.settings.apiToken = stored.value;
+    if (stored.error !== undefined) console.warn(`[paperless-storage] API token ${stored.state === "kept" ? "stays in data.json" : "could not be updated"} — ${stored.error}`);
+    await this.plugin.saveData({ ...this.settings, apiToken: stored.persisted });
+  }
+}

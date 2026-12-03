@@ -1,9 +1,11 @@
-// `src/core/` und der gevendorte Kit-Code muessen frei von obsidian-Importen bleiben —
+// Der reine Teil der vendorten App (`core/`) und das vendorte code-kit muessen frei von obsidian-Importen bleiben —
 // das ist die Zusicherung, dass die Rechenlogik in Node/vitest testbar ist.
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOTS = ["src/core", "src/vendor/kit"];
+const ROOTS = ["src/vendor/kit-app/paperless-storage/core", "src/vendor/kit"];
+// Ein fehlender Ordner waere eine Pruefung ohne Gegenstand.
+for (const root of ROOTS) if (!existsSync(root)) { console.error(`check:pure FAILED — ${root} fehlt`); process.exit(1); }
 const FORBIDDEN = /(?:from|import)\s*\(?\s*["']obsidian(\/[^"']*)?["']/;
 
 function walk(dir) {

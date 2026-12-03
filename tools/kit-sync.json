@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "0.117.0"
     },
     "code-kit": {
       "ref": "0.97.0"
@@ -29,7 +29,11 @@
         "is-record",
         "timeout",
         "redact",
-        "regexp-escape"
+        "regexp-escape",
+        "bytes-equal",
+        "fnv1a",
+        "rotation",
+        "run-manifest"
       ]
     },
     {
@@ -56,7 +60,12 @@
         "plugin-settings",
         "plugin-language",
         "request",
-        "clock"
+        "clock",
+        "file-embed",
+        "status-indicator",
+        "run-snapshot",
+        "file-snapshot",
+        "path-reservation"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -72,7 +81,8 @@
       "from": "src/pure",
       "modules": [
         "folder-hide",
-        "filename-sanitizer-source"
+        "filename-sanitizer-source",
+        "plugin-id"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -87,7 +97,8 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        "obsidian-mock"
+        "obsidian-mock",
+        "kit-css"
       ],
       "vendorJson": "src/vendor/kit"
     },
@@ -107,6 +118,74 @@
         [
           "../src/vendor/code-kit/pure/",
           "../../../src/vendor/kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/paperless-storage",
+      "source": "obsidian-kit",
+      "from": "src/apps/paperless-storage",
+      "modules": [
+        "index",
+        "strings",
+        "styles"
+      ],
+      "rewrite": [
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ],
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/paperless-storage/core",
+      "vendorJson": "src/vendor/kit-app/paperless-storage",
+      "source": "obsidian-kit",
+      "from": "src/apps/paperless-storage/core",
+      "modules": [
+        "cache-policy",
+        "errors",
+        "paperless-api",
+        "settings",
+        "stub",
+        "title-sync"
+      ],
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/paperless-storage/obsidian",
+      "vendorJson": "src/vendor/kit-app/paperless-storage",
+      "source": "obsidian-kit",
+      "from": "src/apps/paperless-storage/obsidian",
+      "modules": [
+        "app",
+        "cache-store",
+        "embed",
+        "file-view",
+        "http",
+        "insert-modal",
+        "render-core",
+        "settings-tab",
+        "stub-name",
+        "title-sync-runner"
+      ],
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
         ]
       ]
     }

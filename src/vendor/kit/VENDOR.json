@@ -2,10 +2,10 @@
   "source": "code-kit",
   "version": "0.97.0",
   "sha": "d472452",
-  "vendored": "i18n.ts, error_body.ts, settings.ts, secrets.ts, secret-value.ts, folder-scope.ts, rel-path.ts, filename-policy.ts, error-message.ts, fold-case.ts, ensure-dir.ts, settings_schema.ts, num.ts, is-record.ts, timeout.ts, redact.ts, regexp-escape.ts",
+  "vendored": "i18n.ts, error_body.ts, settings.ts, secrets.ts, secret-value.ts, folder-scope.ts, rel-path.ts, filename-policy.ts, error-message.ts, fold-case.ts, ensure-dir.ts, settings_schema.ts, num.ts, is-record.ts, timeout.ts, redact.ts, regexp-escape.ts, bytes-equal.ts, fnv1a.ts, rotation.ts, run-manifest.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Seit obsidian-kit 2ab1bb5 liegt die domaenenfreie pure-Teilmenge in code-kit; welche Datei woher stammt, sagt ihr eigener Kopf. endpoint_config bewusst NICHT vendored: sein authHeaders() erzeugt 'Bearer', paperless braucht 'Token'.",
-  "obsidian_kit_version": "0.116.0",
-  "obsidian_kit_sha": "bca2434",
-  "obsidian_kit_vendored": "folder-suggest.ts, help-setting.ts, folder-hide.ts, confirm.ts, secrets.ts, safe-file-name.ts, plugin-api.ts, vault-folder.ts, plugin-settings.ts, plugin-language.ts, request.ts, clock.ts, folder-hide.ts, filename-sanitizer-source.ts, obsidian-mock.ts, filename-sanitizer-source.types.test.ts",
+  "obsidian_kit_version": "0.117.0",
+  "obsidian_kit_sha": "23393a7",
+  "obsidian_kit_vendored": "folder-suggest.ts, help-setting.ts, folder-hide.ts, confirm.ts, secrets.ts, safe-file-name.ts, plugin-api.ts, vault-folder.ts, plugin-settings.ts, plugin-language.ts, request.ts, clock.ts, file-embed.ts, status-indicator.ts, run-snapshot.ts, file-snapshot.ts, path-reservation.ts, folder-hide.ts, filename-sanitizer-source.ts, plugin-id.ts, obsidian-mock.ts, kit-css.ts, filename-sanitizer-source.types.test.ts",
   "license": "AGPL-3.0-or-later"
 }

@@ -20,7 +20,7 @@
     "test": "node scripts/check-no-abs-paths.mjs && node scripts/check-no-nul-bytes.mjs && npm run check:pure && vitest run",
     "lint": "node scripts/check-no-inline-disables.mjs && eslint src --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "lab": "node --experimental-transform-types scripts/paperless-lab.ts",
+    "lab": "esbuild scripts/paperless-lab.ts --bundle --platform=node --format=esm --outfile=.paperless-lab.mjs --log-level=warning && node .paperless-lab.mjs",
     "typecheck:test": "tsc -p tsconfig.test.json",
     "typecheck:scripts": "if test -d ../tools/obsidian-cdp; then tsc -p tsconfig.scripts.json; else echo 'typecheck:scripts uebersprungen: ../tools/obsidian-cdp fehlt (der GUI-Smoke importiert die zentrale CDP-Bruecke aus dem Dach-Checkout; in CI/fremden Checkouts nicht vorhanden)'; fi",
     "deploy": "npm run build && cp main.js manifest.json styles.css \"${OBSIDIAN_PLUGIN_DIR:?set OBSIDIAN_PLUGIN_DIR}\"/",

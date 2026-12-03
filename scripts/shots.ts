@@ -156,7 +156,7 @@ async function settingsBild(cdp: Cdp, port: number, opts: ShotOptions): Promise<
   // Auslieferungszustand: die feste Embed-Hoehe der Notiz-Bilder ist ein Eingriff des Treibers.
   await cdp.evaluate(`
     const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-    p.settings.embedHeight = null; await p.saveSettings(); return true;`);
+    p.controller.settings.embedHeight = null; await p.controller.saveSettings(); return true;`);
   await cdp.evaluate(`
     app.setting.open();
     app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
@@ -255,9 +255,9 @@ async function main(): Promise<void> {
     // Auslieferungszustand: Demo-Adresse + Dummy-Token, Ordner ausgeblendet, keine feste Hoehe.
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      Object.assign(p.settings, { serverUrl: ${JSON.stringify(DEMO_URL)}, apiToken: ${JSON.stringify(DEMO_TOKEN)},
+      Object.assign(p.controller.settings, { serverUrl: ${JSON.stringify(DEMO_URL)}, apiToken: ${JSON.stringify(DEMO_TOKEN)},
         cacheFolder: "_paperless-storage/", hideCacheFolder: true, fileVersion: "archive", embedHeight: ${EMBED_HOEHE} });
-      await p.saveSettings(); p.applyCacheFolderVisibility();
+      await p.controller.saveSettings(); p.controller.applyCacheFolderVisibility();
       return true;`);
     await setWindowSize(cdp, FENSTER_BREITE, FENSTER_HOEHE);
     await setAppConfig(cdp, "showInlineTitle", false);

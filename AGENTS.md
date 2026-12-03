@@ -4,6 +4,10 @@ Obsidian-Plugin, das Dokumente aus einer **paperless-ngx**-Instanz nativ in Noti
 
 **Stand 0.5.0 (2026-11-11), im Community Store; `minAppVersion` 1.15.1.** Das Plugin bettet paperless-Dokumente per `![[…paperless]]` (embedRegistry-Adapter) und als eigene FileView ein, hat einen lokalen Cache mit konfigurierbarem, ausblendbarem Cache-Ordner, die Befehle "Insert document", "Clear document cache" und "Synchronize document titles" sowie einen deklarativen Settings-Tab mit Hilfe-Zeile. Der GUI-Smoke (`npm run smoke:gui -- --port <port>`, `docs/SMOKE.md`) fährt in einer Zweitinstanz und zählt in vier Zuständen; ohne `PAPERLESS_URL`/`PAPERLESS_TOKEN` fährt er gegen den Demo-Server (`scripts/demo-paperless.ts`), mit ihnen gegen die echte Instanz; die Abschlusszeile nennt die Gegenstelle.
 
+## Aufbau (seit Welle 41)
+
+Der Code liegt vollständig im Kit: `obsidian-kit` `src/apps/paperless-storage/` (`core/` rein, `obsidian/` Controller, Einbettung, FileView, Cache, Befehle, Settings-Tab; `strings.ts`, `styles.ts`), Fachtests unter `obsidian-kit` `tests/apps/paperless-storage/`. Hier bleiben `src/obsidian/main.ts` (ruft `mountPaperlessStorage`), Manifest, `styles.css` (Kopie von `PAPERLESS_STORAGE_CSS`, `tests/main.test.ts` vergleicht), Verdrahtungstests, GUI-Smoke, Demo-Server, Lab-Skript, Doku und Release. Eine Fachänderung ist: Kit-Branch, Kit-Gate, Kit-Tag, Pin in `tools/kit-sync.json` heben, neu vendorn, Gate und Smoke hier. `src/vendor/` wird nie von Hand geändert.
+
 ## Vor dem Anfangen lesen
 
 | Was | Wo |
@@ -25,7 +29,7 @@ Beantwortet: ja, der Viewer trägt (GUI-Smoke Punkt 3 seit 2026-08-06 grün gege
 ## Was dieses Plugin von den Nachbarn unterscheidet
 
 - **Es spricht mit einem fremden Server.** Damit gilt CORE-TEST-02 scharf: Ein Lauf gegen die echte Instanz ist Pflicht, bevor ein Pfad als abgesichert gilt, und das Werkzeug gehört getrackt ins Repo (`scripts/paperless-lab.ts`, Aufgabe 8). Ein gemockter paperless-Server verbirgt genau das, wofür es die Gegenstelle gibt.
-- **Es nutzt eine inoffizielle API** (`app.embedRegistry`). Immer mit Feature-Detection — Muster und Typ-Deklaration aus `../3d-codeblocks/src/obsidian/embed.ts` übernehmen, nicht neu erfinden.
+- **Es nutzt eine inoffizielle API** (`app.embedRegistry`). Immer mit Feature-Detection — Registrierung und PDF-Viewer-Aufruf trägt das Kit-Modul `obsidian/file-embed`, nicht neu erfinden.
 - **Es geht in den Community-Store.** Keine Pfade, Ordnernamen oder Annahmen aus dem Pallas-Vault im Code. Der Cache-Ordner heißt per Default `_paperless-storage/` im Vault-Root und ist konfigurierbar (Muster: `vim-dojo`, `missionFolder: '_neurovim/'`).
 - **Kit wird gevendored, nie als npm-Dependency eingebunden** — eine git-Dependency auf `git.jkaindl.de` könnten weder Store-Nutzer noch die GitHub-CI auflösen.
 

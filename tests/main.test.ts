@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { findVendoredCss, missingKitCss } from "./vendor/kit/kit-css";
+import PaperlessStoragePlugin from "../src/obsidian/main";
+
+function app() {
+  const secrets = new Map<string, string>();
+  const registered: string[] = [];
+  return {
+    registered,
+    app: {
+      workspace: { onLayoutReady: () => undefined, rootSplit: { doc: {} } },
+      vault: { configDir: ".obsidian" },
+      secretStorage: { getSecret: (id: string) => secrets.get(id) ?? null, setSecret: (id: string, v: string) => void secrets.set(id, v), listSecrets: () => [...secrets.keys()] },
+      embedRegistry: { registerExtension: (ext: string) => void registered.push(ext), unregisterExtension: () => undefined },
+    },
+  };
+}
+
+describe("PaperlessStoragePlugin (Verdrahtung)", () => {
+  it("mounts the kit app on load: embed, commands, setting tab, controller", async () => {
+    const host = app();
+    const plugin = new PaperlessStoragePlugin(host.app as never, { id: "paperless-storage", name: "Paperless Storage", version: "0.0.0" } as never);
+    await plugin.onload();
+    expect((plugin as unknown as { commands: { id: string }[] }).commands.map((c) => c.id)).toEqual(["clear-cache", "sync-titles", "insert-document"]);
+    expect((plugin as unknown as { settingTabs: unknown[] }).settingTabs).toHaveLength(1);
+    expect(host.registered).toEqual(["paperless"]);
+    expect(plugin.controller.settings.cacheFolder).toBe("_paperless-storage/");
+    (plugin as unknown as { registered: (() => unknown)[] }).registered.forEach((cb) => cb());
+  });
+
+  it("styles.css carries every vendored kit stylesheet constant", () => {
+    expect(findVendoredCss("src/vendor").map((v) => v.name)).toContain("STATUS_INDICATOR_CSS");
+    expect(missingKitCss("src/vendor", readFileSync("styles.css", "utf8"))).toEqual([]);
+  });
+});

@@ -6,7 +6,7 @@
 
 import {
   documentMetaRequest, documentFileRequest, parseDocumentMeta,
-} from "../src/core/paperless-api.ts";
+} from "../src/vendor/kit-app/paperless-storage/core/paperless-api.ts";
 import { errorMessageFromText } from "../src/vendor/kit/error_body.ts";
 
 const serverUrl = process.env["PAPERLESS_URL"];

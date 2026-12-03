@@ -1,6 +1,6 @@
 # GUI-Smoke — paperless-storage
 
-Getrackter CDP-Treiber (`npm run smoke:gui`, Quelle `scripts/gui-smoke.ts`) gegen ein **laufendes** Obsidian. Erfüllt CORE-TEST-02 (b) — was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet. Prüft die Naht zum Host, die die 74 vitest-Tests strukturell nicht sehen können: `embedRegistry`-Verhalten, Obsidians eigenen PDF-Viewer, echte Datei-Explorer-DOM-Mutationen.
+Getrackter CDP-Treiber (`npm run smoke:gui`, Quelle `scripts/gui-smoke.ts`) gegen ein **laufendes** Obsidian. Erfüllt CORE-TEST-02 (b) — was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet. Prüft die Naht zum Host, die die vitest-Tests strukturell nicht sehen können: `embedRegistry`-Verhalten, Obsidians eigenen PDF-Viewer, echte Datei-Explorer-DOM-Mutationen.
 
 CDP-Brücke seit 2026-08-18 aus dem Dach importiert (`tools/obsidian-cdp/`, s. dortige `CLAUDE.md`), nicht mehr inline getragen — sie ist plugin-neutral und lag zuvor byte-identisch in sechs Repos.
 
@@ -22,6 +22,8 @@ OBSIDIAN_PLUGIN_DIR="$STAGING_VAULTS_DIR/paperless-storage/.obsidian/plugins/pap
   npm run deploy                    # baut UND deployt — der Herkunfts-Guard vergleicht beides
 ```
 
+`smoke:gui -- --setup` verlangt beide Variablen. Ohne Zugangsdaten baut `npm run shots -- --setup` den Vault (Demo-Adresse, Dummy-Token), und der Lauf bekommt `--demo`; im Ein-Aufruf-Lauf: `SETUP_BEFEHL='npm run shots -- --setup' SMOKE_ARGS=--demo` mit `../tools/obsidian-cdp/messlauf.sh`.
+
 Die Embed-Punkte 3–5 brauchen eine Gegenstelle. Sind Server und Token in den Einstellungen gesetzt (`--setup` mit den Variablen), ist es die **echte** Instanz und braucht mindestens ein per Token erreichbares Dokument (Default `--doc 1`; Referenz-Testinstanz `https://paperless.jkaindl.de`, Dokument-ID 1). Sonst, oder mit `--demo`, fährt der Smoke gegen den lokalen Demo-Server aus `scripts/demo-paperless.ts` (Port vom Betriebssystem, Dokument 101): Er ersetzt Server und Token der Einstellungen für den Lauf und stellt sie danach zurück. Der Demo-Server prüft die Naht zum Host (`embedRegistry`, PDF-Viewer), nicht paperless selbst; die Abschlusszeile nennt die Gegenstelle („Demo“ oder „echt“).
 
 Der Cache-Ordner im Explorer ist eine Vorbedingung der Punkte 1–2c. Das Fixture hat ihn nicht, ohne Embed legt ihn niemand an. Der Treiber legt ihn bei Bedarf selbst an und räumt ihn danach wieder ab; der frühere Kaltstart-Effekt (Punkte 1/2 rot im ersten Lauf) entfällt damit.
@@ -39,7 +41,7 @@ Die Bilanz hat vier Zustände (grün, rot, übersprungen, nichts gemessen); die 
 1. Cache-Ordner ausgeblendet bei `hideCacheFolder=true` (Kit `folder-hide`, Constructable Stylesheet — `.nav-folder-title[data-path=…]` auf `display:none`; bis 0.3.0 eine eigene Datei im Plugin, seit dem Wechsel auf das Kit-Modul gelöscht).
 2. Cache-Ordner wieder sichtbar bei `hideCacheFolder=false`. 2b. Die Kinder des aufgeklappten Ordners (`.nav-folder-children`) sind mit ausgeblendet. 2c. Das Stylesheet hängt am Hauptfenster-Dokument (`rootSplit.doc`), auch bei offenem Pop-out.
 3. `![[…paperless]]`-Embed lädt Obsidians eigenen PDF-Viewer (`embedRegistry`-Adapter, Signal: `.pdf-toolbar` im `.internal-embed`-Span).
-4. Embed-Höhe (`embedHeight`-Setting) bleibt stabil, auch nachdem Obsidians PDF-Viewer sie in zwei Schüben zu überschreiben versucht (`render-core.ts` `applyEmbedHeight`, ~300–600 ms und ~1 s nach dem Laden — gemessen bei der Phase-2-Abnahme).
+4. Embed-Höhe (`embedHeight`-Setting) bleibt stabil, auch nachdem Obsidians PDF-Viewer sie in zwei Schüben zu überschreiben versucht (Kit-App `obsidian/render-core.ts` `applyEmbedHeight`, ~300–600 ms und ~1 s nach dem Laden — gemessen bei der Phase-2-Abnahme).
 5. FileView öffnet eine `.paperless`-Datei im ganzen Pane (dasselbe Signal wie 3, aber auf `.view-content` statt `.internal-embed`).
 9. Geänderte Prüfsumme lädt das Dokument neu, eine unveränderte nicht (nur gegen den Demo-Server; Zählung der Abrufe, Sidecar `<id>.json` neben dem Cache-PDF). Gegen eine echte Instanz „nichts gemessen“.
 
