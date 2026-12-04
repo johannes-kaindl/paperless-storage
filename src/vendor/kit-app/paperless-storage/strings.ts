@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.124.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Paperless Storage (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). */
 export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   notConfigured: "Paperless Storage is not set up yet — open the plugin settings.",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/obsidian/file-embed.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.124.0, src/obsidian/file-embed.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** `file-embed` — eigene Dateiendungen als `![[datei.ext]]` einbetten und Obsidians eigenen PDF-Viewer auf eine Vault-Datei ansetzen (Welle 41, Umzug paperless-storage).
  *
  *  Beides läuft über `app.embedRegistry`, eine **inoffizielle** API (nicht in `obsidian.d.ts`). Sie ist der einzige zuverlässige Weg für echte Datei-Einbettungen: Der Markdown-Postprozessor läuft vor Obsidians Embed-Laden und greift nicht.

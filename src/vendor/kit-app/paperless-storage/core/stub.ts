@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/core/stub.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.124.0, src/apps/paperless-storage/core/stub.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stub ist die Datei, die im Vault liegt: `<Titel>.paperless`. Fuer Obsidian ist er
 // eine echte Datei und traegt damit Backlinks, Graph und Autovervollstaendigung.
 // Maszgeblich ist allein `id` — `title` und `checksum` sind Anzeige- und

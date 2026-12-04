@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/core/cache-policy.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.124.0, src/apps/paperless-storage/core/cache-policy.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache-Dateiname traegt die ID, nicht den Titel: ein Titelwechsel in paperless
 // darf den Cache nicht verwaisen lassen.
 
