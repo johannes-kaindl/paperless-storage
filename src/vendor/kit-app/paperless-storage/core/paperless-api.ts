@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.1, src/apps/paperless-storage/core/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/core/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Beschreibt Requests, fuehrt sie nicht aus — dadurch bleibt das Modul rein und in Node
 // testbar (PROF-OBS-03/04). Das Ausfuehren uebernimmt der injizierte Transport.
 //
@@ -7,6 +7,9 @@
 
 import type { FileVersion } from "./settings";
 import { isPlainObject } from "../../../kit/settings_schema";
+
+/** Frist fuer Metadaten und Suche (der Transport setzt sie, die Befehlsbeschreibungen nennen sie). */
+export const TEXT_TIMEOUT_MS = 30_000;
 
 export interface ApiConfig {
   serverUrl: string;
@@ -98,6 +101,28 @@ export function parseDocumentMeta(text: string): DocumentMeta {
 export interface DocumentSearchResult {
   id: number;
   title: string;
+}
+
+/** So viele Treffer zeigt der Suchdialog; mehr gibt auch die Suche am CLI nicht her (nur die erste Seite des Servers). */
+export const SEARCH_LIMIT = 20;
+
+export interface SearchPage {
+  results: DocumentSearchResult[];
+  /** `count` der Antwort, so viele Dokumente passen insgesamt; `null`, wenn der Server keine Zahl nennt. */
+  matches: number | null;
+  /** Der Server hat mehr Treffer als `results`. */
+  truncated: boolean;
+}
+
+/** Die ersten `limit` Treffer einer Suchantwort, mit der Gesamtzahl des Servers. Wirft wie `parseSearchResults`. */
+export function parseSearchPage(text: string, limit: number): SearchPage {
+  const all = parseSearchResults(text);
+  const results = all.slice(0, limit);
+  const body = JSON.parse(text) as Record<string, unknown>;
+  const count = body["count"];
+  const matches = typeof count === "number" && Number.isInteger(count) && count >= 0 ? count : null;
+  const truncated = all.length > results.length || (matches !== null && matches > results.length) || typeof body["next"] === "string";
+  return { results, matches, truncated };
 }
 
 export function parseSearchResults(text: string): DocumentSearchResult[] {

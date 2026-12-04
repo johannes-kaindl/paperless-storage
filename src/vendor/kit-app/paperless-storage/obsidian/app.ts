@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.1, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, type App, type Plugin } from "obsidian";
@@ -24,9 +24,13 @@ import { PaperlessFileView, VIEW_TYPE_PAPERLESS } from "./file-view";
 import { PaperlessSettingTab } from "./settings-tab";
 import { runTitleSync } from "./title-sync-runner";
 import { InsertDocumentModal } from "./insert-modal";
+import { registerPaperlessStorageCli } from "./cli";
+import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 
 export class PaperlessStorageController {
   settings: PaperlessSettings = DEFAULT_SETTINGS;
+  /** Ergebnis der Anmeldung am Obsidian-CLI (`available: false` unter 1.12.2 und auf Mobilgeraeten). */
+  cli: CliRegistration | null = null;
   private folderHide: FolderHideHandle | null = null;
   private readonly app: App;
 
@@ -128,6 +132,9 @@ export class PaperlessStorageController {
         ).open();
       },
     });
+
+    // Am Obsidian-CLI: dieselben Funktionen wie Befehle und Suchdialog, mit denselben Abhaengigkeiten.
+    this.cli = registerPaperlessStorageCli(this.plugin, deps);
   }
 
   /** "Verbindung testen" im Einstellungs-Tab: eine Suchanfrage prueft URL, Token und Erreichbarkeit

@@ -1,13 +1,12 @@
-// vendored from obsidian-kit@0.117.1, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Befehl "Insert document": durchsucht paperless serverseitig (SuggestModal, siehe
 // Begruendung im Plan gegen die dort zunaechst genannte FuzzySuggestModal), legt bei
 // Bedarf einen Stub an (oder findet den vorhandenen fuer dieselbe id wieder) und fuegt
 // ![[…]] an der Cursorposition ein.
 
 import { Notice, SuggestModal, TFile, type App, type Editor } from "obsidian";
-import { parseStub, serializeStub, uniqueStubPath, StubParseError } from "../core/stub";
-import { stubBaseName } from "./stub-name";
-import { searchRequest, parseSearchResults, type DocumentSearchResult } from "../core/paperless-api";
+import { planStub } from "./stub-plan";
+import { searchRequest, parseSearchPage, SEARCH_LIMIT, type DocumentSearchResult } from "../core/paperless-api";
 import type { PaperlessSettings } from "../core/settings";
 import { PaperlessHttpError } from "../core/errors";
 import { t } from "../../../kit/i18n";
@@ -42,7 +41,7 @@ export class InsertDocumentModal extends SuggestModal<DocumentSearchResult> {
     const cfg = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
     try {
       const text = await this.deps.transport.text(searchRequest(cfg, query));
-      return parseSearchResults(text).slice(0, 20);
+      return parseSearchPage(text, SEARCH_LIMIT).results;
     } catch (e) {
       // Ein abgelehnter Token sah bislang identisch aus wie "keine Treffer" — das macht
       // ihn fuer den Nutzer unsichtbar. Andere Fehler (Netz, 404 etc.) bleiben still, wie
@@ -73,30 +72,9 @@ export class InsertDocumentModal extends SuggestModal<DocumentSearchResult> {
     }
   }
 
-  private async findExistingStub(id: number): Promise<TFile | null> {
-    const candidates = this.deps.app.vault.getFiles().filter((f) => f.extension === "paperless");
-    for (const file of candidates) {
-      try {
-        const stub = parseStub(await this.deps.app.vault.cachedRead(file));
-        if (stub.id === id) return file;
-      } catch (e) {
-        if (e instanceof StubParseError) continue; // fremde/kaputte .paperless-Datei
-        throw e;
-      }
-    }
-    return null;
-  }
-
   private async resolveStubFile(item: DocumentSearchResult): Promise<TFile> {
-    const existing = await this.findExistingStub(item.id);
-    if (existing) return existing;
-
-    const base = stubBaseName(this.deps.app, item.title === "" ? t("documentFallback", item.id) : item.title);
-    const dir = this.deps.sourcePath.includes("/")
-      ? this.deps.sourcePath.slice(0, this.deps.sourcePath.lastIndexOf("/"))
-      : "";
-    const existingPaths = new Set(this.deps.app.vault.getFiles().map((f) => f.path));
-    const path = uniqueStubPath(dir, base, existingPaths);
-    return await this.deps.app.vault.create(path, serializeStub({ id: item.id, title: item.title }));
+    const plan = await planStub(this.deps.app, item, this.deps.sourcePath, t("documentFallback", item.id));
+    if (plan.kind === "existing") return plan.file;
+    return await this.deps.app.vault.create(plan.path, plan.content);
   }
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.1, src/apps/paperless-storage/obsidian/cache-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/obsidian/cache-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache liegt in einem sichtbaren Ordner: Obsidian ignoriert Dot-Ordner vollstaendig,
 // darin liegende Dateien sind keine TFile und fuer den nativen PDF-Viewer unsichtbar.
 
@@ -12,6 +12,9 @@ import { ensureVaultFolder } from "../../../kit-obsidian/vault-folder";
 /** Ergebnis von `clear()`: geloescht, oder nichts, weil der eingestellte Ordner so nicht im Vault steht.
  *  `existing` nennt Ordner, die sich nur in der Gross-/Kleinschreibung unterscheiden. */
 export type ClearResult = { ok: true; removed: number } | { ok: false; folder: string; existing: string[] };
+
+/** Was `clear()` loeschen wuerde: die Dateien, oder nichts, weil der eingestellte Ordner so nicht im Vault steht. */
+export type ClearPlan = { ok: true; victims: TFile[] } | { ok: false; folder: string; existing: string[] };
 
 export class CacheStore {
   constructor(
@@ -74,10 +77,10 @@ export class CacheStore {
     else await this.app.vault.create(await this.prepare(path), text);
   }
 
-  /** Loescht alle gecachten Dateien samt Pruefsummen-Sidecars, NUR im eingestellten Ordner in genau dieser Schreibung.
-   *  `removed` zaehlt die PDFs. Fehlt der Ordner, wird nichts geloescht (kein Rueckfall auf eine andere Schreibung: der
-   *  anders geschriebene Ordner kann dem Nutzer gehoeren). */
-  async clear(): Promise<ClearResult> {
+  /** Was `clear()` loeschen wuerde, ohne etwas anzufassen: alle gecachten Dateien samt Pruefsummen-Sidecars, NUR im
+   *  eingestellten Ordner in genau dieser Schreibung. Fehlt der Ordner, gibt es nichts zu loeschen (kein Rueckfall auf eine
+   *  andere Schreibung: der anders geschriebene Ordner kann dem Nutzer gehoeren). */
+  clearPlan(): ClearPlan {
     // Der Ordner aus der Einstellung wird VOR dem Aufruf getrimmt (Kit folder-scope: kein Trimmen von Leerraum). Ein leerer Name
     // ist nicht „der ganze Vault“ — `clear()` raeumte sonst jede PDF und jede JSON-Datei weg. `isInFolder` (Standard: ganze
     // Segmente, alle Tiefen, der Ordner selbst nicht, leerer Ordner enthaelt nichts, Gross-/Kleinschreibung zaehlt) vergleicht
@@ -95,9 +98,24 @@ export class CacheStore {
         return { ok: false, folder: wanted, existing };
       }
     }
+    return { ok: true, victims };
+  }
+
+  /** Legt die Dateien eines Plans in den Papierkorb; `onRemoved` meldet jede, die weg ist (fuer einen Teilabbruch). */
+  async remove(victims: readonly TFile[], onRemoved?: (file: TFile) => void): Promise<void> {
     // `fileManager.trashFile` respektiert die Papierkorb-Einstellung des Nutzers, anders als `vault.delete`.
-    for (const f of victims) await this.app.fileManager.trashFile(f);
-    return { ok: true, removed: victims.filter((f) => f.extension === "pdf").length };
+    for (const f of victims) {
+      await this.app.fileManager.trashFile(f);
+      onRemoved?.(f);
+    }
+  }
+
+  /** Loescht, was `clearPlan()` nennt. `removed` zaehlt die PDFs. */
+  async clear(): Promise<ClearResult> {
+    const plan = this.clearPlan();
+    if (!plan.ok) return plan;
+    await this.remove(plan.victims);
+    return { ok: true, removed: plan.victims.filter((f) => f.extension === "pdf").length };
   }
 
   /** Legt den Ordner der Datei samt Eltern an (Kit `ensureVaultFolder`) und gibt den Pfad in der Schreibung

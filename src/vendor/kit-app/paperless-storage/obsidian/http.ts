@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.1, src/apps/paperless-storage/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // PROF-OBS-12: `requestUrl` statt globalem `fetch` (nicht CORS- und nicht mobilsicher).
 // Der Transport wird injiziert, nie global gegriffen — dadurch bleibt der Kern testbar.
 //
@@ -6,7 +6,7 @@
 // erhalten) und eine Frist. Ohne Frist haengt eine Einbettung fuer immer in „Loading document…", wenn der Server
 // die Verbindung annimmt und nie antwortet, und die Reihung je Cache-Datei haengt mit ihr.
 
-import type { RequestSpec } from "../core/paperless-api";
+import { TEXT_TIMEOUT_MS, type RequestSpec } from "../core/paperless-api";
 import { PaperlessHttpError } from "../core/errors";
 import { requestWithTimeout, type RequestOk, type RequestWithTimeoutOptions } from "../../../kit-obsidian/request";
 
@@ -15,8 +15,7 @@ export interface Transport {
   binary(spec: RequestSpec): Promise<ArrayBuffer>;
 }
 
-/** Frist fuer Metadaten und Suche. */
-export const TEXT_TIMEOUT_MS = 30_000;
+export { TEXT_TIMEOUT_MS };
 /** Frist fuer den Download eines Dokuments: grosse Scans ueber eine langsame Mobilverbindung brauchen Minuten. */
 export const BINARY_TIMEOUT_MS = 300_000;
 

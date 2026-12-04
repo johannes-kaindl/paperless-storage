@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { findVendoredCss, missingKitCss } from "./vendor/kit/kit-css";
+import { runCli } from "./vendor/kit/obsidian-mock";
 import PaperlessStoragePlugin from "../src/obsidian/main";
 
 function app() {
@@ -10,7 +11,7 @@ function app() {
     registered,
     app: {
       workspace: { onLayoutReady: () => undefined, rootSplit: { doc: {} } },
-      vault: { configDir: ".obsidian" },
+      vault: { configDir: ".obsidian", getFiles: () => [], getFolderByPath: () => null, getAllFolders: () => [] },
       secretStorage: { getSecret: (id: string) => secrets.get(id) ?? null, setSecret: (id: string, v: string) => void secrets.set(id, v), listSecrets: () => [...secrets.keys()] },
       embedRegistry: { registerExtension: (ext: string) => void registered.push(ext), unregisterExtension: () => undefined },
     },
@@ -26,6 +27,17 @@ describe("PaperlessStoragePlugin (Verdrahtung)", () => {
     expect((plugin as unknown as { settingTabs: unknown[] }).settingTabs).toHaveLength(1);
     expect(host.registered).toEqual(["paperless"]);
     expect(plugin.controller.settings.cacheFolder).toBe("_paperless-storage/");
+    (plugin as unknown as { registered: (() => unknown)[] }).registered.forEach((cb) => cb());
+  });
+
+  it("registers the CLI commands of the kit app", async () => {
+    const plugin = new PaperlessStoragePlugin(app().app as never, { id: "paperless-storage", name: "Paperless Storage", version: "0.0.0" } as never);
+    await plugin.onload();
+    expect(plugin.controller.cli?.defects).toEqual([]);
+    expect(plugin.controller.cli?.commands).toEqual(["status", "search", "sync-titles", "create-stub", "clear-cache"].map((name) => `paperless-storage:${name}`));
+    const status = JSON.parse(await runCli(plugin, "paperless-storage:status", { format: "json" })) as { ok: boolean; data: { state: Record<string, unknown> } };
+    expect(status.ok).toBe(true);
+    expect(status.data.state).toMatchObject({ configured: false, cache_folder: "_paperless-storage", stubs: 0, cached_pdfs: 0 });
     (plugin as unknown as { registered: (() => unknown)[] }).registered.forEach((cb) => cb());
   });
 

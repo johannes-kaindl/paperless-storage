@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.1, src/apps/paperless-storage/obsidian/stub-name.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/paperless-storage/obsidian/stub-name.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { PLUGIN_ID } from "../core/settings";
 import { safeFileName } from "../../../kit-obsidian/safe-file-name";
