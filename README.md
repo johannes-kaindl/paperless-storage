@@ -78,6 +78,50 @@ Obsidian shows its own "Update internal links?" confirmation dialog when a `.pap
 | File version | Which version of the document to embed and cache — the searchable archive PDF, or the original file. | Archive |
 | Default embed height | Fixed height (in pixels) for embedded documents; leave empty to let Obsidian size the embed itself. | *(empty)* |
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface (Obsidian 1.12.2 or later, desktop; switch it on in Obsidian's general settings). They run as `obsidian <command>`, work against the running app and answer in English. For a vault that is not the default one, put `vault=<name>` **in front of** the command, else the answer is `Error: Command … not found`. The exit code of `obsidian` is 0 even for errors: an error is a line `Error: …` on standard output, or with `format=json` an answer with `"ok": false`.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `paperless-storage:status` | | Lists the commands and the state: set up or not, whether a server URL and a token are stored (yes or no, never the values), cache folder, "hide cache folder", file version, number of `.paperless` files and of cached PDFs |
+| `paperless-storage:search` | `query=` (required), `limit=` (1 to 20, default 20) | Reads: id and title of documents on your server, like the search of **Insert document** |
+| `paperless-storage:sync-titles` | exactly one of `folder=`, `all`; `dry-run` | **Preview only** of **Synchronize document titles**: which files would be renamed. A real run answers `needs-review`; renaming stays in the app |
+| `paperless-storage:create-stub` | `path=` or `file=` (a note), `id=`, `title=` (both required); `dry-run` | Creates the `.paperless` file for a document next to the note |
+| `paperless-storage:clear-cache` | `delete`; `dry-run` | The command **Clear document cache**. Without `delete` nothing is removed and the answer shows what would be |
+
+`path=` is an exact path from the vault root, `file=` is resolved like a wikilink, `folder=` names a folder, `all` is the whole vault. `format=json` gives the answer for scripts. No answer carries your API token or the server address; document titles from your server do appear in answers.
+
+```text
+$ obsidian paperless-storage:search query=lease limit=2
+Showing 2 documents for "lease" on the paperless server; matches on the server: 41.
+#1 Lease Agreement 2026
+#2 (no title)
+```
+
+```text
+$ obsidian paperless-storage:sync-titles folder=attic dry-run
+(dry run, nothing written) Would rename 1 stub in folder attic to the titles on the server (1 of 2 documents answered); 1 document is not on the server.
+attic/Old Bill.paperless -> attic/New Bill.paperless (title "Old Bill" -> "New Bill")
+0 notes link to what would be renamed; Obsidian updates those links
+not on the server (404): #404
+```
+
+The answers below are shortened to the fields that carry the result:
+
+```text
+$ obsidian paperless-storage:create-stub path=shelf/Link.md id=9 "title=Insurance Policy" format=json
+{"ok":true,"effect":"created","paths":["shelf/Insurance Policy.paperless"],"data":{"note":"shelf/Link.md","id":9,"exists":false,"embed":"![[Insurance Policy.paperless]]", …}, …}
+
+$ obsidian paperless-storage:clear-cache format=json
+{"ok":false,"error":{"code":"refused","message":"\"paperless-storage:clear-cache\" runs only with the switch delete; it would do this: Would move 3 files (2 PDFs) from the cache folder \"_paperless-storage\" to the trash.", …}, …}
+```
+
+- **Waiting:** `search` sends one request and waits up to 30 seconds. `sync-titles` asks the server for one document after the other and waits **up to 240 seconds**; after that it ends with an error and gives no list (narrow it with `folder=`). If the server rejects the token for every document or cannot be reached at all, the command ends as an error; single documents that could not be checked are counted in the answer.
+- **`create-stub`** writes only the `.paperless` file, never the note: the answer gives the embed to put there (`data.embed`). If the vault already has a `.paperless` file for that id, nothing is created and the answer names it. It does not ask the server, so `id=` and `title=` are taken as you give them (the search shows both).
+- **`clear-cache`** removes every `.pdf` and `.json` file below the cache folder of the settings, the way Obsidian is set to delete files (system trash, `.trash` folder or permanently).
+- **`sync-titles`** writes nothing from the command line. When you apply it in the app, the renaming also updates links in other notes (`data.linked_from` counts those notes) and keeps the previous names and contents in the plugin folder.
+
 ## How it works
 
 A `.paperless` stub file (a small JSON file carrying the document ID) is a real file in your vault — it gets backlinks, appears in the graph, and works with autocomplete like any other file. An adapter on Obsidian's (undocumented) `embedRegistry` renders it: the document bytes are fetched from paperless-ngx using your API token, cached in the vault, and handed to Obsidian's own PDF viewer for display — no PDF renderer is bundled with this plugin. Architecture: [`AGENTS.md`](AGENTS.md).
