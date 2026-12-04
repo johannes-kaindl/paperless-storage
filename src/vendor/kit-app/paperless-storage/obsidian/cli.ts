@@ -67,9 +67,9 @@ async function search(host: PaperlessCliHost, call: CliCall): Promise<CliOutcome
     throw new CliActionError("failed", "the answer of the server is not a paperless search result", "Check that the server URL points at paperless-ngx.");
   }
   const shown = page.results.length;
-  const total = page.matches === null ? (page.truncated ? ", the server has more" : "") : ` of ${page.matches} matching`;
+  const more = page.matches === null ? (page.truncated ? "; the server has more" : "") : `; matches on the server: ${page.matches}`;
   return {
-    summary: shown === 0 ? `No document matches "${query}" on the paperless server.` : `Showing ${count(shown, "document")}${total} for "${query}" on the paperless server.`,
+    summary: shown === 0 ? `No document matches "${query}" on the paperless server.` : `Showing ${count(shown, "document")} for "${query}" on the paperless server${more}.`,
     effect: "none",
     details: page.results.map((r) => `#${r.id} ${r.title === "" ? "(no title)" : r.title}`),
     data: { query, shown, ...(page.matches === null ? {} : { matches: page.matches }), truncated: page.truncated, items: page.results.map((r) => ({ id: r.id, title: r.title })) },
