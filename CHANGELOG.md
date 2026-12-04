@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-04
+
 ### Changed
 
 - **"Synchronize document titles" keeps the previous names and contents in a snapshot folder per run,** `<config folder>/plugins/paperless-storage/snapshots/by-run/<timestamp>/` (one copy of each file under `files/` plus a `manifest.json`), instead of a single `title-sync-backup-….json` in the plugin folder. Old runs are thinned out over time; backup files written by earlier versions stay where they are.
