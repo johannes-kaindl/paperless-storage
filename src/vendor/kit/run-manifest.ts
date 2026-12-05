@@ -1,4 +1,4 @@
-// vendored from code-kit@0.103.0, src/ts/pure/run-manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.109.0, src/ts/pure/run-manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: new in code-kit (Welle 39, kw39c; divergence run 2026-11-25, task "Schnappschuss je Lauf mit Manifest und Rückholen"). Three plugins wrote the
 // same run snapshot, each with its own manifest on the users' disks:
 // - obsidian-transmute `src/core/vault/snapshot.ts` (`SnapshotManifest`, `restoreDecision`) and `src/obsidian/snapshot-io.ts:21` (`writeSnapshot`), the best copy:
@@ -14,8 +14,8 @@
 // - `existed`: the file existed before the run (at `movedFrom ?? path`). `false` means the run created it, and restoring deletes it.
 // - `saved`: where the pre-image lies, relative to the run's folder (`files/<path>` in the kit layout); `null` when there is none (a created file).
 // - `afterHash`: hash of what the run left, written in phase 2; `null` while the run is running or after a crash. `afterAbsent: true`: the run deleted it.
-// Every path is input (the manifest is a file on disk): relative, no empty segment, no `.` or `..`, no backslash, never absolute. A manifest with
-// one bad path is rejected whole (`null`), never half read.
+// Every path is input (the manifest is a file on disk): relative, no empty segment, no `.` or `..`, no backslash, never absolute, no segment over
+// 255 characters, and never starting with `file:` (see `isSafeRunPath`). A manifest with one bad path is rejected whole (`null`), never half read.
 //
 // ── Old formats, read in place, never rewritten ───────────────────────────────────────────────────────────────────────────────────────────────────
 // `readLegacyRunManifest(format, value)` maps the three formats that lie on users' disks today (all three plugins are in the store) onto version 2:
@@ -102,10 +102,19 @@ export function matchesStoredHash(stored: string, text: string): boolean {
   return fnv1a32Hex(text, { withLength: stored.includes("-") }) === stored;
 }
 
-/** A relative path without empty, `.` or `..` segments, without backslash and not absolute. */
+// `file:` at the start leaves the vault: Obsidian's desktop adapter (1.15.1, `getFullPath`) returns `path.substring(5)` for it, so `file:/abs/path` is
+// written as the absolute path (review 2026-12-05). Refused exactly as the adapter checks it, lower case. Every other colon stays allowed: on macOS and
+// Linux a note may be called `12:30.md`, `Q:A.md` or `File: report.md` (Obsidian only refuses to create one); this predicate also guards `capture` and
+// reading a manifest, where refusing a name would stop a whole run or hide an older one. Drive and NTFS stream forms are the restoring side's to refuse,
+// entry by entry (obsidian-kit `pure/vault-write-guard`).
+const ADAPTER_ABSOLUTE = "file:";
+/** Longest segment a file system holds, in UTF-16 units. */
+const MAX_SEGMENT = 255;
+
+/** A relative path without empty, `.`, `..` or over-long segments, without backslash, not absolute and not starting with `file:`. */
 export function isSafeRunPath(path: unknown): path is string {
-  if (typeof path !== "string" || path === "" || path.startsWith("/") || path.includes("\\")) return false;
-  return path.split("/").every((seg) => seg !== "" && seg !== "." && seg !== "..");
+  if (typeof path !== "string" || path === "" || path.startsWith("/") || path.includes("\\") || path.startsWith(ADAPTER_ABSOLUTE)) return false;
+  return path.split("/").every((seg) => seg !== "" && seg !== "." && seg !== ".." && seg.length <= MAX_SEGMENT);
 }
 
 const isHash = (v: unknown): v is string | null => v === null || (typeof v === "string" && v !== "");

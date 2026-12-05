@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.124.0, src/obsidian/vault-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/obsidian/vault-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App } from "obsidian";
 import { ensureDir, type DirStore } from "../kit/ensure-dir";
 import { errorMessage } from "../kit/error-message";

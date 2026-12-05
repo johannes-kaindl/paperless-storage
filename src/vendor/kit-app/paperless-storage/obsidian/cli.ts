@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.124.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Suche, Stub-Plan, Titelabgleich und Cache-Plan sind dieselben Funktionen, die Suchdialog und Paletten-Befehle rufen. Keine Antwort traegt den
  *  Token, die Server-Adresse oder Text, den der Server zu einem Fehler mitschickt. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte. */

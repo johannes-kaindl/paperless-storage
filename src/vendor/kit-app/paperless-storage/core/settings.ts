@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.124.0, src/apps/paperless-storage/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache-Ordner folgt dem vim-dojo-Muster (`missionFolder: '_neurovim/'`):
 // Unterstrich-Praefix im Vault-Root, frei konfigurierbar. Eine leere Eingabe faellt
 // auf den Default zurueck, statt Dateien im Vault-Root zu materialisieren.

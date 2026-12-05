@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.124.0, src/apps/paperless-storage/core/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/core/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Beschreibt Requests, fuehrt sie nicht aus — dadurch bleibt das Modul rein und in Node
 // testbar (PROF-OBS-03/04). Das Ausfuehren uebernimmt der injizierte Transport.
 //

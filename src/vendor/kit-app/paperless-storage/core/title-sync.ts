@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.124.0, src/apps/paperless-storage/core/title-sync.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/core/title-sync.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Reiner Entscheidungskern fuer den Befehl "Synchronize document titles": vergleicht
 // gespeicherte Stub-Titel mit den aktuellen Servertiteln. Das Umbenennen selbst
 // (app.fileManager.renameFile) passiert in der obsidian-Schicht (title-sync-runner.ts).

@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **Commands for the Obsidian CLI** (Obsidian 1.12.2 and later, desktop): `paperless-storage:status`, `search` (id and title of documents on your server, read only), `sync-titles` (preview only: the renaming stays in the app), `create-stub` (the `.paperless` file for a document next to a note, with `dry-run`) and `clear-cache` (needs the switch `delete`, with `dry-run`). No answer carries the API token or the server address.
 
+### Changed
+
+- The plugin is built with obsidian-kit 0.131.0 and code-kit 0.109.0.
+
 ## [0.7.0] — 2026-12-04
 
 ### Changed

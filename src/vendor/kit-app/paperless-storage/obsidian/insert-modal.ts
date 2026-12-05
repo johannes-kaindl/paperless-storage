@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.124.0, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Befehl "Insert document": durchsucht paperless serverseitig (SuggestModal, siehe
 // Begruendung im Plan gegen die dort zunaechst genannte FuzzySuggestModal), legt bei
 // Bedarf einen Stub an (oder findet den vorhandenen fuer dieselbe id wieder) und fuegt

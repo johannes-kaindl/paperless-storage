@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.124.0"
+      "ref": "0.131.0"
     },
     "code-kit": {
-      "ref": "0.103.0"
+      "ref": "0.109.0"
     }
   },
   "targets": [
@@ -34,7 +34,9 @@
         "fnv1a",
         "rotation",
         "run-manifest",
-        "cli-contract"
+        "cli-contract",
+        "sha256",
+        "text-window"
       ]
     },
     {
@@ -67,7 +69,8 @@
         "run-snapshot",
         "file-snapshot",
         "path-reservation",
-        "cli-actions"
+        "cli-actions",
+        "write-ports"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -84,7 +87,12 @@
       "modules": [
         "folder-hide",
         "filename-sanitizer-source",
-        "plugin-id"
+        "plugin-id",
+        "note-edit",
+        "block-writer",
+        "vault-write-guard",
+        "vault-path",
+        "link-retarget"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
