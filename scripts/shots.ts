@@ -167,6 +167,8 @@ async function settingsBild(cdp: Cdp, port: number, opts: ShotOptions): Promise<
   try {
     await fenster.send("Page.bringToFront");
     await setWindowSize(fenster, 1100, 900);
+    // Die Seite ist hoeher als der Bildschirm: nur die Darstellungsflaeche vergroessern, sonst endet das Bild mitten in der letzten Zeile.
+    await fenster.send("Emulation.setDeviceMetricsOverride", { width: 1100, height: 1200, deviceScaleFactor: 2, mobile: false });
     await new Promise((r) => setTimeout(r, 600));
     // Nur die DARSTELLUNG: Demo-Adresse durch eine generische ersetzen. Kein change-Ereignis,
     // gespeichert wird nichts.
