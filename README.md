@@ -67,16 +67,18 @@ Obsidian shows its own "Update internal links?" confirmation dialog when a `.pap
 
 ### Configuration
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="The Paperless Storage settings tab: server URL, masked API token, cache folder, hide cache folder toggle, file version, default embed height and a Test connection button">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="The Paperless Storage settings tab in three groups: Documents (file version, default embed height), Storage (cache folder, hide cache folder toggle) and Connection (server URL, masked API token with a show button, Test connection)">
+
+The settings are grouped as **Documents**, **Storage** and **Connection**. **Test connection**, at the end of the last group, shows its result below the row.
 
 | Setting | Effect | Default |
 |---|---|---|
-| Server URL | Base URL of your paperless-ngx instance. | *(empty)* |
-| API token | Token for that instance, created under paperless' own settings. Stored in Obsidian's keychain on this device (enter it again on each device). | *(empty)* |
-| Cache folder | Vault folder where downloaded PDFs are cached. | `_paperless-storage/` |
-| Hide cache folder | Hides the cache folder in the file explorer (it stays a normal, syncable folder — only the display is suppressed). | on |
 | File version | Which version of the document to embed and cache — the searchable archive PDF, or the original file. | Archive |
 | Default embed height | Fixed height (in pixels) for embedded documents; leave empty to let Obsidian size the embed itself. | *(empty)* |
+| Cache folder | Vault folder where downloaded PDFs are cached. | `_paperless-storage/` |
+| Hide cache folder in the file explorer | Hides the cache folder in the file explorer (it stays a normal, syncable folder — only the display is suppressed). | on |
+| Server URL | Base URL of your paperless-ngx instance. | *(empty)* |
+| API token | Token for that instance, created under paperless' own settings. Stored in Obsidian's keychain on this device (enter it again on each device). | *(empty)* |
 
 ## Command line
 

@@ -77,7 +77,7 @@ const PUNKTE = [
   "5. FileView öffnet die .paperless-Datei im ganzen Pane",
   "6. Settings-Tab zeichnet alle definierten Zeilen",
   "9. Geänderte Prüfsumme lädt das Dokument neu, eine unveränderte nicht (Sidecar)",
-  "7. API-Token-Zeile ist maskiert (Render-Hatch greift)",
+  "7. API-Token-Zeile ist maskiert (Kit-Geheimnis-Zeile)",
   "7b. Die Hilfe-Zeile steht als erste Zeile im Tab, mit Text-Knopf und Icon-Knopf",
   "8a. Kein liegen gebliebener Smoke-Cache-Ordner aus einem abgebrochenen Vorlauf",
   "8. Cache-Leeren ruft fileManager.trashFile (Papierkorb-Einstellung des Nutzers)",
@@ -604,7 +604,10 @@ async function main(): Promise<void> {
       if (typeof tab.getSettingDefinitions !== "function") {
         return { ok: false, reason: "Tab hat kein getSettingDefinitions() — deklarative Settings fehlen" };
       }
-      const expected = tab.getSettingDefinitions().map((d) => d.name);
+      // Die Kit-Übersicht liefert Abschnitte (type "group") mit Überschrift und Zeilen darin: beides zählt, die
+      // unsichtbare Warnzeile ohne Namen nicht.
+      const namen = (items) => items.flatMap((d) => [d.heading ?? d.name, ...(d.items ? namen(d.items) : [])]).filter(Boolean);
+      const expected = namen(tab.getSettingDefinitions());
 
       // NICHT app.setting.containerEl: ab 1.13 zeichnet der Host die Einstellungen in ein
       // ausgelagertes FENSTER (eigenes Dokument), waehrend containerEl der leere
@@ -649,7 +652,7 @@ async function main(): Promise<void> {
         : (settings.reason ?? "unbekannt"),
     );
     record(
-      "7. API-Token-Zeile ist maskiert (Render-Hatch greift)",
+      "7. API-Token-Zeile ist maskiert (Kit-Geheimnis-Zeile)",
       settings.tokenInputType === "password",
       settings.ok ? `input.type: ${settings.tokenInputType ?? "(kein Eingabefeld)"}` : "Tab nicht geöffnet",
     );

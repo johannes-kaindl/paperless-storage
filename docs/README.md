@@ -16,7 +16,7 @@ You need a running paperless-ngx instance that your Obsidian device can reach, a
 
 1. Install the plugin: Settings → Community plugins → Browse → "Paperless Storage" → Install → Enable.
 2. Create an API token in paperless: open your user menu → My Profile → API auth token, and copy the token (the circular-arrow button creates a new one).
-3. Open Settings → Paperless Storage. Enter your **Server URL** (the address you open paperless at, e.g. `https://paperless.example.org`) and paste the token into **API token**. The token field is masked; both values are saved as you type.
+3. Open Settings → Paperless Storage. Enter your **Server URL** (the address you open paperless at, e.g. `https://paperless.example.org`) and paste the token into **API token**. The token field is masked (the eye button shows it). The URL is saved as you type, the token when you leave the field. **Test connection** checks both and shows the result below the row.
 4. Open any note in the editor and run the command palette (Ctrl/Cmd+P) → **Paperless Storage: Insert document**.
 5. Type a search term. Results come from paperless' own full-text search (at most 20). Pick a document.
 
@@ -107,9 +107,9 @@ Most messages appear inside the embed itself, some as a notice at the top right.
 
 ### The cache folder is still visible in the file explorer — or gone
 
-**Cause:** **Hide cache folder** only hides the folder row in the file explorer; the folder and its files stay in the vault and are synced like any other. It applies to the folder named in **Cache folder**. If you rename the cache folder in the settings, the old folder is neither moved nor deleted and becomes visible again; new downloads go to the new folder.
+**Cause:** **Hide cache folder in the file explorer** only hides the folder row in the file explorer; the folder and its files stay in the vault and are synced like any other. It applies to the folder named in **Cache folder**. If you rename the cache folder in the settings, the old folder is neither moved nor deleted and becomes visible again; new downloads go to the new folder.
 
-**Fix:** Switch **Hide cache folder** on or off as you like. Delete an old cache folder by hand if you no longer need it. **Clear document cache** removes only the PDFs in the folder currently set, in exactly that spelling; if only a differently spelled folder exists, nothing is removed and the notice names it.
+**Fix:** Switch **Hide cache folder in the file explorer** on or off as you like. Delete an old cache folder by hand if you no longer need it. **Clear document cache** removes only the PDFs in the folder currently set, in exactly that spelling; if only a differently spelled folder exists, nothing is removed and the notice names it.
 
 ### A rename seems to hang
 

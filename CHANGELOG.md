@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **The settings are grouped as Documents, Storage and Connection.** The switch for the cache folder is now called "Hide cache folder in the file explorer", and the cache folder field suggests folders as before. Your settings and the stored API token carry over unchanged.
+- **The API token field has a button to show the value, and saves when you leave the field** instead of on every keystroke. If the keychain does not accept a new value, the field says so and keeps your input; it is not written to the settings file.
+- **"Test connection" shows its result below the row** instead of in a notice.
+- The plugin is built with obsidian-kit 0.137.0 and code-kit 0.115.0.
+
 ## [0.8.0] — 2026-12-06
 
 ### Added

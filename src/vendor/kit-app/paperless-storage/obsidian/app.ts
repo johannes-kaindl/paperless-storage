@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, type App, type Plugin } from "obsidian";
@@ -7,6 +7,7 @@ import { t } from "../../../kit/i18n";
 import { loadSecretValue, persistSecretValue } from "../../../kit/secret-value";
 import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
 import { confirmAction } from "../../../kit-obsidian/confirm";
+import type { ConnectionTestResult } from "../../../kit-obsidian/connection-test-setting";
 import { obsidianSecretStore } from "../../../kit-obsidian/secrets";
 import {
   DEFAULT_SETTINGS,
@@ -138,21 +139,18 @@ export class PaperlessStorageController {
   }
 
   /** "Verbindung testen" im Einstellungs-Tab: eine Suchanfrage prueft URL, Token und Erreichbarkeit
-   *  in einem Zug. Ein abgelehnter Token bekommt seine eigene Meldung, nicht den HTTP-Rohtext. */
-  async testConnection(): Promise<void> {
-    if (!isConfigured(this.settings)) {
-      new Notice(t("notConfigured"));
-      return;
-    }
+   *  in einem Zug. Ein abgelehnter Token bekommt seine eigene Meldung, nicht den HTTP-Rohtext. Das Ergebnis
+   *  steht unter der Zeile (Kit-Verbindungstest), keine Notice. */
+  async testConnection(): Promise<ConnectionTestResult> {
+    if (!isConfigured(this.settings)) return { ok: false, message: t("notConfigured") };
     try {
       await obsidianTransport().text(searchRequest({ serverUrl: this.settings.serverUrl, apiToken: this.settings.apiToken }, ""));
-      new Notice(t("notice.connected"));
+      return { ok: true, message: t("notice.connected") };
     } catch (e) {
       if (e instanceof PaperlessHttpError) {
-        new Notice(e.status === 401 || e.status === 403 ? t("invalidToken") : `Paperless storage: ${describeHttpError(e)}`);
-      } else {
-        new Notice(t("notice.unreachable"));
+        return { ok: false, message: e.status === 401 || e.status === 403 ? t("invalidToken") : `Paperless storage: ${describeHttpError(e)}` };
       }
+      return { ok: false, message: t("notice.unreachable") };
     }
   }
 

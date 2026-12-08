@@ -1,9 +1,9 @@
-// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Einstellungs-Tab ist deklarativ: `getSettingDefinitions()` ist die einzige Definition, der Host
-// zeichnet daraus (Floor 1.15.1, kein `display()`). Drei Zeilen (API-Token, Cache-Ordner, Embed-Hoehe)
-// brauchen mehr als einen generischen Control-Typ — Passwort-Maskierung, Ordner-Autocomplete und ein
-// nullbarer Zahlenwert haben keine deklarative Entsprechung — und werden deshalb als `render`-Hatches
-// definiert. Eine Hatch bekommt ein fertiges `Setting` und zeichnet sich selbst.
+// zeichnet daraus (Floor 1.15.1, kein `display()`). Die Seite kommt aus der Kit-Übersicht (Einstellungs-
+// Angleichung Runde 2): Fachbereich „Dokumente“, dann Ablage und Verbindung. API-Token, Ordner-Ausblenden und
+// Verbindungstest sind Kit-Zeilen; nur die nullbare Einbett-Höhe bleibt ein `render`-Hatch (ein Zahlenfeld, das
+// leer „Obsidian-Vorgabe“ heißt, hat keine deklarative Entsprechung).
 import {
   PluginSettingTab,
   Setting,
@@ -11,9 +11,13 @@ import {
   type SettingDefinitionItem,
 } from "obsidian";
 import type { PaperlessSettings } from "../core/settings";
-import { FolderSuggest } from "../../../kit-obsidian/folder-suggest";
-import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
-import { PLUGIN_ID } from "../core/settings";
+import { API_TOKEN_SECRET_ID, isConfigured, PLUGIN_ID, resolveCacheFolder, DEFAULT_SETTINGS } from "../core/settings";
+import { createConnectionTest, type ConnectionTestResult } from "../../../kit-obsidian/connection-test-setting";
+import { folderHideSettingDefinition } from "../../../kit-obsidian/folder-hide";
+import { obsidianSecretStore, secretStorageAvailable } from "../../../kit-obsidian/secrets";
+import { secretSettingDefinition } from "../../../kit-obsidian/secret-setting";
+import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
+import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { getLang, t } from "../../../kit/i18n";
 
 export interface SettingsHost {
@@ -21,66 +25,99 @@ export interface SettingsHost {
   saveSettings(): Promise<void>;
   /** Wendet den aktuellen hideCacheFolder-Zustand sofort an (kein Neustart nötig). */
   applyCacheFolderVisibility(): void;
-  /** Prueft Server-URL und Token mit einer Suchanfrage und meldet das Ergebnis als Notice. */
-  testConnection(): Promise<void>;
+  /** Prueft Server-URL und Token mit einer Suchanfrage; das Ergebnis steht unter der Zeile (Kit-Verbindungstest). */
+  testConnection(): Promise<ConnectionTestResult>;
 }
 
 export class PaperlessSettingTab extends PluginSettingTab {
+  /** Einmal je Tab: so überleben Ergebnis und laufender Test ein `update()`. */
+  private readonly connectionTest;
+
   constructor(
     plugin: Plugin,
     private readonly host: SettingsHost,
   ) {
     super(plugin.app, plugin);
+    this.connectionTest = createConnectionTest({
+      test: () => this.host.testConnection(),
+      name: t("settings.test"),
+      desc: t("settings.test.desc"),
+      lang: getLang(),
+    });
+    installSettingsOverviewRefresh(this, () => this.areas());
   }
 
   // ── Die eine Wahrheit ────────────────────────────────────────────────────
   // Der Generic-Parameter bindet jeden `key` an ein echtes Settings-Feld: ein
   // Tippfehler bricht den Build, statt zur Laufzeit stumm ins Leere zu greifen.
   getSettingDefinitions(): SettingDefinitionItem<keyof PaperlessSettings>[] {
+    // UI-STANDARD §8: die Hilfe-Zeile steht vor jeder anderen Zeile (die Übersicht setzt sie).
+    return settingsOverviewDefinitions({ help: { repo: PLUGIN_ID }, areas: this.areas(), lang: getLang() }) as SettingDefinitionItem<keyof PaperlessSettings>[];
+  }
+
+  private areas(): SettingsArea[] {
+    const lang = getLang();
+    const settings = this.host.settings;
     return [
-      // UI-STANDARD §8: die Hilfe-Zeile steht vor jeder anderen Zeile.
-      helpSettingDefinitionFor({ repo: PLUGIN_ID, lang: getLang() }),
-      {
-        name: t("settings.url"),
-        desc: t("settings.url.desc"),
-        control: { type: "text", key: "serverUrl", placeholder: t("settings.url.placeholder") },
-      },
-      {
-        name: t("settings.token"),
-        desc: t("settings.token.desc"),
-        render: (setting) => this.renderApiToken(setting),
-      },
-      {
-        name: t("settings.cache"),
-        desc: t("settings.cache.desc"),
-        render: (setting) => this.renderCacheFolder(setting),
-      },
-      {
-        name: t("settings.hide"),
-        desc: t("settings.hide.desc"),
-        control: { type: "toggle", key: "hideCacheFolder" },
-      },
-      {
-        name: t("settings.version"),
-        desc: t("settings.version.desc"),
-        control: {
-          type: "dropdown",
-          key: "fileVersion",
-          options: { archive: t("settings.version.archive"), original: t("settings.version.original") },
+      { kind: "fach", name: t("settings.area.documents"), desc: t("settings.area.documentsDesc"), items: [
+        {
+          name: t("settings.version"),
+          desc: t("settings.version.desc"),
+          control: {
+            type: "dropdown",
+            key: "fileVersion",
+            options: { archive: t("settings.version.archive"), original: t("settings.version.original") },
+          },
         },
-      },
-      {
-        name: t("settings.height"),
-        desc: t("settings.height.desc"),
-        render: (setting) => this.renderEmbedHeight(setting),
-      },
-      {
-        name: t("settings.test"),
-        desc: t("settings.test.desc"),
-        aliases: ["connection", "verbindung", "test", "ping"],
-        render: (setting) => {
-          setting.addButton((b) => b.setButtonText(t("settings.test.button")).onClick(() => void this.host.testConnection()));
+        {
+          name: t("settings.height"),
+          desc: t("settings.height.desc"),
+          render: (setting) => this.renderEmbedHeight(setting),
         },
+      ] },
+      { kind: "storage", items: [
+        {
+          name: t("settings.cache"),
+          desc: t("settings.cache.desc"),
+          control: { type: "folder", key: "cacheFolder", placeholder: t("settings.cache.placeholder") },
+        },
+        // Vorgabe „ausgeblenden“ bleibt (D6): den Cache verwaltet das Plugin, der Mensch bearbeitet ihn nicht.
+        folderHideSettingDefinition({
+          key: "hideCacheFolder",
+          defaultValue: DEFAULT_SETTINGS.hideCacheFolder,
+          folder: lang === "de" ? "Cache-Ordner" : "cache folder",
+          path: resolveCacheFolder(settings),
+          lang,
+        }),
+      ] },
+      {
+        kind: "connection",
+        status: () => (isConfigured(this.host.settings) ? null : "warning"),
+        displayValue: () => (isConfigured(this.host.settings) ? this.host.settings.serverUrl.trim() : t("settings.status.notConfigured")),
+        items: [
+          {
+            name: t("settings.url"),
+            desc: t("settings.url.desc"),
+            control: { type: "text", key: "serverUrl", placeholder: t("settings.url.placeholder") },
+          },
+          secretSettingDefinition({
+            name: t("settings.token"),
+            desc: t("settings.token.desc"),
+            store: secretStorageAvailable(this.app) ? obsidianSecretStore(this.app) : null,
+            id: API_TOKEN_SECRET_ID,
+            value: () => this.host.settings.apiToken,
+            onChange: async (value) => {
+              const wasConfigured = isConfigured(this.host.settings);
+              this.host.settings.apiToken = value;
+              await this.host.saveSettings();
+              this.connectionTest.reset();
+              // Der Schlüsselbund hat den Wert erst beim Verlassen des Felds: erst dann kann sich das Warnzeichen ändern.
+              if (wasConfigured !== isConfigured(this.host.settings)) refreshSettingsTab(this);
+            },
+            lang,
+          }),
+          this.connectionTest.definition(),
+        ],
       },
     ];
   }
@@ -92,34 +129,12 @@ export class PaperlessSettingTab extends PluginSettingTab {
   async setControlValue(key: string, value: unknown): Promise<void> {
     (this.host.settings as unknown as Record<string, unknown>)[key] = value;
     await this.host.saveSettings();
-    if (key === "hideCacheFolder") this.host.applyCacheFolderVisibility();
+    if (key === "hideCacheFolder" || key === "cacheFolder") this.host.applyCacheFolderVisibility();
+    // Eine andere Adresse macht ein früheres Testergebnis falsch.
+    if (key === "serverUrl") this.connectionTest.reset();
   }
 
-  // ── Render-Hatches ───────────────────────────────────────────────────────
-
-  private renderApiToken(setting: Setting): void {
-    setting.addText((text) => {
-      text.inputEl.type = "password";
-      text.setValue(this.host.settings.apiToken).onChange(async (value) => {
-        this.host.settings.apiToken = value;
-        await this.host.saveSettings();
-      });
-    });
-  }
-
-  private renderCacheFolder(setting: Setting): void {
-    setting.addText((text) => {
-      text
-        .setPlaceholder(t("settings.cache.placeholder"))
-        .setValue(this.host.settings.cacheFolder)
-        .onChange(async (value) => {
-          this.host.settings.cacheFolder = value;
-          await this.host.saveSettings();
-          this.host.applyCacheFolderVisibility();
-        });
-      new FolderSuggest(this.app, text.inputEl);
-    });
-  }
+  // ── Render-Hatch ─────────────────────────────────────────────────────────
 
   private renderEmbedHeight(setting: Setting): void {
     setting.addText((text) =>

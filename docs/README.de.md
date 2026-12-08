@@ -16,7 +16,7 @@ Du brauchst eine laufende paperless-ngx-Instanz, die dein Obsidian-Gerät erreic
 
 1. Plugin installieren: Einstellungen → Community-Plugins → Durchsuchen → „Paperless Storage" → Installieren → Aktivieren.
 2. In paperless einen API-Token anlegen: Benutzermenü → Mein Profil → API-Authentifizierungs-Token, und den Token kopieren (der Kreispfeil erzeugt einen neuen).
-3. Einstellungen → Paperless Storage öffnen. **Server URL** eintragen (die Adresse, unter der du paperless öffnest, z. B. `https://paperless.example.org`) und den Token bei **API token** einfügen. Das Token-Feld ist maskiert; beide Werte werden beim Tippen gespeichert.
+3. Einstellungen → Paperless Storage öffnen. **Server URL** eintragen (die Adresse, unter der du paperless öffnest, z. B. `https://paperless.example.org`) und den Token bei **API token** einfügen. Das Token-Feld ist maskiert (der Augen-Knopf zeigt es). Die URL wird beim Tippen gespeichert, das Token beim Verlassen des Felds. **Test connection** prüft beides und zeigt das Ergebnis unter der Zeile.
 4. Eine beliebige Notiz im Editor öffnen und die Befehlspalette (Strg/Cmd+P) → **Paperless Storage: Insert document** ausführen.
 5. Einen Suchbegriff tippen. Die Treffer kommen aus der Volltextsuche von paperless (höchstens 20). Ein Dokument wählen.
 
@@ -109,9 +109,9 @@ Die meisten Meldungen erscheinen in der Einbettung selbst, einige als Hinweis ob
 
 ### Der Cache-Ordner ist im Dateibaum noch sichtbar — oder verschwunden
 
-**Ursache:** **Hide cache folder** blendet nur die Ordnerzeile im Dateibaum aus; Ordner und Dateien bleiben im Vault und werden wie alles andere synchronisiert. Es gilt für den unter **Cache folder** eingetragenen Ordner. Benennst du den Cache-Ordner in den Einstellungen um, wird der alte Ordner weder verschoben noch gelöscht und ist wieder sichtbar; neue Downloads landen im neuen Ordner.
+**Ursache:** **Hide cache folder in the file explorer** blendet nur die Ordnerzeile im Dateibaum aus; Ordner und Dateien bleiben im Vault und werden wie alles andere synchronisiert. Es gilt für den unter **Cache folder** eingetragenen Ordner. Benennst du den Cache-Ordner in den Einstellungen um, wird der alte Ordner weder verschoben noch gelöscht und ist wieder sichtbar; neue Downloads landen im neuen Ordner.
 
-**Abhilfe:** **Hide cache folder** nach Bedarf an- oder ausschalten. Einen alten Cache-Ordner von Hand löschen, wenn du ihn nicht mehr brauchst. **Clear document cache** entfernt nur die PDFs im aktuell eingestellten Ordner, in genau dieser Schreibung; gibt es nur einen anders geschriebenen Ordner, wird nichts entfernt, und der Hinweis nennt ihn.
+**Abhilfe:** **Hide cache folder in the file explorer** nach Bedarf an- oder ausschalten. Einen alten Cache-Ordner von Hand löschen, wenn du ihn nicht mehr brauchst. **Clear document cache** entfernt nur die PDFs im aktuell eingestellten Ordner, in genau dieser Schreibung; gibt es nur einen anders geschriebenen Ordner, wird nichts entfernt, und der Hinweis nennt ihn.
 
 ### Ein Umbenennen wirkt eingefroren
 

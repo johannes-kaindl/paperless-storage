@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/obsidian/stub-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/obsidian/stub-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Was "Insert document" an Dateien tut, getrennt in Plan und Schreiben: den vorhandenen Stub zur ID nehmen, sonst Pfad und
 // Inhalt eines neuen berechnen. Der Suchdialog und `paperless-storage:create-stub` am CLI rufen dieselbe Funktion; das
 // Schreiben (`vault.create`) bleibt beim Aufrufer, damit der Probelauf nichts anfassen kann.

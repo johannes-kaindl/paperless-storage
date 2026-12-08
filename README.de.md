@@ -69,16 +69,18 @@ Obsidian zeigt beim Umbenennen einer `.paperless`-Datei seinen eigenen Dialog �
 
 ### Konfiguration
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="Der Einstellungen-Tab von Paperless Storage: Server-URL, maskierter API-Token, Cache-Ordner, Schalter zum Ausblenden, Dateiversion, Standardhöhe und ein Knopf „Test connection“">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="Der Einstellungen-Tab von Paperless Storage in drei Gruppen: Documents (Dateiversion, Standardhöhe), Storage (Cache-Ordner, Schalter zum Ausblenden) und Connection (Server-URL, maskierter API-Token mit Zeigen-Knopf, „Test connection“)">
+
+Die Einstellungen sind in **Documents** (Dokumente), **Storage** (Ablage) und **Connection** (Verbindung) gegliedert. **Test connection** am Ende der letzten Gruppe zeigt das Ergebnis unter der Zeile.
 
 | Einstellung (Bezeichnung in Obsidian, englisch) | Wirkung | Standard |
 |---|---|---|
-| Server URL | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
-| API token | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät (auf jedem Gerät neu eingeben). | *(leer)* |
-| Cache folder | Vault-Ordner, in dem heruntergeladene PDFs liegen. | `_paperless-storage/` |
-| Hide cache folder | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
 | File version | Welche Fassung eingebettet und gecacht wird — das durchsuchbare Archiv-PDF oder die Originaldatei. | Archiv |
 | Default embed height | Feste Höhe in Pixeln für eingebettete Dokumente; leer lassen, damit Obsidian selbst skaliert. | *(leer)* |
+| Cache folder | Vault-Ordner, in dem heruntergeladene PDFs liegen. | `_paperless-storage/` |
+| Hide cache folder in the file explorer | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
+| Server URL | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
+| API token | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät (auf jedem Gerät neu eingeben). | *(leer)* |
 
 ## Kommandozeile
 

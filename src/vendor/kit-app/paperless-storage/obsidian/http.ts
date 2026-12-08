@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/paperless-storage/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // PROF-OBS-12: `requestUrl` statt globalem `fetch` (nicht CORS- und nicht mobilsicher).
 // Der Transport wird injiziert, nie global gegriffen — dadurch bleibt der Kern testbar.
 //

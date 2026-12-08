@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.131.0",
-  "sha": "69c04ad",
+  "version": "0.137.0",
+  "sha": "88a7234",
   "vendored": "index.ts, strings.ts, styles.ts, cache-policy.ts, errors.ts, paperless-api.ts, settings.ts, stub.ts, title-sync.ts, app.ts, cache-store.ts, cli.ts, embed.ts, file-view.ts, http.ts, insert-modal.ts, render-core.ts, settings-tab.ts, stub-name.ts, stub-plan.ts, title-sync-runner.ts",
   "license": "AGPL-3.0-or-later"
 }

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.131.0"
+      "ref": "0.137.0"
     },
     "code-kit": {
-      "ref": "0.109.0"
+      "ref": "0.115.0"
     }
   },
   "targets": [
@@ -36,7 +36,8 @@
         "run-manifest",
         "cli-contract",
         "sha256",
-        "text-window"
+        "text-window",
+        "fence-body"
       ]
     },
     {
@@ -70,7 +71,13 @@
         "file-snapshot",
         "path-reservation",
         "cli-actions",
-        "write-ports"
+        "write-ports",
+        "connection-test-setting",
+        "secret-setting",
+        "settings-overview",
+        "settings_walker",
+        "setting-body-host",
+        "setting-status"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
