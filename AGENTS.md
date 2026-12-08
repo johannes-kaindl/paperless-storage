@@ -2,9 +2,9 @@
 
 Obsidian-Plugin, das Dokumente aus einer **paperless-ngx**-Instanz nativ in Notizen einbettet: `![[Mietvertrag.paperless]]` zeigt das PDF im Lesefluss, geladen per API-Token statt über öffentliche Share-Links.
 
-**Stand 0.7.0 (2026-12-04), im Community Store; `minAppVersion` 1.15.1.** Das Plugin bettet paperless-Dokumente per `![[…paperless]]` (embedRegistry-Adapter) und als eigene FileView ein, hat einen lokalen Cache mit konfigurierbarem, ausblendbarem Cache-Ordner, die Befehle "Insert document", "Clear document cache" und "Synchronize document titles" sowie einen deklarativen Settings-Tab mit Hilfe-Zeile. Der GUI-Smoke (`npm run smoke:gui -- --port <port>`, `docs/SMOKE.md`) fährt in einer Zweitinstanz und zählt in vier Zuständen; ohne `PAPERLESS_URL`/`PAPERLESS_TOKEN` fährt er gegen den Demo-Server (`scripts/demo-paperless.ts`), mit ihnen gegen die echte Instanz; die Abschlusszeile nennt die Gegenstelle.
+**Stand 0.8.0, im Community Store; `minAppVersion` 1.15.1.** Das Plugin bettet paperless-Dokumente per `![[…paperless]]` (embedRegistry-Adapter) und als eigene FileView ein, hat einen lokalen Cache mit konfigurierbarem, ausblendbarem Cache-Ordner, die Befehle "Insert document", "Clear document cache" und "Synchronize document titles" sowie einen deklarativen Settings-Tab mit Hilfe-Zeile. Der GUI-Smoke (`npm run smoke:gui -- --port <port>`, `docs/SMOKE.md`) fährt in einer Zweitinstanz und zählt in vier Zuständen; ohne `PAPERLESS_URL`/`PAPERLESS_TOKEN` fährt er gegen den Demo-Server (`scripts/demo-paperless.ts`), mit ihnen gegen die echte Instanz; die Abschlusszeile nennt die Gegenstelle.
 
-**Befehle am Obsidian-CLI gebaut und am echten CLI bewiesen (60/60, 2026-12-04), ungetaggt; Release liegt beim Dach.** `status`, `search`, `sync-titles` (nur Vorschau), `create-stub`, `clear-cache`; Anbindung im Kit unter `src/apps/paperless-storage/obsidian/cli.ts`. Gegen eine echte paperless-Instanz ist keiner der Befehle gelaufen.
+**Befehle am Obsidian-CLI seit 0.8.0, am echten CLI bewiesen (60/60, 2026-12-04).** `status`, `search`, `sync-titles` (nur Vorschau), `create-stub`, `clear-cache`; Anbindung im Kit unter `src/apps/paperless-storage/obsidian/cli.ts`. Gegen die echte paperless-Instanz sind an der regulären App `search` und `sync-titles` (Vorschau) gelaufen (2026-12-08), die übrigen drei nicht.
 
 ## Aufbau (seit Welle 41)
 
