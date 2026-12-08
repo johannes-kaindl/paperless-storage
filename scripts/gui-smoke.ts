@@ -514,8 +514,8 @@ async function main(): Promise<void> {
 
     // --- 5. FileView zeigt dasselbe Dokument im ganzen Pane -------------------
     // Selbes Signal wie Check 3 (`.pdf-toolbar`), aus demselben Grund kein
-    // scrollHeight-Vergleich. Kein `.mod-active`-Scope auf dem Leaf-Selektor — der Smoke
-    // haelt exklusiv die Szene, `.view-content` ist eindeutig.
+    // scrollHeight-Vergleich. Der Selektor haengt am Ansichtstyp: `.view-content` allein traf unter
+    // Obsidian 1.16.0 zuerst den Datei-Explorer und meldete Rot bei sichtbarem PDF (gemessen 2026-12-08).
     await cdp.evaluate(`
       const stubPath = ${JSON.stringify(SMOKE_STUB)};
       const neutral = app.vault.getMarkdownFiles()[0];
@@ -527,14 +527,14 @@ async function main(): Promise<void> {
     const fileViewLoaded = await pollUntil<boolean>(
       cdp,
       `
-        const content = document.querySelector(".view-content");
+        const content = document.querySelector('.workspace-leaf-content[data-type="paperless-storage-file-view"] .view-content');
         return !!content?.querySelector(".pdf-toolbar");
       `,
       15000,
     );
     const fileViewDiag = await cdp.evaluate<string>(`
-      const content = document.querySelector(".view-content");
-      if (!content) return "kein .view-content im DOM";
+      const content = document.querySelector('.workspace-leaf-content[data-type="paperless-storage-file-view"] .view-content');
+      if (!content) return "keine FileView im DOM";
       const msg = content.querySelector(".paperless-storage-message");
       return msg ? "Meldung stand noch: " + msg.textContent : "kein .pdf-toolbar gefunden";
     `);
