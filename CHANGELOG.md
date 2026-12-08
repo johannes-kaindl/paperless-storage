@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-08
+
 ### Changed
 
 - **The settings are grouped as Documents, Storage and Connection.** The switch for the cache folder is now called "Hide cache folder in the file explorer", and the cache folder field suggests folders as before. Your settings and the stored API token carry over unchanged.
