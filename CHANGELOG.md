@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-11
+
 ### Added
 
 - The help row in the settings has a **Request a feature** button that opens a new GitHub issue.
