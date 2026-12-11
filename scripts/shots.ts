@@ -21,7 +21,7 @@
  *
  * Wird das Fenster nach dem ersten Lauf `visibilityState=hidden`, hilft ein Prozess-Neustart
  * der eigenen Instanz. `--setup` schreibt `data.json` mit dem Demo-Server und dem Dummy-Token
- * `demo-token`; danach fuer den GUI-Smoke `npm run smoke:gui -- --setup` (echte Zugangsdaten).
+ * `demo-token`; danach fuer den GUI-Smoke `npm run smoke:gui -- --setup` (baut den Vault ohne Zugangsdaten neu).
  */
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

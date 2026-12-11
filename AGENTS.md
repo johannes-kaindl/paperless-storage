@@ -2,7 +2,7 @@
 
 Obsidian-Plugin, das Dokumente aus einer **paperless-ngx**-Instanz nativ in Notizen einbettet: `![[Mietvertrag.paperless]]` zeigt das PDF im Lesefluss, geladen per API-Token statt über öffentliche Share-Links.
 
-**Stand 0.8.0, im Community Store; `minAppVersion` 1.15.1.** Das Plugin bettet paperless-Dokumente per `![[…paperless]]` (embedRegistry-Adapter) und als eigene FileView ein, hat einen lokalen Cache mit konfigurierbarem, ausblendbarem Cache-Ordner, die Befehle "Insert document", "Clear document cache" und "Synchronize document titles" sowie einen deklarativen Settings-Tab mit Hilfe-Zeile. Der GUI-Smoke (`npm run smoke:gui -- --port <port>`, `docs/SMOKE.md`) fährt in einer Zweitinstanz und zählt in vier Zuständen; ohne `PAPERLESS_URL`/`PAPERLESS_TOKEN` fährt er gegen den Demo-Server (`scripts/demo-paperless.ts`), mit ihnen gegen die echte Instanz; die Abschlusszeile nennt die Gegenstelle.
+**Stand 0.8.0, im Community Store; `minAppVersion` 1.15.1.** Das Plugin bettet paperless-Dokumente per `![[…paperless]]` (embedRegistry-Adapter) und als eigene FileView ein, hat einen lokalen Cache mit konfigurierbarem, ausblendbarem Cache-Ordner, die Befehle "Insert document", "Clear document cache" und "Synchronize document titles" sowie einen deklarativen Settings-Tab mit Hilfe-Zeile. Der GUI-Smoke (`npm run smoke:gui -- --port <port>`, `docs/SMOKE.md`) fährt in einer Zweitinstanz und zählt in vier Zuständen; ohne Zugang fährt er gegen den Demo-Server (`scripts/demo-paperless.ts`), mit `--echt` (macOS-Schlüsselbund) gegen die echte Instanz; die Abschlusszeile nennt die Gegenstelle.
 
 **Befehle am Obsidian-CLI seit 0.8.0, am echten CLI bewiesen (60/60, 2026-12-04).** `status`, `search`, `sync-titles` (nur Vorschau), `create-stub`, `clear-cache`; Anbindung im Kit unter `src/apps/paperless-storage/obsidian/cli.ts`. Gegen die echte paperless-Instanz sind an der regulären App `search` und `sync-titles` (Vorschau) gelaufen (2026-12-08), die übrigen drei nicht.
 
@@ -37,7 +37,7 @@ Beantwortet: ja, der Viewer trägt (GUI-Smoke Punkt 3 seit 2026-08-06 grün gege
 
 ## Test-Instanz
 
-`https://paperless.jkaindl.de` (paperless-ngx v3.0.5). Zugangsdaten im Passwort-Manager; API-Token in der paperless-Oberfläche erzeugen. Das Lab-Skript liest `PAPERLESS_URL` und `PAPERLESS_TOKEN` aus der Umgebung — **keine Adresse und kein Token in den Code.** Derselbe Umgebungsvertrag gilt für `scripts/gui-smoke.ts -- --setup` (s. `docs/SMOKE.md`): der getrackte Fixture-Vault (`docs/images/fixture/`) enthält nie Zugangsdaten, die kommen erst beim Vault-Aufbau aus der Umgebung in die (nicht getrackte) `data.json`.
+`https://paperless.jkaindl.de` (paperless-ngx v3.0.5). Zugangsdaten im Passwort-Manager; API-Token in der paperless-Oberfläche erzeugen. Das Lab-Skript liest `PAPERLESS_URL` und `PAPERLESS_TOKEN` aus der Umgebung — **keine Adresse und kein Token in den Code.** Der GUI-Smoke nimmt den Zugang mit `--echt` aus dem macOS-Schlüsselbund (`scripts/smoke-zugang.ts`, `docs/SMOKE.md` § Gegenstelle) oder aus denselben Variablen und hält ihn nur im Speicher: weder der getrackte Fixture-Vault noch die `data.json` des Staging-Vaults bekommen ihn.
 
 Server-Betrieb, Backup und Ressourcenlage sind hier nicht Thema; sie stehen maintainer-lokal in der Server-Doku von paperless-ngx und im Vault-Hub zu paperless-ngx.
 

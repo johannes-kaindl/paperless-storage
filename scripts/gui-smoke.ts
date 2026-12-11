@@ -20,29 +20,33 @@
  * Lauf: `tools/obsidian-cdp/messlauf.sh` (Dach, README § Messlauf in einem Aufruf) startet die Zweitinstanz, hält den Lock (`--exclusive focus`, davor, mit `export`)
  * und räumt auf; das Rezept steht nur dort. Für diesen Treiber: `REPO=paperless-storage`.
  *
- * Die Embed-Punkte (3–5) brauchen eine Gegenstelle. Sind Server und Token in den Einstellungen
- * gesetzt (`--setup` mit `PAPERLESS_URL`/`PAPERLESS_TOKEN`), ist es die **echte** paperless-Instanz;
- * sonst — oder mit `--demo` — der lokale Demo-Server aus `scripts/demo-paperless.ts` (Port vom
- * Betriebssystem, Dokument 101). Server und Token der Einstellungen werden für den Lauf ersetzt und
- * danach zurückgesetzt; die Abschlusszeile nennt die Gegenstelle („Demo“/„echt“). Der Demo-Server
- * prüft die Naht zum Host (embedRegistry, PDF-Viewer), nicht paperless selbst.
+ * Die Punkte 3–5 und 9–14 brauchen eine Gegenstelle. Ohne weiteres ist das der lokale Demo-Server aus
+ * `scripts/demo-paperless.ts` (Port vom Betriebssystem, Dokument 101); er prüft die Naht zum Host, nicht paperless selbst.
+ * Die **echte** Instanz kommt aus dem macOS-Schlüsselbund (`--echt`, `scripts/smoke-zugang.ts`) oder aus
+ * `PAPERLESS_URL`/`PAPERLESS_TOKEN`. Der Zugang bleibt dabei im Speicher der Instanz: Der Treiber ersetzt für den Lauf
+ * `saveSettings`, damit weder `data.json` noch der Schlüsselbund der Test-Instanz ihn zu sehen bekommen (Punkt 14).
+ * `--probe-zugang` fährt denselben Weg mit erfundenen Werten: Eintrag im Schlüsselbund anlegen, lesen, gegen einen
+ * Demo-Server fahren, Eintrag entfernen (`--ohne-schluesselbund` lässt nur den Eintrag aus). Die Abschlusszeile nennt die Gegenstelle („Demo“/„echt“/„Probe“).
  *
  * ```bash
- * export PAPERLESS_URL=https://…           # Test-Server, optional
- * export PAPERLESS_TOKEN=…
  * npm run build
- * npm run smoke:gui -- --setup             # baut den Vault aus dem Fixture (ohne Variablen: ohne Zugangsdaten)
- * npm run smoke:gui -- --port <port>
- * npm run smoke:gui -- --port <port> --doc 1 --keep
+ * npm run smoke:gui -- --setup             # baut den Vault aus dem Fixture, ohne Zugangsdaten
+ * npm run smoke:gui -- --port <port>       # gegen den Demo-Server
+ * # einmal anlegen (fragt das Token verdeckt ab):
+ * security add-generic-password -U -s paperless-storage-smoke -a https://… -w
+ * npm run smoke:gui -- --port <port> --echt --doc 1
  * ```
  *
  * ⚠️ Chromium drosselt das Rendering nicht-fokussierter Fenster: ohne Sichtbarkeit bleibt die
  * View leer und man debuggt ein Phantom (CORE-TEST-02); `requireVisible` stellt sie her.
  */
 
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { DEMO_TOKEN, startDemoServer, type DemoServer } from "./demo-paperless.js";
+import { SCHLUESSELBUND_DIENST, zugangAusSchluesselbund, zugangAusUmgebung, type Security, type Zugang } from "./smoke-zugang.js";
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
 // importiert, nicht vendored: sie ist plugin-neutral und lief zuvor byte-identisch in
 // sechs Repos. Fehlt das Dach (fremder Checkout), bricht esbuild beim Auflösen ab — das
@@ -63,6 +67,21 @@ const SMOKE_STUB = "_pls-gui-smoke.paperless";
  *  produktiven Vault den kompletten Dokument-Cache ab. */
 const SMOKE_CACHE_FOLDER = "_pls-gui-smoke-cache";
 const SMOKE_CACHE_FILE = `${SMOKE_CACHE_FOLDER}/gui-smoke.pdf`;
+/** Ordner der Punkte 10–13 (falsches Token, Server weg, Titelabgleich, Suche); wird am Ende ganz entfernt. */
+const NETZ_ORDNER = "_pls-gui-smoke-netz";
+/** Wie `API_TOKEN_SECRET_ID` der Kit-App. */
+const SECRET_ID = "paperless-storage-api-token";
+
+const security: Security = (args) => execFileSync("security", args, { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
+
+/** Dateien unter `wurzel`, in denen `nadel` im Klartext steht (relative Pfade). */
+function dateienMit(wurzel: string, nadel: string, rel = ""): string[] {
+  return readdirSync(join(wurzel, rel), { withFileTypes: true }).flatMap((e) => {
+    const pfad = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) return dateienMit(wurzel, nadel, pfad);
+    return e.isFile() && readFileSync(join(wurzel, pfad)).includes(nadel) ? [pfad] : [];
+  });
+}
 
 // --- Prüfpunkte -------------------------------------------------------------
 
@@ -81,36 +100,28 @@ const PUNKTE = [
   "7b. Die Hilfe-Zeile steht als erste Zeile im Tab, mit Text-Knopf und Icon-Knopf",
   "8a. Kein liegen gebliebener Smoke-Cache-Ordner aus einem abgebrochenen Vorlauf",
   "8. Cache-Leeren ruft fileManager.trashFile (Papierkorb-Einstellung des Nutzers)",
+  "10. Falsches Token: das Embed meldet die Ablehnung und zeigt kein PDF",
+  "11. Server unerreichbar: das Embed zeigt das PDF aus dem Cache und sagt es",
+  "12. Titelabgleich: ein neuer Lauf-Ordner mit Vorabstand, Stub umbenannt, Link nachgezogen, Meldung nennt den Ordner",
+  "13. Suche und Einfügen: der Befehl setzt das Embed eines gefundenen Dokuments in die Notiz",
+  "14. Der Zugang des Laufs steht weder in data.json noch im Vault noch im Schlüsselbund der Instanz",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
 const { record } = bilanz;
 
 /**
- * Fixture-Vault aus `docs/images/fixture/` aufbauen (`buildVault`, pluginneutral) und
- * die Test-Zugangsdaten aus der Umgebung in dessen `data.json` schreiben. Nie im Code
- * oder im Fixture selbst — der Vault ist getrackt, ein Secret darin ginge mit jedem
- * `git push` um die Welt.
+ * Fixture-Vault aus `docs/images/fixture/` aufbauen (`buildVault`, pluginneutral). Zugangsdaten schreibt das Setup
+ * keine: Die `data.json` wird neu angelegt, ein Altwert aus einem früheren Lauf verschwindet damit.
  */
 async function setupVault(): Promise<void> {
   const vaultDir = stagingVaultDir("paperless-storage");
   const log = buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: FIXTURE_DIR, pluginId: PLUGIN_ID });
   for (const zeile of log) console.log(`  ${zeile}`);
 
-  const serverUrl = process.env.PAPERLESS_URL;
-  const apiToken = process.env.PAPERLESS_TOKEN;
-  if (!serverUrl || !apiToken) {
-    throw new Error(
-      "PAPERLESS_URL und PAPERLESS_TOKEN müssen gesetzt sein — der Smoke schreibt sie in " +
-        "die (gitignorete) data.json des Fixture-Vaults, nie in den Vault selbst.",
-    );
-  }
   const dataFile = join(vaultDir, ".obsidian", "plugins", PLUGIN_ID, "data.json");
-  writeFileSync(
-    dataFile,
-    JSON.stringify({ serverUrl, apiToken, cacheFolder: "_paperless-storage/", hideCacheFolder: true }, null, 2),
-  );
-  console.log(`  Zugangsdaten aus PAPERLESS_URL/PAPERLESS_TOKEN geschrieben nach ${dataFile}`);
+  writeFileSync(dataFile, JSON.stringify({ cacheFolder: "_paperless-storage/", hideCacheFolder: true }, null, 2));
+  console.log(`  data.json ohne Zugangsdaten: ${dataFile}`);
   console.log(`\nVault: ${vaultDir}\nZweitinstanz neu starten (Kopfkommentar), dann: npm run smoke:gui -- --port <port>`);
 }
 
@@ -131,8 +142,15 @@ async function main(): Promise<void> {
   const keep = args.has("keep");
   const docArg = args.value("doc");
   const forceDemo = args.has("demo");
+  const probe = args.has("probe-zugang");
+  const echt = args.has("echt");
+  if ([forceDemo, probe, echt].filter(Boolean).length > 1) throw new Error("--demo, --echt und --probe-zugang schließen einander aus.");
   let docId = Number(docArg ?? 1);
   const vault = args.value("vault") ?? PLUGIN_ID;
+  // Vor dem Andocken: ein fehlender Eintrag soll den Lauf beenden, bevor er etwas anfasst.
+  let zugang: Zugang | null = null;
+  if (echt) zugang = zugangAusSchluesselbund(args.value("schluesselbund") ?? SCHLUESSELBUND_DIENST, security);
+  else if (!forceDemo && !probe) zugang = zugangAusUmgebung(process.env);
 
   console.log(`GUI-Smoke — Obsidian auf Port ${port}`);
   // `attachTo` unterscheidet Haupt- und Einstellungen-Fenster an der Sache (nur das
@@ -151,8 +169,10 @@ async function main(): Promise<void> {
   let previousCacheFolder: string | null = null;
   let cacheFolderAngelegt = false;
   let demo: DemoServer | null = null;
-  let previousServer: { serverUrl: string; apiToken: string } | null = null;
-  let gegenstelleName: "Demo" | "echt" | "keine" = "keine";
+  let probeServer: DemoServer | null = null;
+  let probeDienst: string | null = null;
+  let vorherLinksNachziehen: boolean | null = null;
+  let gegenstelleName: "Demo" | "echt" | "Probe" | "keine" = "keine";
   let cacheFolderName = "";
   // Die `ungeklaert`-Warnung gehoert in die Abschlusszeile, nicht nur nach oben ins
   // Protokoll: wer eine Runde faehrt, liest die letzte Zeile — und ein Lauf, dessen
@@ -170,9 +190,13 @@ async function main(): Promise<void> {
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
       if (p) {
+        // Zuerst die Netz-Punkte zurück, dann den Zugang des Laufs: erst danach darf wieder gespeichert werden.
+        const c = p.controller;
+        if (c.smokeNetz) { Object.assign(c.settings, c.smokeNetz); delete c.smokeNetz; }
+        if (c.smokeZugang) { delete c.saveSettings; Object.assign(c.settings, c.smokeZugang); delete c.smokeZugang; }
+        ${vorherLinksNachziehen !== null ? `app.vault.setConfig("alwaysUpdateLinks", ${JSON.stringify(vorherLinksNachziehen)});` : ""}
         ${previousCacheFolder !== null ? `p.controller.settings.cacheFolder = ${JSON.stringify(previousCacheFolder)};` : ""}
         ${previousEmbedHeight !== "unset" ? `p.controller.settings.embedHeight = ${JSON.stringify(previousEmbedHeight)};` : ""}
-        ${previousServer !== null ? `p.controller.settings.serverUrl = ${JSON.stringify(previousServer.serverUrl)}; p.controller.settings.apiToken = ${JSON.stringify(previousServer.apiToken)};` : ""}
         ${previousHideCacheFolder !== null ? `p.controller.settings.hideCacheFolder = ${JSON.stringify(previousHideCacheFolder)};` : ""}
         await p.controller.saveSettings();
         ${previousHideCacheFolder !== null ? "if (p.controller.applyCacheFolderVisibility) p.controller.applyCacheFolderVisibility();" : ""}
@@ -191,6 +215,8 @@ async function main(): Promise<void> {
       if (stub) await app.vault.delete(stub);
       const smokeCache = app.vault.getAbstractFileByPath(${JSON.stringify(SMOKE_CACHE_FOLDER)});
       if (smokeCache) await app.vault.delete(smokeCache, true);
+      const netz = app.vault.getAbstractFileByPath(${JSON.stringify(NETZ_ORDNER)});
+      if (netz) await app.vault.delete(netz, true);
       ${cacheFolderAngelegt ? `const folder = app.vault.getAbstractFileByPath(${JSON.stringify(cacheFolderName)}); if (folder) await app.vault.delete(folder, true);` : ""}
       return true;
     `);
@@ -207,7 +233,13 @@ async function main(): Promise<void> {
   // Rueckwaerts gefahren: zuerst der Demo-Server, dann die Dateien, zuletzt die Einstellungen.
   const einstellungen = anmelden("Einstellungen zurücksetzen", einstellungenZurueck);
   const dateien = anmelden("Smoke-Dateien entfernen", dateienZurueck);
-  const demoServer = anmelden("Demo-Server schließen", async () => { await demo?.close(); });
+  const demoServer = anmelden("Demo-Server schließen", async () => { await demo?.close(); await probeServer?.close(); });
+  const probeEintrag = anmelden("Probe-Eintrag aus dem Schlüsselbund entfernen", async () => {
+    if (probeDienst === null) return;
+    security(["delete-generic-password", "-s", probeDienst]);
+    probeDienst = null;
+    console.log("Probe-Eintrag aus dem Schlüsselbund entfernt.");
+  });
 
   try {
     // Ohne Sichtbarkeit drosselt Chromium den Renderer (gemessen 2026-08-06 und 2026-08-14: DOM
@@ -274,28 +306,57 @@ async function main(): Promise<void> {
       return { ok: true, version: p.manifest.version, aufPlatte, configured: !!(p.controller.settings.serverUrl && p.controller.settings.apiToken) };
     `);
     if (!plugin.ok) throw new Error(`Plugin ${PLUGIN_ID} ist nicht geladen (${vorbereitet.hinweis}). Erst \`npm run deploy\`.`);
-    // Gegenstelle der Embed-Punkte (3–5): sind Server und Token gesetzt, ist es die echte
-    // paperless-Instanz ("echt"); sonst (oder mit `--demo`) der lokale Demo-Server aus
-    // `scripts/demo-paperless.ts` auf einem vom Betriebssystem gewählten Port ("Demo"). Der
-    // Demo-Server prüft die Naht zum Host (embedRegistry, PDF-Viewer), nicht paperless selbst.
-    // Server und Token der Einstellungen werden für den Lauf ersetzt und im `finally` zurückgesetzt.
-    if (plugin.configured === true && !forceDemo) {
+    // Gegenstelle: Zugang aus Schlüsselbund oder Umgebung (echt), die Probe mit erfundenen Werten, ein in der Instanz
+    // von Hand eingetragener Zugang (echt), sonst der Demo-Server. Was der Treiber setzt, bleibt im Speicher.
+    if (probe) {
+      const token = `probe-${randomBytes(12).toString("hex")}`;
+      probeServer = await startDemoServer(0, token);
+      if (args.has("ohne-schluesselbund")) {
+        // Für Sitzungen ohne Zugriff auf den Schlüsselbund („User interaction is not allowed“): misst den Rest des Wegs.
+        zugang = zugangAusUmgebung({ PAPERLESS_URL: probeServer.url, PAPERLESS_TOKEN: token });
+        console.log(`Probe ohne Schlüsselbund: erfundenes Token ${token}`);
+      } else {
+        const dienst = `${SCHLUESSELBUND_DIENST}-probe-${randomBytes(4).toString("hex")}`;
+        security(["add-generic-password", "-s", dienst, "-a", probeServer.url, "-w", token]);
+        probeDienst = dienst; // erst jetzt gibt es etwas zu entfernen
+        zugang = zugangAusSchluesselbund(dienst, security);
+        console.log(`Probe: erfundenes Token ${token} im Schlüsselbund-Eintrag ${dienst}`);
+      }
+    }
+    let ziel: { serverUrl: string; apiToken: string } | null = null;
+    if (zugang) {
+      gegenstelleName = probe ? "Probe" : "echt";
+      ziel = zugang;
+      console.log(`Zugang aus: ${probe && args.has("ohne-schluesselbund") ? "Probe ohne Schlüsselbund" : zugang.quelle}`);
+    } else if (plugin.configured === true && !forceDemo) {
       gegenstelleName = "echt";
     } else {
       demo = await startDemoServer(0);
-      previousServer = await cdp.evaluate<{ serverUrl: string; apiToken: string }>(`
-        const s = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings;
-        return { serverUrl: s.serverUrl ?? "", apiToken: s.apiToken ?? "" };
-      `);
-      await cdp.evaluate(`
-        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-        p.controller.settings.serverUrl = ${JSON.stringify(demo.url)};
-        p.controller.settings.apiToken = ${JSON.stringify(DEMO_TOKEN)};
-        await p.controller.saveSettings();
-        return true;
-      `);
-      if (docArg === undefined) docId = 101;
+      ziel = { serverUrl: demo.url, apiToken: DEMO_TOKEN };
       gegenstelleName = "Demo";
+    }
+    if ((demo || probe) && docArg === undefined) docId = 101;
+    if (ziel) {
+      await cdp.evaluate(`
+        const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
+        const vorher = { serverUrl: c.settings.serverUrl, apiToken: c.settings.apiToken };
+        const speichern = c.saveSettings;
+        // Gespeichert wird immer der Stand von vorher; der synchrone Teil von saveSettings liest die Werte, bevor
+        // sie zurückgetauscht werden.
+        c.saveSettings = function () {
+          const jetzt = { serverUrl: this.settings.serverUrl, apiToken: this.settings.apiToken };
+          Object.assign(this.settings, vorher);
+          const laeuft = speichern.call(this);
+          Object.assign(this.settings, jetzt);
+          return laeuft;
+        };
+        c.smokeZugang = vorher;
+        Object.assign(c.settings, ${JSON.stringify({ serverUrl: ziel.serverUrl, apiToken: ziel.apiToken })});
+        return true;
+      `).catch(() => {
+        // Ohne die Renderer-Meldung: sie zitiert den Ausdruck und damit das Token.
+        throw new Error("Der Zugang ließ sich nicht in die Instanz setzen.");
+      });
     }
     console.log(`Gegenstelle: ${gegenstelleName}${demo ? ` (${demo.url}, Dokument ${docId})` : ` (Dokument ${docId})`}`);
     // Nicht \"Version im Vault\" nennen: `enablePlugin` laedt den CODE neu, das MANIFEST
@@ -771,6 +832,211 @@ async function main(): Promise<void> {
             (trash.deleted?.length ? " (durchgereicht — Vault löscht endgültig)" : "")
         : (trash.reason ?? "unbekannt"),
     );
+
+    // --- 10./11. Falsches Token und unerreichbarer Server ---------------------
+    // Beide Werte werden nur im Speicher getauscht (`smokeNetz` hält den Stand für das Aufräumen). Eigener, leerer
+    // Cache-Ordner: bei vorhandenem Cache zeigte das falsche Token das PDF mit Hinweis statt der Ablehnung.
+    const netzNotiz = `${NETZ_ORDNER}/netz.md`;
+    const netzStub = `${NETZ_ORDNER}/netz.paperless`;
+    await cdp.evaluate(`
+      const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
+      const alt = app.vault.getAbstractFileByPath(${JSON.stringify(NETZ_ORDNER)});
+      if (alt) await app.vault.delete(alt, true);
+      await app.vault.createFolder(${JSON.stringify(NETZ_ORDNER)});
+      await app.vault.create(${JSON.stringify(netzStub)}, JSON.stringify({ id: ${docId}, title: "Netz-Smoke" }) + "\\n");
+      await app.vault.create(${JSON.stringify(netzNotiz)}, "![[" + ${JSON.stringify(netzStub)} + "]]\\n");
+      c.smokeNetz = { serverUrl: c.settings.serverUrl, apiToken: c.settings.apiToken };
+      c.settings.cacheFolder = ${JSON.stringify(`${NETZ_ORDNER}/cache`)};
+      c.settings.apiToken = "falsches-token-aus-dem-smoke";
+      return true;
+    `);
+    interface EmbedBild { meldung: string; pdf: boolean }
+    /** Notiz neu öffnen und warten, bis das Embed fertig ist: PDF-Leiste oder eine Meldung mit `erwartet`. */
+    const embedNach = async (erwartet: string): Promise<EmbedBild> => {
+      await cdp.evaluate(`
+        const neutral = app.vault.getMarkdownFiles().find((f) => !f.path.startsWith(${JSON.stringify(NETZ_ORDNER)}));
+        if (neutral) await app.workspace.getLeaf(false).openFile(neutral);
+        await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(${JSON.stringify(netzNotiz)}), { state: { mode: "preview" } });
+        return true;
+      `);
+      const lesen = `
+        const e = app.workspace.getMostRecentLeaf().view.containerEl.querySelector(".markdown-reading-view .internal-embed");
+        const meldung = e?.querySelector(".paperless-storage-message")?.textContent ?? "";
+        const pdf = !!e?.querySelector(".pdf-toolbar");
+      `;
+      await pollUntil<boolean>(cdp, `${lesen} return meldung.includes(${JSON.stringify(erwartet)}) || (${JSON.stringify(erwartet)} === "" && pdf);`, 15000, 250);
+      // Der Viewer lädt nach der Meldung: kurz nachsehen, ob doch noch ein PDF erscheint.
+      await new Promise((r) => setTimeout(r, 1500));
+      return cdp.evaluate<EmbedBild>(`${lesen} return { meldung, pdf };`);
+    };
+
+    const abgelehnt = await embedNach("API token rejected");
+    record(
+      "10. Falsches Token: das Embed meldet die Ablehnung und zeigt kein PDF",
+      abgelehnt.meldung.includes("API token rejected") && !abgelehnt.pdf,
+      `Meldung: „${abgelehnt.meldung}“ · PDF: ${abgelehnt.pdf}`,
+    );
+
+    await cdp.evaluate(`
+      const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
+      c.settings.apiToken = c.smokeNetz.apiToken;
+      return true;
+    `);
+    const geladen = await embedNach("");
+    if (!geladen.pdf) {
+      bilanz.unmeasured("11. Server unerreichbar: das Embed zeigt das PDF aus dem Cache und sagt es", `Vorbedingung: das Dokument lud auch mit richtigem Token nicht („${geladen.meldung}“).`);
+    } else {
+      // Port 1 auf dem eigenen Rechner: nichts hört dort, die Verbindung wird sofort abgelehnt.
+      await cdp.evaluate(`app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.serverUrl = "http://127.0.0.1:1"; return true;`);
+      const offline = await embedNach("Server unreachable");
+      record(
+        "11. Server unerreichbar: das Embed zeigt das PDF aus dem Cache und sagt es",
+        offline.meldung.includes("showing cached copy") && offline.pdf,
+        `Meldung: „${offline.meldung}“ · PDF: ${offline.pdf}`,
+      );
+    }
+    await cdp.evaluate(`
+      const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
+      Object.assign(c.settings, c.smokeNetz);
+      delete c.smokeNetz;
+      return true;
+    `);
+
+    // --- 12. Titelabgleich mit Lauf-Schnappschuss -----------------------------
+    // Regressions-Gegenstand: mit Kit 0.117.0 nannte die Meldung einen Ordner mit doppeltem `snapshots/by-run`, und
+    // Gate und Smoke blieben grün (Welle 41). Nur im Staging-Vault: der Befehl fasst jeden Stub des Vaults an.
+    const imStagingVault = resolve(vaultInfo.basePath) === resolve(stagingVaultDir("paperless-storage"));
+    const PUNKT_12 = "12. Titelabgleich: ein neuer Lauf-Ordner mit Vorabstand, Stub umbenannt, Link nachgezogen, Meldung nennt den Ordner";
+    const titelStub = `${NETZ_ORDNER}/Falscher Titel.paperless`;
+    const titelNotiz = `${NETZ_ORDNER}/titel.md`;
+    if (!imStagingVault) {
+      bilanz.unmeasured(PUNKT_12, "nicht der Staging-Vault: der Befehl würde fremde Stubs umbenennen.");
+    } else {
+      vorherLinksNachziehen = await cdp.evaluate<boolean>(`
+        const vorher = !!app.vault.getConfig("alwaysUpdateLinks");
+        app.vault.setConfig("alwaysUpdateLinks", true);
+        return vorher;
+      `);
+      await cdp.evaluate(`
+        // Die Stubs der früheren Punkte weg: der Befehl benennte sie mit um.
+        const neutral = app.vault.getMarkdownFiles().find((f) => !f.path.startsWith(${JSON.stringify(NETZ_ORDNER)}));
+        if (neutral) await app.workspace.getLeaf(false).openFile(neutral);
+        for (const pfad of [${JSON.stringify(netzNotiz)}, ${JSON.stringify(netzStub)}, ${JSON.stringify(SMOKE_NOTE)}, ${JSON.stringify(SMOKE_STUB)}]) {
+          const f = app.vault.getAbstractFileByPath(pfad);
+          if (f) await app.vault.delete(f);
+        }
+        const stub = ${JSON.stringify(titelStub)};
+        await app.vault.create(stub, JSON.stringify({ id: ${docId}, title: "Falscher Titel" }) + "\\n");
+        await app.vault.create(${JSON.stringify(titelNotiz)}, "[[" + stub + "]]\\n");
+        const bis = Date.now() + 8000;
+        while (Date.now() < bis && !app.metadataCache.resolvedLinks[${JSON.stringify(titelNotiz)}]?.[stub]) await new Promise((r) => setTimeout(r, 100));
+        return true;
+      `);
+      interface TitelLauf { neueOrdner: string[]; kopieGleich: boolean; stubs: string[]; linkNachgezogen: boolean; genannt: string }
+      const lauf = await cdp.evaluate<TitelLauf>(`
+        const adapter = app.vault.adapter;
+        const baum = app.vault.configDir + "/plugins/${PLUGIN_ID}/snapshots/by-run";
+        const laeufe = async () => (await adapter.exists(baum)) ? (await adapter.list(baum)).folders : [];
+        const stub = ${JSON.stringify(titelStub)};
+        const vorher = await laeufe();
+        const alt = await adapter.read(stub);
+        app.commands.executeCommandById("${PLUGIN_ID}:sync-titles");
+        let meldung = "";
+        const bis = Date.now() + 20000;
+        while (Date.now() < bis && !(meldung && !app.vault.getAbstractFileByPath(stub))) {
+          const knopf = [...document.querySelectorAll(".modal-container button")].find((b) => /^(rename|umbenennen)$/i.test((b.textContent || "").trim()));
+          if (knopf) knopf.click();
+          meldung ||= [...document.querySelectorAll(".notice")].map((n) => n.textContent).find((x) => x.includes("were saved to")) ?? "";
+          await new Promise((r) => setTimeout(r, 150));
+        }
+        await new Promise((r) => setTimeout(r, 1500));
+        const neueOrdner = (await laeufe()).filter((f) => !vorher.includes(f));
+        const kopie = neueOrdner.length === 1 && await adapter.exists(neueOrdner[0] + "/files/" + stub) ? await adapter.read(neueOrdner[0] + "/files/" + stub) : null;
+        const stubs = app.vault.getFiles().filter((f) => f.extension === "paperless" && f.path.startsWith(${JSON.stringify(`${NETZ_ORDNER}/`)})).map((f) => f.path);
+        const notiz = await adapter.read(${JSON.stringify(titelNotiz)});
+        const neuerName = stubs.length === 1 ? stubs[0].split("/").pop() : null;
+        return {
+          neueOrdner,
+          kopieGleich: kopie === alt,
+          stubs,
+          linkNachgezogen: !!neuerName && notiz.includes(neuerName.replace(/\\.paperless$/, "")) && !notiz.includes("Falscher Titel"),
+          genannt: /saved to (.*)\\.\\s*$/.exec(meldung)?.[1] ?? "",
+        };
+      `);
+      const umbenannt = lauf.stubs.length === 1 && lauf.stubs[0] !== titelStub;
+      record(
+        PUNKT_12,
+        lauf.neueOrdner.length === 1 && lauf.kopieGleich && umbenannt && lauf.linkNachgezogen && lauf.genannt === lauf.neueOrdner[0],
+        `neue Lauf-Ordner: ${lauf.neueOrdner.length} · Kopie gleich Vorabstand: ${lauf.kopieGleich} · umbenannt: ${umbenannt} · Link nachgezogen: ${lauf.linkNachgezogen}` +
+          ` · Meldung nennt „${lauf.genannt}“, angelegt ist „${lauf.neueOrdner[0] ?? "keiner"}“`,
+      );
+    }
+
+    // --- 13. Suche und Einfügen -----------------------------------------------
+    // Suchwort: `--suche`, sonst das längste Wort des Titels, den der Server in Punkt 12 geliefert hat. Titel stehen
+    // nie in der Ausgabe (bei der echten Instanz sind es private Unterlagen).
+    const PUNKT_13 = "13. Suche und Einfügen: der Befehl setzt das Embed eines gefundenen Dokuments in die Notiz";
+    const suchwort = args.value("suche") ?? await cdp.evaluate<string>(`
+      const f = app.vault.getFiles().find((x) => x.extension === "paperless" && x.path.startsWith(${JSON.stringify(`${NETZ_ORDNER}/`)}));
+      if (!f) return "";
+      const titel = JSON.parse(await app.vault.read(f)).title;
+      return titel === "Falscher Titel" ? "" : (titel.match(/\\p{L}{4,}/gu) ?? []).sort((a, b) => b.length - a.length)[0] ?? "";
+    `);
+    if (!suchwort) {
+      bilanz.unmeasured(PUNKT_13, "kein Suchwort: Punkt 12 hat keinen Titel geliefert (--suche <wort> setzen).");
+    } else {
+      const suchNotiz = `${NETZ_ORDNER}/suche.md`;
+      const eingefuegt = await cdp.evaluate<{ befehl: boolean; treffer: boolean; embed: boolean; stub: boolean }>(`
+        const notiz = await app.vault.create(${JSON.stringify(suchNotiz)}, "");
+        await app.workspace.getLeaf(false).openFile(notiz, { state: { mode: "source" } });
+        await new Promise((r) => setTimeout(r, 500));
+        app.workspace.activeEditor?.editor?.focus();
+        const befehl = app.commands.executeCommandById("${PLUGIN_ID}:insert-document");
+        await new Promise((r) => setTimeout(r, 300));
+        const feld = document.querySelector(".prompt-input");
+        if (!feld) return { befehl, treffer: false, embed: false, stub: false };
+        feld.value = ${JSON.stringify(suchwort)};
+        feld.dispatchEvent(new Event("input"));
+        let eintrag = null;
+        const bis = Date.now() + 15000;
+        while (Date.now() < bis && !(eintrag = document.querySelector(".prompt .suggestion-item"))) await new Promise((r) => setTimeout(r, 150));
+        if (!eintrag) { document.querySelector(".modal-close-button, .prompt-input")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return { befehl, treffer: false, embed: false, stub: false }; }
+        eintrag.click();
+        let link = null;
+        const bis2 = Date.now() + 8000;
+        while (Date.now() < bis2 && !(link = /!\\[\\[([^\\]]+)\\]\\]/.exec(app.workspace.activeEditor?.editor?.getValue() ?? "")?.[1])) await new Promise((r) => setTimeout(r, 150));
+        const ziel = link ? app.metadataCache.getFirstLinkpathDest(link, ${JSON.stringify(suchNotiz)}) : null;
+        const stub = ziel?.extension === "paperless" && Number.isInteger(JSON.parse(await app.vault.read(ziel)).id);
+        return { befehl, treffer: true, embed: !!link, stub: !!stub };
+      `);
+      record(
+        PUNKT_13,
+        eingefuegt.befehl && eingefuegt.treffer && eingefuegt.embed && eingefuegt.stub,
+        `Befehl: ${eingefuegt.befehl} · Treffer: ${eingefuegt.treffer} · Embed in der Notiz: ${eingefuegt.embed} · zeigt auf einen Stub: ${eingefuegt.stub}`,
+      );
+    }
+
+    // --- 14. Der Zugang des Laufs liegt nirgends auf der Platte ----------------
+    const PUNKT_14 = "14. Der Zugang des Laufs steht weder in data.json noch im Vault noch im Schlüsselbund der Instanz";
+    if (!ziel) {
+      bilanz.unmeasured(PUNKT_14, "der Zugang war in der Instanz von Hand eingetragen, der Treiber hat keinen gesetzt.");
+    } else {
+      const ablage = await cdp.evaluate<{ inData: boolean; imBund: boolean }>(`
+        const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
+        // Während der Zugang im Speicher steht: genau jetzt darf ein Speichern ihn nicht mitnehmen.
+        await c.saveSettings();
+        const token = c.settings.apiToken;
+        const data = await app.vault.adapter.read(app.vault.configDir + "/plugins/${PLUGIN_ID}/data.json");
+        return { inData: data.includes(token), imBund: app.secretStorage?.getSecret?.(${JSON.stringify(SECRET_ID)}) === token };
+      `);
+      const dateienMitToken = dateienMit(vaultInfo.basePath, ziel.apiToken);
+      record(
+        PUNKT_14,
+        !ablage.inData && !ablage.imBund && dateienMitToken.length === 0,
+        `data.json: ${ablage.inData} · Schlüsselbund der Instanz: ${ablage.imBund} · Dateien im Vault mit dem Token: ${dateienMitToken.length}` +
+          (dateienMitToken.length ? ` (${dateienMitToken.join(", ")})` : ""),
+      );
+    }
   } finally {
     // Normalweg: die Schritte rueckwaerts schliessen (Demo-Server, Dateien, Einstellungen). Nach Ctrl-C raeumt das Modul
     // auf, druckt die Bilanz und beendet den Prozess; dieser Zweig darf dann weder ein zweites Mal aufraeumen noch die
@@ -778,6 +1044,7 @@ async function main(): Promise<void> {
     await demoServer.schliesse();
     await dateien.schliesse();
     await einstellungen.schliesse();
+    await probeEintrag.schliesse();
     if (istAbgebrochen()) return;
     cdp.close();
     // Auch nach einem Fehler im Lauf kommt die Bilanz; `runDriver` macht daraus Exit 2.

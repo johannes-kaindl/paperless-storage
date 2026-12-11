@@ -8,23 +8,35 @@ CDP-Brücke seit 2026-08-18 aus dem Dach importiert (`tools/obsidian-cdp/`, s. d
 
 Läuft seit 2026-08-18 gegen einen eigenen, getrackten Fixture-Vault (`docs/images/fixture/`) statt gegen einen geteilten Arbeits-Vault. Grund: mehrere gleichzeitig offene Obsidian-Fenster teilen sich einen Prozess, und Chromium drosselt jedes nicht fokussierte massiv (`document.visibilityState: hidden`, auch nach `Page.bringToFront` + `osascript activate`) — bei drei offenen Vaults ließ sich das Ziel-Fenster in einer Fernsitzung nicht zuverlässig nach vorn holen. Ein einzeln gestarteter, eigener Vault umgeht das strukturell. Derselbe Fixture dient später auch `scripts/shots.ts` (Skill `readme-shots`, noch nicht eingerichtet).
 
-**Zugangsdaten stehen NICHT im Fixture** (git-getrackt, ginge sonst mit jedem Push um die Welt) — `--setup` schreibt sie aus der Umgebung in die `data.json` des extern liegenden Vaults.
+**Zugangsdaten stehen weder im Fixture noch in der `data.json` des Vaults.** `--setup` legt sie nie ab; der Lauf holt sie für seine Dauer in den Speicher der Instanz (siehe „Gegenstelle“).
 
 ## Vorbereitung
 
-Der Smoke läuft in einer **Zweitinstanz** mit eigenem Profil und eigenem Port, nie in der regulären Instanz: die aktuelle `.asar` der regulären Instanz ins `--user-data-dir` kopieren, den Vault `paperless-storage` aus `$STAGING_VAULTS_DIR` und `"language":"en"` in dessen `obsidian.json` eintragen, mit `--remote-debugging-port=<port>` starten und den CDP-Lock für den eigenen Port halten. Vertrauensdialog und Restricted Mode erledigt der Treiber (`bereiteInstanzVor`).
+Der Smoke läuft in einer **Zweitinstanz** mit eigenem Profil und eigenem Port, nie in der regulären Instanz. Der Ein-Aufruf-Lauf (`../tools/obsidian-cdp/messlauf.sh`, `REPO=paperless-storage`) baut, ruft `--setup`, startet die Instanz und räumt auf. Von Hand:
 
 ```bash
-export PAPERLESS_URL=https://…      # Test-Server, optional; ohne beide Variablen fährt der Smoke gegen den Demo-Server
-export PAPERLESS_TOKEN=…
-npm run smoke:gui -- --setup        # baut/aktualisiert den Vault aus dem Fixture; nur beim ersten Mal oder bei geändertem Fixture
-OBSIDIAN_PLUGIN_DIR="$STAGING_VAULTS_DIR/paperless-storage/.obsidian/plugins/paperless-storage" \
-  npm run deploy                    # baut UND deployt — der Herkunfts-Guard vergleicht beides
+npm run build
+npm run smoke:gui -- --setup        # Vault aus dem Fixture, ohne Zugangsdaten
 ```
 
-`smoke:gui -- --setup` verlangt beide Variablen. Ohne Zugangsdaten baut `npm run shots -- --setup` den Vault (Demo-Adresse, Dummy-Token), und der Lauf bekommt `--demo`; im Ein-Aufruf-Lauf: `SETUP_BEFEHL='npm run shots -- --setup' SMOKE_ARGS=--demo` mit `../tools/obsidian-cdp/messlauf.sh`.
+## Gegenstelle
 
-Die Embed-Punkte 3–5 brauchen eine Gegenstelle. Sind Server und Token in den Einstellungen gesetzt (`--setup` mit den Variablen), ist es die **echte** Instanz und braucht mindestens ein per Token erreichbares Dokument (Default `--doc 1`; Referenz-Testinstanz `https://paperless.jkaindl.de`, Dokument-ID 1). Sonst, oder mit `--demo`, fährt der Smoke gegen den lokalen Demo-Server aus `scripts/demo-paperless.ts` (Port vom Betriebssystem, Dokument 101): Er ersetzt Server und Token der Einstellungen für den Lauf und stellt sie danach zurück. Der Demo-Server prüft die Naht zum Host (`embedRegistry`, PDF-Viewer), nicht paperless selbst; die Abschlusszeile nennt die Gegenstelle („Demo“ oder „echt“).
+| Aufruf | Gegenstelle | Woher der Zugang kommt |
+|---|---|---|
+| `--demo`, oder ohne Schalter und ohne Variablen | lokaler Demo-Server (`scripts/demo-paperless.ts`), Dokument 101 | erfunden |
+| `--echt` | echte Instanz, Dokument `--doc <id>` (Standard 1) | macOS-Anmelde-Schlüsselbund, Eintrag `paperless-storage-smoke` (anderer Name: `--schluesselbund <dienst>`) |
+| `PAPERLESS_URL` und `PAPERLESS_TOKEN` gesetzt | echte Instanz | Umgebung |
+| `--probe-zugang` | Demo-Server mit zufälligem Token | der Treiber legt den Eintrag an, liest ihn und entfernt ihn wieder; mit `--ohne-schluesselbund` ohne Eintrag (für Sitzungen ohne Zugriff: `User interaction is not allowed`) |
+
+Den Eintrag einmal anlegen; `-w` ohne Wert fragt das Token verdeckt ab. Konto ist die Server-Adresse:
+
+```bash
+security add-generic-password -U -s paperless-storage-smoke -a https://<server> -w
+```
+
+Grenze: Jedes Programm unter demselben Benutzer kann den Eintrag über `security` abfragen.
+
+Der Treiber ersetzt für den Lauf `saveSettings` der Instanz, sodass immer der Stand von vorher gespeichert wird. Punkt 14 misst das: `data.json`, alle Dateien des Vaults und der Schlüsselbund der Instanz enthalten das Token nicht. Der Demo-Server prüft die Naht zum Host (`embedRegistry`, PDF-Viewer), nicht paperless selbst; die Abschlusszeile nennt die Gegenstelle.
 
 Der Cache-Ordner im Explorer ist eine Vorbedingung der Punkte 1–2c. Das Fixture hat ihn nicht, ohne Embed legt ihn niemand an. Der Treiber legt ihn bei Bedarf selbst an und räumt ihn danach wieder ab; der frühere Kaltstart-Effekt (Punkte 1/2 rot im ersten Lauf) entfällt damit.
 
@@ -44,8 +56,14 @@ Die Bilanz hat vier Zustände (grün, rot, übersprungen, nichts gemessen); die 
 4. Embed-Höhe (`embedHeight`-Setting) bleibt stabil, auch nachdem Obsidians PDF-Viewer sie in zwei Schüben zu überschreiben versucht (Kit-App `obsidian/render-core.ts` `applyEmbedHeight`, ~300–600 ms und ~1 s nach dem Laden — gemessen bei der Phase-2-Abnahme).
 5. FileView öffnet eine `.paperless`-Datei im ganzen Pane (dasselbe Signal wie 3, aber auf `.view-content` statt `.internal-embed`).
 9. Geänderte Prüfsumme lädt das Dokument neu, eine unveränderte nicht (nur gegen den Demo-Server; Zählung der Abrufe, Sidecar `<id>.json` neben dem Cache-PDF). Gegen eine echte Instanz „nichts gemessen“.
+6./7./7b./8./8a. Einstellungs-Tab zeichnet alle Zeilen, Token-Feld maskiert, Hilfe-Zeile oben, Cache-Leeren über den Papierkorb.
+10. Falsches Token (nur im Speicher getauscht, leerer Cache-Ordner): das Embed meldet „API token rejected“ und zeigt kein PDF.
+11. Server unerreichbar (Adresse auf `127.0.0.1:1`): das Embed zeigt das PDF aus dem Cache mit dem Hinweis.
+12. Titelabgleich: Befehl `sync-titles`, Knopf „Rename“; genau ein neuer Ordner unter `snapshots/by-run`, Kopie gleich dem Vorabstand, Stub umbenannt, Link nachgezogen, die Meldung nennt genau diesen Ordner. Läuft nur im Staging-Vault, weil der Befehl jeden Stub des Vaults anfasst.
+13. Suche und Einfügen: Befehl `insert-document`, erster Treffer, `![[…]]` zeigt auf einen Stub. Suchwort aus dem Titel von Punkt 12 oder `--suche <wort>`.
+14. Der Zugang des Laufs liegt nirgends auf der Platte.
 
-Nicht automatisiert (Hand-Runde bleibt nötig): Suchmodal-Bedienung, Titel-Synchronisation (`renameFile`-Dialog blockiert unbegrenzt, s. `_docs/docs/obsidian-api-gotchas.md`), Einstellungs-UI-Feinheiten (Autocomplete-Dropdown-Optik).
+Nicht automatisiert (Hand-Runde bleibt nötig): Einstellungs-UI-Feinheiten (Autocomplete-Dropdown-Optik). Der Link-Dialog beim Umbenennen bleibt aus, weil Punkt 12 `alwaysUpdateLinks` für den Lauf setzt.
 
 ## Durchläufe
 

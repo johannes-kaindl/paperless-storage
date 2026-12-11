@@ -80,12 +80,12 @@ export interface DemoServer {
   close(): Promise<void>;
 }
 
-export async function startDemoServer(port: number): Promise<DemoServer> {
+export async function startDemoServer(port: number, token: string = DEMO_TOKEN): Promise<DemoServer> {
   const checksums = new Map<number, string>();
   const downloads = new Map<number, number>();
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
-    if (req.headers.authorization !== `Token ${DEMO_TOKEN}`) {
+    if (req.headers.authorization !== `Token ${token}`) {
       res.writeHead(401, { "content-type": "application/json" }).end('{"detail":"Invalid token."}');
       return;
     }
