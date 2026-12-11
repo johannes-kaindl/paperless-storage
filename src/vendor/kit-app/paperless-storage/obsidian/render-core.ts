@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Renderkern, den Embed und (spaeter) FileView als duenne Adapter benutzen —
 // Muster „Adapter um einen Kern" aus 3d-codeblocks. Fehlerbehandlung, Ladezustand und
 // Cache-Logik liegen dadurch an genau einer Stelle.
@@ -14,6 +14,7 @@ import { PaperlessHttpError } from "../core/errors";
 import { isConfigured, PLUGIN_ID, resolveCacheFolder, type PaperlessSettings } from "../core/settings";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { t } from "../../../kit/i18n";
+import { runExclusive } from "../../../kit/run-exclusive";
 import type { Transport } from "./http";
 import type { CacheStore } from "./cache-store";
 
@@ -58,18 +59,6 @@ export function applyEmbedHeight(containerEl: HTMLElement, settings: PaperlessSe
   parent.register(() => observer.disconnect());
 }
 
-const chains = new Map<string, Promise<unknown>>();
-
-/** Fuehrt `fn` erst aus, wenn der vorherige Lauf zum selben Schluessel fertig ist (auch bei Fehler). */
-async function serialized(key: string, fn: () => Promise<void>): Promise<void> {
-  const previous = chains.get(key) ?? Promise.resolve();
-  const run = previous.then(fn, fn);
-  const tail = run.catch(() => undefined);
-  chains.set(key, tail);
-  void tail.then(() => { if (chains.get(key) === tail) chains.delete(key); });
-  await run;
-}
-
 /** Zeigt das Dokument des Stubs in `containerEl`. Wirft nie — Fehler werden gerendert. */
 export async function renderStub(
   deps: RenderDeps,
@@ -103,7 +92,7 @@ export async function renderStub(
   // Je Cache-Datei hintereinander: Embed und FileView rendern dasselbe Dokument oft gleichzeitig. Ohne
   // Reihung sahen beide den veralteten Cache und luden beide herunter; der zweite Lauf sieht jetzt
   // schon die frisch geschriebene Pruefsumme und zeigt aus dem Cache.
-  await serialized(path, async () => {
+  await runExclusive(path, async () => {
     // Metadaten sind optional: ohne sie gilt der Cache. Offline lesbar zu bleiben ist
     // wichtiger als aktuell zu sein.
     let meta: DocumentMeta | null = null;

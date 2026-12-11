@@ -1,4 +1,4 @@
-// vendored from code-kit@0.115.0, src/ts/pure/secret-value.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.123.0, src/ts/pure/secret-value.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: wikijs-maintainer `src/core/api-key-storage.ts` (36 lines, `loadApiKey`/`persistApiKey`; its header names a
 // yijing-oracle source that no longer exists) and yijing-oracle `src/core/settings/migrate.ts:68-88` (the `strandedKey`
 // return value). Waiting consumers: paperless-storage (API token in `data.json`) and vault-rag (`mcpToken`, generated).
@@ -110,7 +110,7 @@ export function loadSecretValue(stored: string, store: SecretStore | null, id: s
     return { value: plain, persisted: stored, dirty: false, state: "kept", error: errorMessage(e) };
   }
   const back = store.get(id) ?? "";
-  if (back === "") {
+  if (back !== plain) {
     return { value: plain, persisted: stored, dirty: false, state: "kept", error: "the keychain accepted the value but did not keep it" };
   }
   return { value: back, persisted: "", dirty: true, state: "migrated" };
@@ -154,7 +154,7 @@ export function persistSecretValue(value: string, store: SecretStore | null, id:
   } catch (e) {
     return { value: plain, persisted: plain, state: "kept", error: errorMessage(e) };
   }
-  if (back === "") {
+  if (back !== plain) {
     return { value: plain, persisted: plain, state: "kept", error: "the keychain accepted the value but did not keep it" };
   }
   return { value: back, persisted: "", state: "keychain" };

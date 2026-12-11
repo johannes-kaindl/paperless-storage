@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.0, src/obsidian/file-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/file-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: obsidian-transmute `src/obsidian/snapshot-io.ts` (`snapshotRoot`, `ensureDir`, `writeSnapshot`, `rotateSnapshots`) und `src/core/vault/snapshot.ts`
 // (`snapshotDirName`), auf eine Einzeldatei zugeschnitten; REGISTRY „Rückholbarkeit für Schreibvorgänge“ führte transmute als Kit-Kandidaten, svg-studio ist
 // der zweite Träger (K15, bedingt durch die Messung A4 vom 2026-11-04: Obsidians Dateiwiederherstellung erfasst nur Markdown, `.svg` und andere Dateien nicht).
@@ -7,6 +7,9 @@
 //
 // Ein Schnappschuss VOR dem Überschreiben einer Datei, die Obsidian selbst nicht sichert. Gedacht als `beforeWrite` für `acceptPanel`: scheitert der Schnappschuss,
 // wird nichts geschrieben.
+//
+// **Der Stände-Baum gehört allein diesem Modul.** Ein leer gelesener Ordner wird mit `rmdir(dir, true)` entfernt (der Desktop nimmt nur das); die Sperre ordnet nur die eigenen
+// Aufrufe, eine Datei, die ein fremder Schreiber (Sync, anderes Plugin, Mensch) zwischen Lesen und Entfernen hineinlegt, ginge mit.
 //
 // ── Baumform (seit 0.91.0, Welle 34) ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // `<configDir>/plugins/<pluginId>/snapshots/by-file/<Vault-Pfad>/<Stempel><Endung>`, z. B. `…/snapshots/by-file/Grafiken/logo.svg/2026-11-14T16-20-31-123Z.svg`.
@@ -47,10 +50,21 @@
 // Die `id` eines Stands ist sein Pfad relativ zu `<configDir>/plugins/<pluginId>/` (wie `RunInfo.id` von `run-snapshot`). `readFileSnapshot` liest nur eine gelistete `id`: ein Pfad aus dem Baum heraus
 // ist kein Stand. Gelesen wird Text; Bytes, die kein UTF-8 sind, werden nicht ausgegeben (`not-text`), damit ein Zurückholen nie eine Datei mit Ersatzzeichen überschreibt; ein BOM bleibt Teil des Texts.
 // `restoreFileSnapshot` sichert zuerst den heutigen Stand über `snapshotFile` (der gewählte Stand ist dabei vor dem Ausdünnen geschützt, `protect`), dann schreibt es. Scheitert die Sicherung, wird nichts geschrieben.
-// Der heutige Stand kommt aus dem Quell-Editor, wenn die Notiz offen ist (sonst `vault.read`), geschrieben wird über `swapNote` (ein Strg+Z im Editor, CRLF und BOM der Notiz bleiben); hat sich die Datei
+// Der heutige Stand kommt aus dem Quell-Editor, wenn die Notiz offen ist (sonst `vault.read`), geschrieben wird über `swapNote` (ein Strg+Z im Editor, CRLF der Notiz bleibt).
+// **BOM (Welle 46):** Trägt der Stand einen, steht er danach auf der Platte, auch bei offener Notiz: `swapNote` schreibt ihn nicht (der Editor speichert ohne), deshalb setzt ihn ein zweiter Schritt über `vault.process`,
+// sobald der Editor gespeichert hat; gelingt das nicht, sagt das Ergebnis `bomMissing`. Die Sicherung davor trägt den BOM der heutigen Datei. Tippt der Nutzer danach in der Notiz, speichert Obsidian sie wieder ohne BOM.
+// Ein Stand ohne BOM nimmt einer Notiz keinen weg. Hat sich die Datei
 // zwischen Lesen und Schreiben geändert, meldet es `stale` und überschreibt nichts. Eine fehlende Datei wird angelegt, samt Ordnern.
 // **Pfad:** Ohne `allowPath` wird nur sichtbarer Vault-Inhalt beschrieben (`isVaultContentPath`): ein Pfad, der aus dem Ordnernamen eines fremden oder untergeschobenen Stands kommt, darf nie in den
 // Konfigurationsordner, in `.git` oder aus dem Vault hinaus schreiben. Wer Konfigurationsdateien sichert, gibt seine eigene Regel mit.
+//
+// ── Binärdateien (seit Welle 45) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Als eigener Weg neben dem Textweg, damit bestehende Träger unverändert bleiben (svg-studio, transmute und die übrigen sichern Text). `snapshotFile({ data })` legt die Bytes über `adapter.writeBinary` ab
+// (Aufbewahrung, Altersgrenze und Gesamtdeckel unverändert; der Deckel zählt Bytes, `stat` liefert sie, der eben geschriebene Stand zählt `data.byteLength`). `restoreFileSnapshot({ binary: true })` holt
+// den Stand über die Bytes zurück: sichert zuerst die heutigen Bytes (scheitert das, wird nichts geschrieben), schreibt mit `vault.modifyBinary` (Datei im Index), `vault.createBinary` (fehlt sie) oder
+// `adapter.writeBinary` (außerhalb des Index), liest danach zurück und vergleicht Byte für Byte; hat sich die Datei zwischen Lesen und Schreiben geändert, meldet es `stale`. Der Weg schreibt nie über
+// den Quell-Editor: gedacht ist er für Dateien, die kein Editor offen hält (Bank-CSV in Latin-1, Bilder). Ein Text-Lesen (`readFileSnapshot`) macht aus Latin-1 Ersatzzeichen; `readFileSnapshotBytes` liest
+// die Bytes eines gelisteten Stands, `readCurrentBytes` die heutige Datei.
 //
 // ── Grenze: Umbenennen zieht nicht mit ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Wird eine Datei im Vault umbenannt oder gelöscht, bleibt ihr Ordner unter `by-file/`: ihre Stände gelten als verwaist, altern nach `maxAgeDays` aus und fallen im
@@ -76,6 +90,7 @@ import { ensureDir } from "../kit/ensure-dir";
 import { isSafeRunPath } from "../kit/run-manifest";
 import { bytesEqual } from "../kit/bytes-equal";
 import { obsidianWritePorts } from "./write-ports";
+import { pathReserved, reservePath } from "./path-reservation";
 
 export interface SnapshotLimits {
   /** Höchstens so viele Stände je Datei (nach der Staffelung). Vorgabe 50; `Infinity` ohne Grenze. */
@@ -232,10 +247,9 @@ async function readGroups(adapter: DataAdapter, tree: string): Promise<Map<strin
   return groups;
 }
 
-export interface SnapshotWrite extends SnapshotLimits {
+interface SnapshotBase extends SnapshotLimits {
   pluginId: string;
   path: string;
-  content: string;
   policy?: GfsPolicy;
   calendar?: GfsCalendar;
   now?: Date;
@@ -243,6 +257,19 @@ export interface SnapshotWrite extends SnapshotLimits {
   protect?: readonly string[];
   /** `false`: nur sichern, nichts überführen und nichts ausdünnen (die Sicherung vor einem Zurückholen darf nichts löschen). */
   thin?: boolean;
+}
+
+/** Was gesichert wird: der Text (`content`, `adapter.write`) oder die Bytes (`data`, `adapter.writeBinary`), nie beides. */
+export type SnapshotWrite = SnapshotBase & ({ content: string; data?: undefined } | { data: ArrayBuffer; content?: undefined });
+
+/** Nacheinander je Stände-Baum: ein Stand wird nie in einen Ordner geschrieben, den ein anderer Aufruf eben als leer entfernt (`rmdir` am Desktop nimmt nur `recursive: true`, nähme ihn also mit). */
+async function holdingTree<T>(app: App, tree: string, work: () => Promise<T>): Promise<T> {
+  let release = reservePath(app, tree);
+  while (release === null) {
+    await pathReserved(app, tree);
+    release = reservePath(app, tree);
+  }
+  try { return await work(); } finally { release(); }
 }
 
 /** Sichert `content` (den Stand VOR dem Überschreiben) von `path` und bewahrt die Stände je Datei auf (Staffelung, `maxAgeDays`, `maxPerFile`) mit Gesamtdeckel `maxTotalBytes`; überführt vorher den Altbestand. Wirft nie. */
@@ -293,8 +320,11 @@ export async function snapshotFile(
       ownName = stampedName(time, { suffix: ext });
       snapshotPath = `${fileDir}/${ownName}`;
     }
-    await ensureDir(adapter, fileDir);
-    await adapter.write(snapshotPath, o.content);
+    await holdingTree(app, tree, async () => {
+      await ensureDir(adapter, fileDir);
+      if (o.data !== undefined) await adapter.writeBinary(snapshotPath, o.data);
+      else await adapter.write(snapshotPath, o.content);
+    });
     ownTime = time;
   } catch (error) {
     return { ok: false, message: `could not write the snapshot${snapshotPath ? ` ${snapshotPath}` : ""}: ${errorMessage(error)}` };
@@ -352,7 +382,7 @@ export async function snapshotFile(
       const all: Stand[] = [];
       const ahead: Stand[] = [...future.values()].flat();
       for (const rest of kept.values()) all.push(...rest);
-      const ownBytes = new TextEncoder().encode(o.content).length;
+      const ownBytes = o.data !== undefined ? o.data.byteLength : new TextEncoder().encode(o.content).length;
       const toMeasure = [...all, ...ahead].filter((s) => !isOwnStand(s.path));
       for (let i = 0; i < toMeasure.length; i += STAT_BATCH) {
         await Promise.all(toMeasure.slice(i, i + STAT_BATCH).map(async (s) => {
@@ -399,16 +429,19 @@ export async function snapshotFile(
     for (const path of doomed) {
       try { await adapter.remove(path); dropped++; emptied.add(path.slice(0, path.lastIndexOf("/"))); } catch { /* der nächste Aufruf räumt */ }
     }
-    for (let dir of emptied) {
-      while (dir.length > tree.length) {
-        try {
-          const l = await adapter.list(dir);
-          if (l.files.length > 0 || l.folders.length > 0) break;
-          await adapter.rmdir(dir, false);
-        } catch { break; }
-        dir = dir.slice(0, dir.lastIndexOf("/"));
+    await holdingTree(app, tree, async () => {
+      for (let dir of emptied) {
+        while (dir.length > tree.length) {
+          try {
+            const l = await adapter.list(dir);   // führt auch versteckte Dateien (gemessen an 1.15.1)
+            if (l.files.length > 0 || l.folders.length > 0) break;
+            // `recursive: false` wirft am Desktop EISDIR, auch auf einem leeren Ordner (gemessen an 1.15.1). Die Leer-Prüfung darüber ist die Sicherung.
+            await adapter.rmdir(dir, true);
+          } catch { break; }
+          dir = dir.slice(0, dir.lastIndexOf("/"));
+        }
       }
-    }
+    });
   } catch {
     // Der Schnappschuss liegt da; überzählige Ordner räumt der nächste Lauf.
   }
@@ -518,9 +551,18 @@ export async function readFileSnapshot(app: App, o: { pluginId: string; path: st
   }
 }
 
-export interface RestoreFileOptions extends Omit<SnapshotWrite, "content" | "protect"> {
+export interface RestoreFileOptions extends Omit<SnapshotBase, "protect"> {
   /** `id` aus `listFileSnapshots`. */
   id: string;
+  /**
+   * Der heutige Inhalt, so wie der Aufrufer ihn dem Nutzer gezeigt hat (Vergleich im Stände-Dialog). Weicht die Datei beim Zurückholen davon ab, meldet es `stale` und schreibt nichts: sonst
+   * überschriebe ein Klick Änderungen, die der Nutzer nie gesehen hat. `null`: gezeigt wurde „die Datei fehlt“. Ohne Angabe gilt, was beim Zurückholen auf der Platte steht (Textweg: Text, Binärweg: `expectedBytes`).
+   */
+  expected?: string | null;
+  /** Wie `expected` für den Binärweg (`binary`): die Bytes, die gezeigt wurden; `null`: die Datei fehlte. */
+  expectedBytes?: ArrayBuffer | null;
+  /** Der Stand ist eine Binärdatei: zurückgeholt wird über die Bytes (siehe „Binärdateien“ im Modulkopf), nie über den Quell-Editor. Ohne die Angabe gilt der Textweg unverändert. */
+  binary?: boolean;
   /** Darf in `path` geschrieben werden? Vorgabe: nur sichtbarer Vault-Inhalt (`isVaultContentPath`). */
   allowPath?: (path: string) => boolean;
   /** Wie lange nach einem Schreiben über den Editor auf die Platte gewartet wird (`swapNote`). */
@@ -529,13 +571,95 @@ export interface RestoreFileOptions extends Omit<SnapshotWrite, "content" | "pro
 
 export type RestoreFileResult =
   /** `changed: false`: die Datei trug den Stand schon, nichts geschrieben. */
-  | { ok: true; changed: boolean; /** Die Datei gab es nicht, sie wurde angelegt. */ created?: true; /** Der vorher gesicherte Stand (voller Pfad). */ safety?: string }
+  | { ok: true; changed: boolean; /** Die Datei gab es nicht, sie wurde angelegt. */ created?: true; /** Der vorher gesicherte Stand (voller Pfad). */ safety?: string; /** Der Text ist zurück, der BOM des Stands aber nicht (der Editor speicherte nicht rechtzeitig oder das Schreiben warf). */ bomMissing?: true }
   | { ok: false; reason: "refused-path" | "no-stand" | "not-text" | "read-failed" | "snapshot-failed" | "stale" | "write-failed"; message: string };
+
+export type ReadBytesResult = { ok: true; data: ArrayBuffer } | { ok: false; reason: "no-stand" | "read-failed"; message: string };
+
+/** Die Bytes eines gelisteten Stands. Wirft nie. */
+export async function readFileSnapshotBytes(app: App, o: { pluginId: string; path: string; id: string }): Promise<ReadBytesResult> {
+  try {
+    const { stands } = await listFileSnapshots(app, o);
+    if (!stands.some((s) => s.id === o.id)) return { ok: false, reason: "no-stand", message: `no snapshot ${JSON.stringify(o.id)} of ${o.path}` };
+    return { ok: true, data: await app.vault.adapter.readBinary(`${pluginBase(app, o.pluginId)}/${o.id}`) };
+  } catch (error) {
+    return { ok: false, reason: "read-failed", message: errorMessage(error) };
+  }
+}
+
+/** Die heutigen Bytes von `path`; `data: null`, wenn es die Datei nicht gibt. Wirft nie. */
+export async function readCurrentBytes(app: App, path: string): Promise<{ ok: true; data: ArrayBuffer | null } | { ok: false; message: string }> {
+  try {
+    const adapter = app.vault.adapter;
+    return { ok: true, data: (await adapter.exists(path)) ? await adapter.readBinary(path) : null };
+  } catch (error) {
+    return { ok: false, message: errorMessage(error) };
+  }
+}
+
+/** Der Binärweg von `restoreFileSnapshot`: Bytes statt Text, kein Quell-Editor, zurückgelesen und verglichen. */
+async function restoreBytes(app: App, o: RestoreFileOptions): Promise<RestoreFileResult> {
+  const stand = await readFileSnapshotBytes(app, o);
+  if (!stand.ok) return stand;
+  const now = await readCurrentBytes(app, o.path);
+  if (!now.ok) return { ok: false, reason: "read-failed", message: now.message };
+  const current = now.data;
+  if (o.expectedBytes !== undefined && (o.expectedBytes === null ? current !== null : current === null || !sameBuffers(current, o.expectedBytes))) {
+    return { ok: false, reason: "stale", message: `${o.path} changed since it was shown` };
+  }
+  if (current !== null && sameBuffers(current, stand.data)) return { ok: true, changed: false };
+  const adapter = app.vault.adapter;
+  let safety: string | undefined;
+  if (current !== null) {
+    const { id: _id, allowPath: _allow, persistWaitMs: _wait, binary: _binary, expected: _expected, expectedBytes: _expectedBytes, ...limits } = o;
+    const saved = await snapshotFile(app, { ...limits, data: current, protect: [o.id], thin: false });
+    if (!saved.ok) return { ok: false, reason: "snapshot-failed", message: saved.message };
+    safety = saved.snapshotPath;
+  }
+  try {
+    const again = await readCurrentBytes(app, o.path);
+    if (!again.ok) return { ok: false, reason: "read-failed", message: again.message };
+    if ((again.data === null) !== (current === null) || (again.data !== null && current !== null && !sameBuffers(again.data, current))) return { ok: false, reason: "stale", message: `${o.path} changed in the meantime` };
+    const file = app.vault.getFileByPath(o.path);
+    if (current === null) {
+      const parent = vaultDirname(o.path);
+      if (parent !== "") await ensureDir(adapter, parent);
+      if (isVaultContentPath(o.path, app.vault.configDir)) await app.vault.createBinary(o.path, stand.data);
+      else await adapter.writeBinary(o.path, stand.data);
+    } else if (file) await app.vault.modifyBinary(file, stand.data);
+    else await adapter.writeBinary(o.path, stand.data);
+    const back = await readCurrentBytes(app, o.path);
+    if (!back.ok || back.data === null || !sameBuffers(back.data, stand.data)) return { ok: false, reason: "write-failed", message: `${o.path}: the bytes differ after writing them back${safety === undefined ? "" : `; the previous bytes are saved at ${safety}`}` };
+    return current === null ? { ok: true, changed: true, created: true } : { ok: true, changed: true, safety };
+  } catch (error) {
+    return { ok: false, reason: "write-failed", message: errorMessage(error) };
+  }
+}
+
+const BOM = "\uFEFF";
+
+async function hasBom(adapter: DataAdapter, path: string): Promise<boolean> {
+  try { return strictText(await adapter.readBinary(path))?.startsWith(BOM) === true; } catch { return false; }
+}
+
+/** Stellt den BOM vor eine Notiz im Index, die schon den Text `text` trägt (wie `restoreRun`, das ihn mit dem Vorabstand schreibt). `true`: er steht auf der Platte. */
+async function putBom(app: App, path: string, text: string): Promise<boolean> {
+  const file = app.vault.getFileByPath(path);
+  if (!file) return false;
+  try {
+    // `process` kann den Text mit oder ohne BOM liefern; geschrieben wird genau einer, und nur über genau dem zurückgeholten Text.
+    await app.vault.process(file, (now) => (now.startsWith(BOM) || !sameNoteText(now, text) ? now : `${BOM}${now}`));
+  } catch {
+    return false;
+  }
+  return hasBom(app.vault.adapter, path);
+}
 
 /** Holt den Stand `id` nach `path` zurück: sichert vorher den heutigen Stand, schreibt dann. Wirft nie. */
 export async function restoreFileSnapshot(app: App, o: RestoreFileOptions): Promise<RestoreFileResult> {
   const allow = o.allowPath ?? ((p: string) => isVaultContentPath(p, app.vault.configDir));
   if (!isSafeRunPath(o.path) || !allow(o.path)) return { ok: false, reason: "refused-path", message: `will not write to ${JSON.stringify(o.path)}` };
+  if (o.binary === true) return restoreBytes(app, o);
   const stand = await readFileSnapshot(app, o);
   if (!stand.ok) return stand;
   const adapter = app.vault.adapter;
@@ -543,12 +667,19 @@ export async function restoreFileSnapshot(app: App, o: RestoreFileOptions): Prom
   const now = await readCurrentText(app, o.path);
   if (!now.ok) return now;
   const { text: current, inIndex } = now;
-  if (current !== null && (inIndex ? sameNoteText(current, stand.text) : current === stand.text)) return { ok: true, changed: false };
+  if (o.expected !== undefined && (o.expected === null ? current !== null : current === null || !(inIndex ? sameNoteText(current, o.expected) : current === o.expected))) {
+    return { ok: false, reason: "stale", message: `${o.path} changed since it was shown` };
+  }
+  // `vault.read` und der Editor liefern eine Notiz ohne BOM; ob sie einen trägt, steht nur in den Bytes.
+  const bomNow = inIndex && current !== null && (await hasBom(adapter, o.path));
+  const wantBom = inIndex && stand.text.startsWith(BOM);
+  if (current !== null && (inIndex ? sameNoteText(current, stand.text) && (!wantBom || bomNow) : current === stand.text)) return { ok: true, changed: false };
 
   let safety: string | undefined;
   if (current !== null) {
-    const { id: _id, allowPath: _allow, persistWaitMs: _wait, ...limits } = o;
-    const saved = await snapshotFile(app, { ...limits, content: current, protect: [o.id], thin: false });
+    const { id: _id, allowPath: _allow, persistWaitMs: _wait, binary: _binary, expected: _expected, expectedBytes: _expectedBytes, ...limits } = o;
+    const content = bomNow && !current.startsWith(BOM) ? `${BOM}${current}` : current;
+    const saved = await snapshotFile(app, { ...limits, content, protect: [o.id], thin: false });
     if (!saved.ok) return { ok: false, reason: "snapshot-failed", message: saved.message };
     safety = saved.snapshotPath;
   }
@@ -568,7 +699,10 @@ export async function restoreFileSnapshot(app: App, o: RestoreFileOptions): Prom
       const r = await swapNote(ports, o.path, current, stand.text, o.persistWaitMs === undefined ? {} : { persistWaitMs: o.persistWaitMs });
       if (r.kind === "stale") return stale;
       if (r.kind === "error") return { ok: false, reason: "write-failed", message: errorMessage(r.error) };
-      return r.kind === "same" ? { ok: true, changed: false } : { ok: true, changed: true, safety };
+      if (!wantBom || (await hasBom(adapter, o.path))) return r.kind === "same" ? { ok: true, changed: false } : { ok: true, changed: true, safety };
+      // Der Editor speichert ohne BOM, rund 2 s nach dem Schreiben (gemessen an 1.15.1): erst danach setzen, sonst überschreibt er ihn wieder.
+      const bom = (r.kind === "same" || r.persisted) && (await putBom(app, o.path, stand.text));
+      return bom ? { ok: true, changed: true, safety } : { ok: true, changed: true, safety, bomMissing: true };
     }
     if (strictText(await adapter.readBinary(o.path)) !== current) return stale;
     await adapter.write(o.path, stand.text);

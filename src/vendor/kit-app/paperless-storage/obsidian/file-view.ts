@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/obsidian/file-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/file-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Oeffnet eine .paperless-Datei im ganzen Pane (Datei-Explorer-Klick statt Embed) — wie
 // Obsidians eigener PDF-Viewer. Duenner Adapter um denselben renderStub()-Kern wie
 // embed.ts (Kommentar in render-core.ts: "Embed und (spaeter) FileView").

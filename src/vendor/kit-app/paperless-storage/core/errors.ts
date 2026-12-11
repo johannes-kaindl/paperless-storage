@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/core/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/core/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Transportfehler tragen Status UND Rohbody. Wer den Body verwirft, zwingt die
 // Anzeigeschicht zum Raten — ein 401 sah in vault-rag dadurch aus wie „Server nicht
 // erreichbar" und war nicht diagnostizierbar.

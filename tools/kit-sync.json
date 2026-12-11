@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.137.0"
+      "ref": "0.149.0"
     },
     "code-kit": {
-      "ref": "0.115.0"
+      "ref": "0.123.0"
     }
   },
   "targets": [
@@ -37,7 +37,8 @@
         "cli-contract",
         "sha256",
         "text-window",
-        "fence-body"
+        "fence-body",
+        "run-exclusive"
       ]
     },
     {
@@ -45,7 +46,8 @@
       "source": "obsidian-kit",
       "from": "src/obsidian",
       "modules": [
-        "folder-suggest"
+        "folder-suggest",
+        "non-utf8-linkers"
       ],
       "vendorJson": "src/vendor/kit"
     },

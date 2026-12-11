@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/obsidian/cache-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/cache-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache liegt in einem sichtbaren Ordner: Obsidian ignoriert Dot-Ordner vollstaendig,
 // darin liegende Dateien sind keine TFile und fuer den nativen PDF-Viewer unsichtbar.
 

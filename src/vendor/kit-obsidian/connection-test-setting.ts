@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.0, src/obsidian/connection-test-setting.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/connection-test-setting.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // obsidian-kit/src/obsidian/connection-test-setting.ts
 //
 // „Verbindung testen“ (Welle 42, Einstellungs-Angleichung K4): eine Zeile mit Knopf, darunter das Ergebnis als §8-Status-Indikator. Vorbilder: wikijs-maintainer und paperless-storage

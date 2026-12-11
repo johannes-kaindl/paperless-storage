@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The help row in the settings has a **Request a feature** button that opens a new GitHub issue.
+
+### Changed
+
+- The plugin is built with obsidian-kit 0.149.0 and code-kit 0.123.0.
+
+### Fixed
+
+- The help text at the API token field now says where to find the token in paperless-ngx.
+
 ## [0.9.0] — 2026-12-08
 
 ### Changed

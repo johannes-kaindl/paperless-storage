@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.0, src/obsidian/file-embed.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/file-embed.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** `file-embed` — eigene Dateiendungen als `![[datei.ext]]` einbetten und Obsidians eigenen PDF-Viewer auf eine Vault-Datei ansetzen (Welle 41, Umzug paperless-storage).
  *
  *  Beides läuft über `app.embedRegistry`, eine **inoffizielle** API (nicht in `obsidian.d.ts`). Sie ist der einzige zuverlässige Weg für echte Datei-Einbettungen: Der Markdown-Postprozessor läuft vor Obsidians Embed-Laden und greift nicht.
@@ -7,7 +7,7 @@
  *  - `registerFileEmbed(app, extension, creator)`: `{ ok: true, unregister }`, oder `{ ok: false, reason }` mit `"unavailable"` (Registry fehlt) bzw. `"taken"` (Endung schon belegt; die fremde Registrierung bleibt). Die Abmeldung gehört an `plugin.register`, sonst hält die Registry nach dem Entladen tote Creator.
  *  - `embedPdfFile(app, containerEl, file, parent)`: zeigt `file` mit Obsidians PDF-Einbettung in `containerEl` und hängt sie als Kind an `parent` (ohne `addChild` läuft `loadFile()` durch und rendert nichts, gemessen 2026-08-06 an paperless-storage). `false`, wenn der Viewer fehlt; dann ist `containerEl` unberührt.
  *
- *  Grenze: Der PDF-Viewer setzt nach dem Laden selbst eine Höhe auf `containerEl`; wer eine feste Höhe will, hält sie selbst nach (paperless-storage `applyEmbedHeight`). Herkunft: paperless-storage `src/obsidian/embed.ts` und `render-core.ts`; 3d-codeblocks `src/obsidian/embed.ts` trägt dieselbe Registrierung noch selbst. */
+ *  Grenze: Der PDF-Viewer setzt nach dem Laden selbst eine Höhe auf `containerEl`; wer eine feste Höhe will, hält sie selbst nach (paperless-storage `applyEmbedHeight`). Herkunft: paperless-storage `src/obsidian/embed.ts` und `render-core.ts`. */
 import type { App, Component, TFile } from "obsidian";
 
 export interface FileEmbedContext {

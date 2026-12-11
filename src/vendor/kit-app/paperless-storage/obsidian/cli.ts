@@ -1,9 +1,9 @@
-// vendored from obsidian-kit@0.137.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Suche, Stub-Plan, Titelabgleich und Cache-Plan sind dieselben Funktionen, die Suchdialog und Paletten-Befehle rufen. Keine Antwort traegt den
  *  Token, die Server-Adresse oder Text, den der Server zu einem Fehler mitschickt. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte. */
 import type { App, Plugin, TFile } from "obsidian";
-import { cliScopeFiles, cliTargetLabel, registerCliActions, type CliAction, type CliCall, type CliRegistration, type CliTarget } from "../../../kit-obsidian/cli-actions";
+import { cliScopeFiles, cliTargetLabel, cliTargetNote, registerCliActions, type CliAction, type CliCall, type CliRegistration, type CliTarget } from "../../../kit-obsidian/cli-actions";
 import { realClock, type ClockPort } from "../../../kit-obsidian/clock";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
@@ -139,9 +139,7 @@ async function stubPlanOf(host: PaperlessCliHost, call: CliCall): Promise<{ note
   const id = cliNumberParam(call.values, "id", { fallback: 0, min: 1, max: Number.MAX_SAFE_INTEGER, whole: true });
   const title = call.values["title"] ?? "";
   if (title.trim() === "") throw new CliActionError("usage", 'parameter "title" is empty', "Give the title of the document, as the search shows it.");
-  if (call.target?.kind !== "file") throw new CliActionError("usage", "name the note with path= or file=");
-  const note = call.target.file;
-  if (note.extension !== "md") throw new CliActionError("usage", `${note.path} is not a Markdown note`, "path= takes the note the stub file is created next to.");
+  const note = cliTargetNote(call);
   return { note, id, title, plan: await planStub(host.app, { id, title }, note.path, title) };
 }
 

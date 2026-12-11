@@ -1,4 +1,4 @@
-// vendored from code-kit@0.115.0, src/ts/pure/redact.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.123.0, src/ts/pure/redact.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // uebernommen aus ghostline/src/core/context.ts (redactText) und settings-assistant/src/core/secrets.ts (redactFields), 2026-10-09; vault-crews/src/core/redact.ts und llm-lab/src/core/redact_secrets.ts + redact_pii.ts (redactKeys, redactKeysInValue, createPiiRedactor), 2026-10-10
 import { escapeRegExp } from "./regexp-escape";
 /** Redaction of secrets, in two entry points (plus a reversible session for text): over free
@@ -75,12 +75,20 @@ const KEY_RULE: readonly [RegExp, string] = [/(^|[^a-z])((?:sk|rk|pk|ghp|gho|git
 const GLUED_LONG_KEY_RULE: readonly [RegExp, string] = [/(?:ghp|gho|github_pat|xoxb|xoxp)[-_][A-Za-z0-9_-]{12,}/g, "[redacted-token]"];
 const AKIA_RULE: readonly [RegExp, string] = [/(^|[^A-Z])(AKIA[0-9A-Z]{16})\b/g, "[redacted-token]"];
 
-/** Keys, tokens, Bearer headers and PEM private-key blocks. */
+// A JSON Web Token (Welle 46): a base64url header (`eyJ` is base64 of `{"`, the smallest header `{"alg":"HS256"}` has 20 characters), a payload and a
+// signature, joined by dots; read after any character. The match takes the whole run from its `eyJ` and the dotted part only when it is there (group 1),
+// so no run is read again from a later `eyJ`: a pattern that demands the dot is quadratic on `eyJeyJeyJ…`. Without group 1 nothing is replaced
+// (`TAIL_RULES`). The signature stops before `-----`, so a PEM
+// BEGIN line glued to it stays for the key rules. It stands before the key rules: a `pk_…` inside a signature would otherwise cut the token and leave the rest in clear text.
+const JWT_RULE: readonly [RegExp, string] = [/eyJ[A-Za-z0-9_-]{13,}(\.[A-Za-z0-9_-]{2,}\.(?:(?!-----)[A-Za-z0-9_-]){16,})?/g, "[redacted-token]"];
+
+/** Keys, tokens (JWT included), Bearer headers and PEM private-key blocks. */
 export const SECRET_REDACT_RULES: RedactRules = [
   // The body may not contain another BEGIN: without that, every BEGIN lacking an END scans to the
   // end of the text and a long run of them costs quadratic time.
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----BEGIN)[\s\S])*?-----END [A-Z ]*PRIVATE KEY-----/g, "[redacted-private-key]"],
   BEARER_RULE,
+  JWT_RULE,
   KEY_RULE,
   GLUED_LONG_KEY_RULE,
   AKIA_RULE,
@@ -95,6 +103,9 @@ export const EMAIL_REDACT_RULE: readonly [RegExp, string] = [/(^|[^A-Z0-9._%+-])
 // `regex-lookbehind` guards against). The lead is kept, only the hit is replaced. Without it every start inside a long
 // run of local-part characters would scan to the end of the run, quadratic; with it only the start of a run is tried.
 const LEAD_RULES = new WeakSet<RegExp>([EMAIL_REDACT_RULE[0], BEARER_RULE[0], KEY_RULE[0], AKIA_RULE[0]]);
+
+/** The rules of ours whose match counts only when group 1 took part: without it the text stays. */
+const TAIL_RULES = new WeakSet<RegExp>([JWT_RULE[0]]);
 
 /** What `redactText` applies when no rules are passed. */
 export const DEFAULT_REDACT_RULES: RedactRules = SECRET_REDACT_RULES;
@@ -113,7 +124,9 @@ const ORPHAN_PLACEHOLDER = "[redacted-private-key]";
 function scan(text: string, rules: RedactRules, sub: (match: string, replacement: string) => string): string {
   let out = text;
   for (const [re, rep] of rules) {
-    out = LEAD_RULES.has(re) ? out.replace(re, (_m, lead: string, hit: string) => lead + sub(hit, rep)) : out.replace(re, (m) => sub(m, rep));
+    if (LEAD_RULES.has(re)) out = out.replace(re, (_m, lead: string, hit: string) => lead + sub(hit, rep));
+    else if (TAIL_RULES.has(re)) out = out.replace(re, (m, tail: string | undefined) => (tail === undefined ? m : sub(m, rep)));
+    else out = out.replace(re, (m) => sub(m, rep));
   }
   out = out.replace(ORPHAN_END, (m) => sub(m, ORPHAN_PLACEHOLDER));
   return out.replace(ORPHAN_BEGIN, (m) => sub(m, ORPHAN_PLACEHOLDER));
@@ -447,12 +460,25 @@ export interface RedactFieldsOptions {
   text?: RedactRules;
 }
 
+/** `name`, or `name#2`, `name#3` … when `obj` already owns it: two names that collapse to the same rewritten text must not lose a value. */
+function uniqueName(obj: object, name: string): string {
+  if (!Object.prototype.hasOwnProperty.call(obj, name)) return name;
+  for (let i = 2; ; i++) {
+    const n = `${name}#${i}`;
+    if (!Object.prototype.hasOwnProperty.call(obj, n)) return n;
+  }
+}
+
 /** Copy of `value` with every secret value replaced by {@link REDACTED}; `redacted` lists the
  *  dotted paths replaced. The input is not mutated.
  *
  *  With `opts.text` the string leaves are scanned as well (Welle 40, order of settings-assistant `redact-values.ts`, which carried this walk locally):
  *  a leaf with at least one hit is rewritten by {@link redactText} and its path is reported. `redacted` lists the NAME hits first, then the TEXT hits,
- *  each in walk order. A path appears once: a leaf blanked by name is {@link REDACTED}, no text rule reads it again. A top-level string reports the path `""`. */
+ *  each in walk order. A path appears once: a leaf blanked by name is {@link REDACTED}, no text rule reads it again. A top-level string reports the path `""`.
+ *
+ *  Property NAMES (Welle 45): with `opts.text` the name of every property is read by the same rules. A key-shaped name (`sk-proj-…` as the key of a provider
+ *  map) is rewritten (`[redacted-token]`); the rewritten name is what the output, the child paths and `redacted` carry, so the original never leaves the
+ *  function. Two names that collapse to the same text stay two entries (`name`, `name#2`). A name blanked by the name rule is rewritten the same way when it is key-shaped (`auth_sk-proj-…`). */
 export function redactFields(value: Json, opts: RedactFieldsOptions = {}): { value: Json; redacted: string[] } {
   const redacted: string[] = [];
   const textHits: string[] = [];
@@ -468,9 +494,19 @@ export function redactFields(value: Json, opts: RedactFieldsOptions = {}): { val
     if (!isJsonObject(v)) return v;
     const out: { [k: string]: Json } = {};
     for (const [k, x] of Object.entries(v)) {
+      // Welle 45 (k1): the NAME is text too. A key-shaped property name (`sk-proj-…` as a key of a provider map) is rewritten by the same rules, also when
+      // the name rule blanks the value (`auth_sk-proj-…`); the unique rewritten name is what the output, the child paths and the report carry.
+      let name = k;
+      let nameHit = false;
+      if (rules) {
+        const r = redactText(k, rules);
+        if (r.count > 0) { name = r.text; nameHit = true; }
+      }
+      const unique = uniqueName(out, name);
       // defineProperty statt Zuweisung: ein geparster Schlüssel "__proto__" bleibt Datum und setzt keinen Prototyp.
-      if (isSecretValue(k, x)) { Object.defineProperty(out, k, { value: REDACTED, enumerable: true, writable: true, configurable: true }); redacted.push([...path, k].join(".")); }
-      else Object.defineProperty(out, k, { value: walk(x, [...path, k]), enumerable: true, writable: true, configurable: true });
+      if (isSecretValue(k, x)) { Object.defineProperty(out, unique, { value: REDACTED, enumerable: true, writable: true, configurable: true }); redacted.push([...path, unique].join(".")); continue; }
+      if (nameHit) textHits.push([...path, unique].join("."));
+      Object.defineProperty(out, unique, { value: walk(x, [...path, unique]), enumerable: true, writable: true, configurable: true });
     }
     return out;
   };
