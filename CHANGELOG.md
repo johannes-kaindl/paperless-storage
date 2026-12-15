@@ -16,7 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- **Clear document cache** only removes cached PDFs and their own checksum files; other `.json` files in the cache folder stay where they are.
+- **Clear document cache** leaves other `.json` files in the cache folder where they are; only the checksum files of cached PDFs go with them. **Warning:** it still moves every `.pdf` below the cache folder to the trash, at any depth and including PDFs of your own, so do not keep other files there.
 - A checksum file is no longer written over another `.json` file of the same name.
 - With the cache folder set to `/`, documents are now cached in the default folder `_paperless-storage` instead of the vault root. PDFs already cached in the root stay there.
 
