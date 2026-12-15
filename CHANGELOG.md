@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.2] — 2026-12-15
+
 ### Security
 
 - If a server or proxy repeats your API token in an error response, the token is now removed before the message is shown in **Test connection** or returned by the CLI commands.
