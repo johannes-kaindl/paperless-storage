@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, type App, type Plugin } from "obsidian";
@@ -16,10 +16,10 @@ import {
   API_TOKEN_SECRET_ID,
   type PaperlessSettings,
 } from "../core/settings";
-import { searchRequest } from "../core/paperless-api";
-import { PaperlessHttpError, describeHttpError } from "../core/errors";
+import { searchRequest } from "../../../kit/paperless-api";
+import { PaperlessHttpError, describePaperlessError } from "../../../kit/paperless-api";
 import { obsidianTransport } from "./http";
-import { CacheStore } from "./cache-store";
+import { ManagedCacheFolder } from "../../../kit-obsidian/managed-cache-folder";
 import { registerPaperlessEmbed } from "./embed";
 import { PaperlessFileView, VIEW_TYPE_PAPERLESS } from "./file-view";
 import { PaperlessSettingTab } from "./settings-tab";
@@ -50,7 +50,7 @@ export class PaperlessStorageController {
     if (tokenLoad.error !== undefined) console.warn(`[paperless-storage] API token stays in data.json — ${tokenLoad.error}`);
     if (tokenLoad.dirty) await this.saveSettings();
 
-    const cache = new CacheStore(this.app, () => resolveCacheFolder(this.settings));
+    const cache = new ManagedCacheFolder(this.app, { folder: () => resolveCacheFolder(this.settings), extensions: ["pdf"] });
     const deps = {
       app: this.app,
       transport: obsidianTransport(),
@@ -148,7 +148,7 @@ export class PaperlessStorageController {
       return { ok: true, message: t("notice.connected") };
     } catch (e) {
       if (e instanceof PaperlessHttpError) {
-        return { ok: false, message: e.status === 401 || e.status === 403 ? t("invalidToken") : `Paperless storage: ${describeHttpError(e)}` };
+        return { ok: false, message: e.status === 401 || e.status === 403 ? t("invalidToken") : `Paperless storage: ${describePaperlessError(e)}` };
       }
       return { ok: false, message: t("notice.unreachable") };
     }

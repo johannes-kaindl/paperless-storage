@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Self-contained Obsidian test double for obsidian-kit.
 // - Zero external imports (NOT from "obsidian", NOT from "vitest").
 // - Consumed via vitest `resolve.alias` as a drop-in for `import ... from "obsidian"`,
@@ -360,8 +360,7 @@ export class ButtonComponent {
   setCta(): this { this.ctaSet = true; return this; }
   /** @deprecated ab Obsidian 1.13 — Pendant zur echten API, damit Konsumenten den Feature-Check testen können. */
   setWarning(): this { this.warningSet = true; return this; }
-  /** Erst ab Obsidian 1.13 vorhanden. Tests des <1.13-Fallbacks löschen die Methode am
-   *  Prototyp (`delete ButtonComponent.prototype.setDestructive`) — s. tests/confirm.test.ts. */
+  /** Seit Obsidian 1.13. */
   setDestructive(): this { this.destructiveSet = true; return this; }
   setTooltip(t: string): this { this.tooltip = String(t ?? ""); return this; }
   /** Aufgezeichnet (0.110.0): die Systemprompt-Zeile sperrt „Mitgelieferten Prompt bearbeiten“ bei eigenem Text. */
@@ -880,12 +879,19 @@ export class Menu {
 // ---------------------------------------------------------------------------
 // Free functions & consts.
 // ---------------------------------------------------------------------------
+/** Wie Obsidian: Titel einer Fuzzy-Zeile mit hervorgehobenen Treffern. Der Stub setzt nur den Text. */
+export function renderResults(el: any, text: string, _result: unknown, _offset?: number): void {
+  el.setText(text);
+}
+
 export function setIcon(el: any, iconId: string): void {
   if (!el) return;
   if (el.dataset) el.dataset.icon = iconId;
   el.setAttribute?.("data-icon", iconId);
 }
+/** Das echte Obsidian schreibt `aria-label` (gemessen an 1.15.1); `data-tooltip` ist eine Zutat des Mocks, die bestehende Tests lesen. */
 export function setTooltip(el: any, tooltip: string): void {
+  el.setAttribute?.("aria-label", tooltip);
   el.setAttribute?.("data-tooltip", tooltip);
 }
 let mockLanguage = "en";
@@ -989,7 +995,8 @@ export function normalizePath(path: string): string {
     .replace(/^\/+/, "")   // seit 0.61.1 wie Obsidian: „/a“ → „a“ (vorher blieb der führende Schrägstrich)
     .replace(/^\.\//, "")
     .replace(/\/$/, "")
-    .trim();
+    .trim()
+    .normalize("NFC"); // wie Obsidian
   return out === "" ? "/" : out;
 }
 export function setCssStyles(el: any, styles: Record<string, any>): void {
@@ -1099,6 +1106,8 @@ export function makeFakeApp(): any {
       getFolderByPath: fn((path: string) => { const f = vault.getAbstractFileByPath(path); return f instanceof TFolder ? f : null; }),
     }),
     workspace: Object.assign(workspace, {
+      /** Liest die angemeldeten Editor-Erweiterungen neu; die Mock-App hat keinen Editor. */
+      updateOptions: fn(),
       getActiveFile: fn().mockReturnValue(null),
       getActiveViewOfType: fn().mockReturnValue(null),
       getLeavesOfType: fn().mockReturnValue([]),

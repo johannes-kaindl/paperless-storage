@@ -1,11 +1,11 @@
 {
   "source": "code-kit",
-  "version": "0.123.0",
-  "sha": "4b72000",
-  "vendored": "i18n.ts, error_body.ts, settings.ts, secrets.ts, secret-value.ts, folder-scope.ts, rel-path.ts, filename-policy.ts, error-message.ts, fold-case.ts, ensure-dir.ts, settings_schema.ts, num.ts, is-record.ts, timeout.ts, redact.ts, regexp-escape.ts, bytes-equal.ts, fnv1a.ts, rotation.ts, run-manifest.ts, cli-contract.ts, sha256.ts, text-window.ts, fence-body.ts, run-exclusive.ts",
+  "version": "0.126.0",
+  "sha": "976e779",
+  "vendored": "i18n.ts, error_body.ts, settings.ts, secrets.ts, secret-value.ts, folder-scope.ts, rel-path.ts, filename-policy.ts, error-message.ts, fold-case.ts, ensure-dir.ts, settings_schema.ts, num.ts, is-record.ts, timeout.ts, redact.ts, regexp-escape.ts, bytes-equal.ts, fnv1a.ts, rotation.ts, run-manifest.ts, cli-contract.ts, sha256.ts, text-window.ts, fence-body.ts, run-exclusive.ts, paperless-api.ts, capabilities.ts, data-url.ts, filename-template.ts, frontmatter-field.ts, iso-date.ts, list-summary.ts, reasoning.ts, sampling-profiles.ts, string-list.ts, think-splitter.ts, validate-input.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Seit obsidian-kit 2ab1bb5 liegt die domaenenfreie pure-Teilmenge in code-kit; welche Datei woher stammt, sagt ihr eigener Kopf. endpoint_config bewusst NICHT vendored: sein authHeaders() erzeugt 'Bearer', paperless braucht 'Token'.",
-  "obsidian_kit_version": "0.149.0",
-  "obsidian_kit_sha": "8848174",
-  "obsidian_kit_vendored": "folder-suggest.ts, non-utf8-linkers.ts, help-setting.ts, folder-hide.ts, confirm.ts, secrets.ts, safe-file-name.ts, plugin-api.ts, vault-folder.ts, plugin-settings.ts, plugin-language.ts, request.ts, clock.ts, file-embed.ts, status-indicator.ts, run-snapshot.ts, file-snapshot.ts, path-reservation.ts, cli-actions.ts, write-ports.ts, connection-test-setting.ts, secret-setting.ts, settings-overview.ts, settings_walker.ts, setting-body-host.ts, setting-status.ts, folder-hide.ts, filename-sanitizer-source.ts, plugin-id.ts, note-edit.ts, block-writer.ts, vault-write-guard.ts, vault-path.ts, link-retarget.ts, obsidian-mock.ts, kit-css.ts, filename-sanitizer-source.types.test.ts",
+  "obsidian_kit_version": "0.155.0",
+  "obsidian_kit_sha": "c1c119b",
+  "obsidian_kit_vendored": "folder-suggest.ts, non-utf8-linkers.ts, help-setting.ts, folder-hide.ts, confirm.ts, secrets.ts, safe-file-name.ts, plugin-api.ts, vault-folder.ts, plugin-settings.ts, plugin-language.ts, request.ts, clock.ts, file-embed.ts, status-indicator.ts, run-snapshot.ts, file-snapshot.ts, path-reservation.ts, cli-actions.ts, write-ports.ts, connection-test-setting.ts, secret-setting.ts, settings-overview.ts, settings_walker.ts, setting-body-host.ts, setting-status.ts, managed-cache-folder.ts, replace-file-safely.ts, shared-settings.ts, folder-hide.ts, filename-sanitizer-source.ts, plugin-id.ts, note-edit.ts, block-writer.ts, vault-write-guard.ts, vault-path.ts, link-retarget.ts, link-sources.ts, output-target.ts, shared-settings.ts, obsidian-mock.ts, kit-css.ts, filename-sanitizer-source.types.test.ts",
   "license": "AGPL-3.0-or-later"
 }

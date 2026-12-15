@@ -1,18 +1,20 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Suche, Stub-Plan, Titelabgleich und Cache-Plan sind dieselben Funktionen, die Suchdialog und Paletten-Befehle rufen. Keine Antwort traegt den
  *  Token, die Server-Adresse oder Text, den der Server zu einem Fehler mitschickt. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte. */
+import { isInFolder } from "../../../kit/folder-scope";
 import type { App, Plugin, TFile } from "obsidian";
 import { cliScopeFiles, cliTargetLabel, cliTargetNote, registerCliActions, type CliAction, type CliCall, type CliRegistration, type CliTarget } from "../../../kit-obsidian/cli-actions";
 import { realClock, type ClockPort } from "../../../kit-obsidian/clock";
-import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
+import { CliActionError, cliCount, cliLimit, cliNumberParam, cliRequiredParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
-import { parseSearchPage, searchRequest, SEARCH_LIMIT, TEXT_TIMEOUT_MS, type ApiConfig, type SearchPage } from "../core/paperless-api";
-import { PaperlessHttpError } from "../core/errors";
+import { parseSearchPage, searchRequest, PAPERLESS_SEARCH_LIMIT, PAPERLESS_TEXT_TIMEOUT_MS, type PaperlessConfig, type PaperlessSearchPage } from "../../../kit/paperless-api";
+import { PaperlessHttpError } from "../../../kit/paperless-api";
 import { isConfigured, resolveCacheFolder, type PaperlessSettings } from "../core/settings";
 import type { Transport } from "./http";
-import type { CacheStore } from "./cache-store";
+import type { ManagedCacheFolder } from "../../../kit-obsidian/managed-cache-folder";
 import { planStub, type StubPlan } from "./stub-plan";
+import { linkSourcesTo, type ResolvedLinks } from "../../../pure/link-sources";
 import { collectTitleChanges, plannedRenames, type TitleChanges } from "./title-sync-runner";
 
 /** Dieselben Abhaengigkeiten wie Einbettung und Befehle. */
@@ -20,16 +22,16 @@ export interface PaperlessCliHost {
   app: App;
   settings: () => PaperlessSettings;
   transport: Transport;
-  cache: CacheStore;
+  cache: ManagedCacheFolder;
 }
 
 /** Gesamtfrist der Titel-Vorschau: eine Anfrage je Dokument, nacheinander; danach endet der Aufruf als Fehler. */
 export const SYNC_DEADLINE_MS = 240_000;
 
-const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+const SEARCH_CAP = cliLimit("hits", { fallback: PAPERLESS_SEARCH_LIMIT, max: PAPERLESS_SEARCH_LIMIT });
 const ids = (list: readonly number[]): string => list.map((id) => `#${id}`).join(", ");
 
-function connection(host: PaperlessCliHost): ApiConfig {
+function connection(host: PaperlessCliHost): PaperlessConfig {
   const s = host.settings();
   if (!isConfigured(s)) {
     throw new CliActionError("refused", "Paperless Storage is not set up: the server URL or the API token is missing", "Set both in the settings of the plugin.");
@@ -43,16 +45,15 @@ const rejected = (status?: number): CliActionError =>
 /** Ein Fehler der Anfrage in eigenen Worten: weder Koerper noch Meldung des Netzwerk-Stacks gehen in die Antwort (Adresse, Zugangsdaten). */
 function requestError(e: unknown): CliActionError {
   if (!(e instanceof PaperlessHttpError)) {
-    return new CliActionError("failed", `the paperless server could not be reached, or did not answer within ${TEXT_TIMEOUT_MS / 1000} s`, "Check the server URL and the network.");
+    return new CliActionError("failed", `the paperless server could not be reached, or did not answer within ${PAPERLESS_TEXT_TIMEOUT_MS / 1000} s`, "Check the server URL and the network.");
   }
   if (e.status === 401 || e.status === 403) return rejected(e.status);
   return new CliActionError("failed", `the paperless server answered HTTP ${e.status}`, "Check the server URL in the settings of the plugin.");
 }
 
 async function search(host: PaperlessCliHost, call: CliCall): Promise<CliOutcome> {
-  const limit = cliNumberParam(call.values, "limit", { fallback: SEARCH_LIMIT, min: 1, max: SEARCH_LIMIT, whole: true });
-  const query = call.values["query"] ?? "";
-  if (query.trim() === "") throw new CliActionError("usage", 'parameter "query" is empty', "Give words to search for.");
+  const limit = SEARCH_CAP.read(call.values);
+  const query = cliRequiredParam(call.values, "query", { hint: "Give words to search for." });
   const cfg = connection(host);
   let text: string;
   try {
@@ -60,7 +61,7 @@ async function search(host: PaperlessCliHost, call: CliCall): Promise<CliOutcome
   } catch (e) {
     throw requestError(e);
   }
-  let page: SearchPage;
+  let page: PaperlessSearchPage;
   try {
     page = parseSearchPage(text, limit);
   } catch {
@@ -69,7 +70,7 @@ async function search(host: PaperlessCliHost, call: CliCall): Promise<CliOutcome
   const shown = page.results.length;
   const more = page.matches === null ? (page.truncated ? "; the server has more" : "") : `; matches on the server: ${page.matches}`;
   return {
-    summary: shown === 0 ? `No document matches "${query}" on the paperless server.` : `Showing ${count(shown, "document")} for "${query}" on the paperless server${more}.`,
+    summary: shown === 0 ? `No document matches "${query}" on the paperless server.` : `Showing ${cliCount(shown, "document")} for "${query}" on the paperless server${more}.`,
     effect: "none",
     details: page.results.map((r) => `#${r.id} ${r.title === "" ? "(no title)" : r.title}`),
     data: { query, shown, ...(page.matches === null ? {} : { matches: page.matches }), truncated: page.truncated, items: page.results.map((r) => ({ id: r.id, title: r.title })) },
@@ -78,8 +79,7 @@ async function search(host: PaperlessCliHost, call: CliCall): Promise<CliOutcome
 
 /** Wie viele Notizen auf eine der Dateien zeigen, die einen neuen Namen bekaemen; deren Links zieht Obsidian beim Umbenennen nach. */
 function linkingNotes(app: App, paths: ReadonlySet<string>): number {
-  const resolved = (app.metadataCache as { resolvedLinks?: Record<string, Record<string, number>> }).resolvedLinks ?? {};
-  return Object.values(resolved).filter((targets) => Object.keys(targets).some((to) => paths.has(to))).length;
+  return linkSourcesTo((app.metadataCache as { resolvedLinks?: ResolvedLinks }).resolvedLinks, (to) => paths.has(to)).size;
 }
 
 /** Wo die Vorschau keine ist. Ein abgelehnter Token bei einzelnen Dokumenten (Rechte) laesst die Vorschau der uebrigen stehen, wie in der Oberflaeche. */
@@ -87,10 +87,10 @@ function titleErrors(changes: TitleChanges): void {
   if (changes.authFailed && changes.checked.length === 0) throw rejected();
   const asked = changes.checked.length + changes.missing.length + changes.failed.length;
   if (changes.timedOut) {
-    throw new CliActionError("failed", `the preview stopped after ${SYNC_DEADLINE_MS / 1000} s: ${asked} of ${count(changes.documents, "document")} were asked, no list is given`, "Narrow the scope with folder=.");
+    throw new CliActionError("failed", `the preview stopped after ${SYNC_DEADLINE_MS / 1000} s: ${asked} of ${cliCount(changes.documents, "document")} were asked, no list is given`, "Narrow the scope with folder=.");
   }
   if (changes.failed.length > 0 && changes.failed.length === asked) {
-    throw new CliActionError("failed", `none of the ${count(changes.documents, "document")} could be checked: the paperless server did not answer or answered with errors`, "Check the server URL and the network.");
+    throw new CliActionError("failed", `none of the ${cliCount(changes.documents, "document")} could be checked: the paperless server did not answer or answered with errors`, "Check the server URL and the network.");
   }
 }
 
@@ -107,23 +107,23 @@ async function previewTitles(host: PaperlessCliHost, call: CliCall, clock: Clock
   const items = moves.map((m, i) => ({ path: m.from, to: m.to, title: oldTitle.get(m.from) ?? "", new_title: changes.plans[i]?.newTitle ?? "" }));
   const linkedFrom = linkingNotes(host.app, new Set(moves.filter((m) => m.from !== m.to).map((m) => m.from)));
   const gaps = [
-    changes.missing.length > 0 ? `${count(changes.missing.length, "document is", "documents are")} not on the server` : "",
-    changes.failed.length > 0 ? `${count(changes.failed.length, "document")} could not be checked` : "",
+    changes.missing.length > 0 ? `${cliCount(changes.missing.length, "document is", "documents are")} not on the server` : "",
+    changes.failed.length > 0 ? `${cliCount(changes.failed.length, "document")} could not be checked` : "",
     changes.authFailed ? "the server rejected the API token for some of them" : "",
-    changes.unreadable.length > 0 ? `${count(changes.unreadable.length, ".paperless file")} could not be read` : "",
+    changes.unreadable.length > 0 ? `${cliCount(changes.unreadable.length, ".paperless file")} could not be read` : "",
   ].filter(Boolean);
   const tail = gaps.length === 0 ? "" : `; ${gaps.join(", ")}`;
   let summary: string;
-  if (moves.length > 0) summary = `Would rename ${count(moves.length, "stub")} in ${label} to the titles on the server (${changes.checked.length} of ${count(changes.documents, "document")} answered)${tail}.`;
+  if (moves.length > 0) summary = `Would rename ${cliCount(moves.length, "stub")} in ${label} to the titles on the server (${changes.checked.length} of ${cliCount(changes.documents, "document")} answered)${tail}.`;
   else if (changes.stubs.length === 0) summary = `No readable .paperless file in ${label}${tail}.`;
-  else summary = `No title to change in ${label} (${changes.checked.length} of ${count(changes.documents, "document")} answered)${tail}.`;
+  else summary = `No title to change in ${label} (${changes.checked.length} of ${cliCount(changes.documents, "document")} answered)${tail}.`;
   return {
     summary,
     effect: moves.length > 0 ? "changed" : "unchanged",
     ...(moves.length > 0 ? { paths: moves.map((m) => m.to) } : {}),
     details: [
       ...items.map((i) => `${i.path} -> ${i.to} (title "${i.title}" -> "${i.new_title}")`),
-      ...(moves.length > 0 ? [`${count(linkedFrom, "note links", "notes link")} to what would be renamed; Obsidian updates those links`] : []),
+      ...(moves.length > 0 ? [`${cliCount(linkedFrom, "note links", "notes link")} to what would be renamed; Obsidian updates those links`] : []),
       ...(changes.missing.length > 0 ? [`not on the server (404): ${ids(changes.missing)}`] : []),
       ...(changes.failed.length > 0 ? [`could not be checked: ${ids(changes.failed)}`] : []),
       ...changes.unreadable.map((p) => `${p}: not a readable stub, left as it is`),
@@ -137,8 +137,7 @@ async function previewTitles(host: PaperlessCliHost, call: CliCall, clock: Clock
 
 async function stubPlanOf(host: PaperlessCliHost, call: CliCall): Promise<{ note: TFile; id: number; title: string; plan: StubPlan }> {
   const id = cliNumberParam(call.values, "id", { fallback: 0, min: 1, max: Number.MAX_SAFE_INTEGER, whole: true });
-  const title = call.values["title"] ?? "";
-  if (title.trim() === "") throw new CliActionError("usage", 'parameter "title" is empty', "Give the title of the document, as the search shows it.");
+  const title = cliRequiredParam(call.values, "title", { hint: "Give the title of the document, as the search shows it." });
   const note = cliTargetNote(call);
   return { note, id, title, plan: await planStub(host.app, { id, title }, note.path, title) };
 }
@@ -180,11 +179,11 @@ async function createStub(host: PaperlessCliHost, call: CliCall): Promise<CliOut
   };
 }
 
-const folderLabel = (folder: string): string => (folder === "" ? "(vault root, never cleared)" : cliStateText(folder));
+const folderLabel = (folder: string): string => cliStateText(folder);
 
 /** Der Cache-Plan der Oberflaeche. Ein Ordner, der nur in anderer Schreibung da ist, ist eine Ablehnung (wie die Meldung des Befehls). */
-function clearTargets(host: PaperlessCliHost): { folder: string; victims: TFile[]; exists: boolean } {
-  const plan = host.cache.clearPlan();
+async function clearTargets(host: PaperlessCliHost): Promise<{ folder: string; victims: TFile[]; exists: boolean }> {
+  const plan = await host.cache.clearPlan();
   if (plan.ok) return { folder: resolveCacheFolder(host.settings()), victims: plan.victims, exists: true };
   if (plan.existing.length > 0) {
     throw new CliActionError(
@@ -203,12 +202,12 @@ function nothingCached(folder: string, exists: boolean): CliOutcome {
   return { summary: `Nothing to remove: the cache folder "${folderLabel(folder)}" ${why}.`, effect: "unchanged", data: { cache_folder: folder, documents: 0, files: 0 } };
 }
 
-function previewClear(host: PaperlessCliHost): CliOutcome {
-  const { folder, victims, exists } = clearTargets(host);
+async function previewClear(host: PaperlessCliHost): Promise<CliOutcome> {
+  const { folder, victims, exists } = await clearTargets(host);
   if (victims.length === 0) return nothingCached(folder, exists);
   const paths = victims.map((f) => f.path);
   return {
-    summary: `Would move ${count(victims.length, "file")} (${count(pdfs(victims), "PDF")}) from the cache folder "${folderLabel(folder)}" to the trash.`,
+    summary: `Would move ${cliCount(victims.length, "file")} (${cliCount(pdfs(victims), "PDF")}) from the cache folder "${folderLabel(folder)}" to the trash.`,
     effect: "deleted",
     paths,
     details: paths,
@@ -217,7 +216,7 @@ function previewClear(host: PaperlessCliHost): CliOutcome {
 }
 
 async function runClear(host: PaperlessCliHost): Promise<CliOutcome> {
-  const { folder, victims, exists } = clearTargets(host);
+  const { folder, victims, exists } = await clearTargets(host);
   if (victims.length === 0) return nothingCached(folder, exists);
   const removed: TFile[] = [];
   try {
@@ -226,14 +225,14 @@ async function runClear(host: PaperlessCliHost): Promise<CliOutcome> {
     const paths = removed.map((f) => f.path);
     throw new CliActionError(
       "failed",
-      `removing from the cache folder "${folderLabel(folder)}" failed after ${removed.length} of ${count(victims.length, "file")}: ${errorMessage(e)}`,
+      `removing from the cache folder "${folderLabel(folder)}" failed after ${removed.length} of ${cliCount(victims.length, "file")}: ${errorMessage(e)}`,
       "Run it again with dry-run to see what is left.",
       { effect: paths.length > 0 ? "deleted" : "unknown", paths, data: { cache_folder: folder, files: removed.length } },
     );
   }
   const paths = removed.map((f) => f.path);
   return {
-    summary: `Moved ${count(removed.length, "file")} (${count(pdfs(removed), "PDF")}) from the cache folder "${folderLabel(folder)}" to the trash.`,
+    summary: `Moved ${cliCount(removed.length, "file")} (${cliCount(pdfs(removed), "PDF")}) from the cache folder "${folderLabel(folder)}" to the trash.`,
     effect: "deleted",
     paths,
     details: paths,
@@ -245,11 +244,11 @@ export function paperlessStorageCliActions(host: PaperlessCliHost, clock: ClockP
   return [
     {
       name: "search",
-      description: `Search the documents on the paperless server, the search of "Insert document": id and title of at most ${SEARCH_LIMIT} hits. Sends one request with the stored sign-in and waits at most ${TEXT_TIMEOUT_MS / 1000} s. Writes nothing.`,
+      description: `Search the documents on the paperless server, the search of "Insert document": id and title of at most ${PAPERLESS_SEARCH_LIMIT} hits. Sends one request with the stored sign-in and waits at most ${PAPERLESS_TEXT_TIMEOUT_MS / 1000} s. Writes nothing.`,
       writes: false,
       params: [
         { name: "query", value: "<words>", description: "What to search for, as paperless reads it.", required: true },
-        { name: "limit", value: "<n>", description: `At most this many hits, 1 to ${SEARCH_LIMIT} (default ${SEARCH_LIMIT}).` },
+        SEARCH_CAP.param,
       ],
       run: (call) => search(host, call),
     },
@@ -292,7 +291,8 @@ export function paperlessStorageCliActions(host: PaperlessCliHost, clock: ClockP
 /** Was der Statusbefehl zeigt: Schalter und kurze Werte, ohne Server-Adresse und ohne Token (nur ob beides hinterlegt ist). */
 export function paperlessStorageCliState(host: PaperlessCliHost): Record<string, unknown> {
   const s = host.settings();
-  const cache = host.cache.clearPlan();
+  // Zählt selbst: der Zustand ist synchron (Kit `cli-actions`), `clearPlan()` nicht. Derselbe Ordnerbegriff wie dort.
+  const inCache = host.app.vault.getFiles().filter((f) => isInFolder(f.path, resolveCacheFolder(s).trim()));
   return {
     configured: isConfigured(s),
     server_url_set: s.serverUrl.trim() !== "",
@@ -301,7 +301,7 @@ export function paperlessStorageCliState(host: PaperlessCliHost): Record<string,
     hide_cache_folder: s.hideCacheFolder,
     file_version: s.fileVersion === "original" ? "original" : "archive",
     stubs: host.app.vault.getFiles().filter((f) => f.extension === "paperless").length,
-    cached_pdfs: cache.ok ? pdfs(cache.victims) : 0,
+    cached_pdfs: pdfs(inCache),
   };
 }
 

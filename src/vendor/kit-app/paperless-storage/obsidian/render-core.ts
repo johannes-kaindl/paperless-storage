@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Renderkern, den Embed und (spaeter) FileView als duenne Adapter benutzen —
 // Muster „Adapter um einen Kern" aus 3d-codeblocks. Fehlerbehandlung, Ladezustand und
 // Cache-Logik liegen dadurch an genau einer Stelle.
@@ -8,20 +8,20 @@ import { embedPdfFile } from "../../../kit-obsidian/file-embed";
 import { buildStatus, paintStatus, type StatusPhase } from "../../../kit-obsidian/status-indicator";
 import { parseStub, StubParseError } from "../core/stub";
 import { cachePath, needsRefresh } from "../core/cache-policy";
-import { documentFileRequest, documentMetaRequest, parseDocumentMeta } from "../core/paperless-api";
-import type { DocumentMeta } from "../core/paperless-api";
-import { PaperlessHttpError } from "../core/errors";
+import { documentFileRequest, documentMetaRequest, parseDocumentMeta } from "../../../kit/paperless-api";
+import type { PaperlessDocumentMeta } from "../../../kit/paperless-api";
+import { PaperlessHttpError } from "../../../kit/paperless-api";
 import { isConfigured, PLUGIN_ID, resolveCacheFolder, type PaperlessSettings } from "../core/settings";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { t } from "../../../kit/i18n";
 import { runExclusive } from "../../../kit/run-exclusive";
 import type { Transport } from "./http";
-import type { CacheStore } from "./cache-store";
+import type { ManagedCacheFolder } from "../../../kit-obsidian/managed-cache-folder";
 
 export interface RenderDeps {
   app: App;
   transport: Transport;
-  cache: CacheStore;
+  cache: ManagedCacheFolder;
   settings: () => PaperlessSettings;
 }
 
@@ -95,7 +95,7 @@ export async function renderStub(
   await runExclusive(path, async () => {
     // Metadaten sind optional: ohne sie gilt der Cache. Offline lesbar zu bleiben ist
     // wichtiger als aktuell zu sein.
-    let meta: DocumentMeta | null = null;
+    let meta: PaperlessDocumentMeta | null = null;
     let authFailed = false;
     let missing = false;
     try {

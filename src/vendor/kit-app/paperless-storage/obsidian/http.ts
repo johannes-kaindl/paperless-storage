@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // PROF-OBS-12: `requestUrl` statt globalem `fetch` (nicht CORS- und nicht mobilsicher).
 // Der Transport wird injiziert, nie global gegriffen — dadurch bleibt der Kern testbar.
 //
@@ -6,32 +6,30 @@
 // erhalten) und eine Frist. Ohne Frist haengt eine Einbettung fuer immer in „Loading document…", wenn der Server
 // die Verbindung annimmt und nie antwortet, und die Reihung je Cache-Datei haengt mit ihr.
 
-import { TEXT_TIMEOUT_MS, type RequestSpec } from "../core/paperless-api";
-import { PaperlessHttpError } from "../core/errors";
+import { PAPERLESS_BINARY_TIMEOUT_MS, PAPERLESS_TEXT_TIMEOUT_MS, type PaperlessRequestSpec } from "../../../kit/paperless-api";
+import { PaperlessHttpError } from "../../../kit/paperless-api";
 import { requestWithTimeout, type RequestOk, type RequestWithTimeoutOptions } from "../../../kit-obsidian/request";
 
 export interface Transport {
-  text(spec: RequestSpec): Promise<string>;
-  binary(spec: RequestSpec): Promise<ArrayBuffer>;
+  text(spec: PaperlessRequestSpec): Promise<string>;
+  binary(spec: PaperlessRequestSpec): Promise<ArrayBuffer>;
 }
 
-export { TEXT_TIMEOUT_MS };
-/** Frist fuer den Download eines Dokuments: grosse Scans ueber eine langsame Mobilverbindung brauchen Minuten. */
-export const BINARY_TIMEOUT_MS = 300_000;
 
 export function obsidianTransport(deps: Pick<RequestWithTimeoutOptions, "request" | "timers"> = {}): Transport {
-  async function send(spec: RequestSpec, timeoutMs: number): Promise<RequestOk> {
+  async function send(spec: PaperlessRequestSpec, timeoutMs: number): Promise<RequestOk> {
     const res = await requestWithTimeout({ url: spec.url, headers: spec.headers }, { ...deps, timeoutMs });
     if (res.ok) return res;
-    if (res.kind === "http") throw new PaperlessHttpError(res.status, res.text ?? "");
+    // `PaperlessHttpError` entfernt den Token aus Rohbody und Servermeldung (ein Server oder Proxy kann ihn zurückspiegeln).
+    if (res.kind === "http") throw new PaperlessHttpError(res.status, res.text ?? "", spec);
     throw new Error(res.message);
   }
   return {
     async text(spec) {
-      return (await send(spec, TEXT_TIMEOUT_MS)).text;
+      return (await send(spec, PAPERLESS_TEXT_TIMEOUT_MS)).text;
     },
     async binary(spec) {
-      return (await send(spec, BINARY_TIMEOUT_MS)).arrayBuffer;
+      return (await send(spec, PAPERLESS_BINARY_TIMEOUT_MS)).arrayBuffer;
     },
   };
 }

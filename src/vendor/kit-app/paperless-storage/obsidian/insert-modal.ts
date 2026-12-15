@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Befehl "Insert document": durchsucht paperless serverseitig (SuggestModal, siehe
 // Begruendung im Plan gegen die dort zunaechst genannte FuzzySuggestModal), legt bei
 // Bedarf einen Stub an (oder findet den vorhandenen fuer dieselbe id wieder) und fuegt
@@ -6,9 +6,9 @@
 
 import { Notice, SuggestModal, TFile, type App, type Editor } from "obsidian";
 import { planStub } from "./stub-plan";
-import { searchRequest, parseSearchPage, SEARCH_LIMIT, type DocumentSearchResult } from "../core/paperless-api";
+import { searchRequest, parseSearchPage, PAPERLESS_SEARCH_LIMIT, type PaperlessSearchResult } from "../../../kit/paperless-api";
 import type { PaperlessSettings } from "../core/settings";
-import { PaperlessHttpError } from "../core/errors";
+import { PaperlessHttpError } from "../../../kit/paperless-api";
 import { t } from "../../../kit/i18n";
 import type { Transport } from "./http";
 
@@ -21,7 +21,7 @@ export interface InsertModalDeps {
   sourcePath: string;
 }
 
-export class InsertDocumentModal extends SuggestModal<DocumentSearchResult> {
+export class InsertDocumentModal extends SuggestModal<PaperlessSearchResult> {
   /** Verhindert Notice-Spam: 401/403 wuerde sonst bei jedem Tastenanschlag erneut melden
    *  (Befund 5, Gesamt-Review Phase 2 — analog zum bereits behobenen title-sync-runner.ts,
    *  Commit 0590d71). */
@@ -35,13 +35,13 @@ export class InsertDocumentModal extends SuggestModal<DocumentSearchResult> {
     this.setPlaceholder(t("searchPlaceholder"));
   }
 
-  async getSuggestions(query: string): Promise<DocumentSearchResult[]> {
+  async getSuggestions(query: string): Promise<PaperlessSearchResult[]> {
     if (query.trim() === "") return [];
     const settings = this.deps.settings();
     const cfg = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
     try {
       const text = await this.deps.transport.text(searchRequest(cfg, query));
-      return parseSearchPage(text, SEARCH_LIMIT).results;
+      return parseSearchPage(text, PAPERLESS_SEARCH_LIMIT).results;
     } catch (e) {
       // Ein abgelehnter Token sah bislang identisch aus wie "keine Treffer" — das macht
       // ihn fuer den Nutzer unsichtbar. Andere Fehler (Netz, 404 etc.) bleiben still, wie
@@ -54,15 +54,15 @@ export class InsertDocumentModal extends SuggestModal<DocumentSearchResult> {
     }
   }
 
-  renderSuggestion(item: DocumentSearchResult, el: HTMLElement): void {
+  renderSuggestion(item: PaperlessSearchResult, el: HTMLElement): void {
     el.createDiv({ text: item.title === "" ? t("documentFallback", item.id) : item.title });
   }
 
-  onChooseSuggestion(item: DocumentSearchResult): void {
+  onChooseSuggestion(item: PaperlessSearchResult): void {
     void this.insert(item);
   }
 
-  private async insert(item: DocumentSearchResult): Promise<void> {
+  private async insert(item: PaperlessSearchResult): Promise<void> {
     try {
       const file = await this.resolveStubFile(item);
       const linktext = this.deps.app.metadataCache.fileToLinktext(file, this.deps.sourcePath);
@@ -72,7 +72,7 @@ export class InsertDocumentModal extends SuggestModal<DocumentSearchResult> {
     }
   }
 
-  private async resolveStubFile(item: DocumentSearchResult): Promise<TFile> {
+  private async resolveStubFile(item: PaperlessSearchResult): Promise<TFile> {
     const plan = await planStub(this.deps.app, item, this.deps.sourcePath, t("documentFallback", item.id));
     if (plan.kind === "existing") return plan.file;
     return await this.deps.app.vault.create(plan.path, plan.content);

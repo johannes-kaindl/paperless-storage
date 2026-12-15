@@ -1,15 +1,15 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/core/cache-policy.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/core/cache-policy.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache-Dateiname traegt die ID, nicht den Titel: ein Titelwechsel in paperless
 // darf den Cache nicht verwaisen lassen.
 
+import { joinVaultPath } from "../../../pure/vault-path";
 import type { FileVersion } from "./settings";
 import type { DocumentStub } from "./stub";
-import type { DocumentMeta } from "./paperless-api";
+import type { PaperlessDocumentMeta } from "../../../kit/paperless-api";
 
 export function cachePath(folder: string, id: number, version: FileVersion): string {
-  const dir = folder.replace(/\/+$/, "");
   const suffix = version === "original" ? "-original" : "";
-  return `${dir}/${id}${suffix}.pdf`;
+  return joinVaultPath(folder, `${id}${suffix}.pdf`);
 }
 
 /**
@@ -18,7 +18,7 @@ export function cachePath(folder: string, id: number, version: FileVersion): str
  */
 export function needsRefresh(
   stub: DocumentStub,
-  meta: DocumentMeta | null,
+  meta: PaperlessDocumentMeta | null,
   cached: boolean,
 ): boolean {
   if (!cached) return true;

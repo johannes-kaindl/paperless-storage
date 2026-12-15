@@ -121,7 +121,7 @@ $ obsidian paperless-storage:clear-cache format=json
 
 - **Waiting:** `search` sends one request and waits up to 30 seconds. `sync-titles` asks the server for one document after the other and waits **up to 240 seconds**; after that it ends with an error and gives no list (narrow it with `folder=`). If the server rejects the token for every document or cannot be reached at all, the command ends as an error; single documents that could not be checked are counted in the answer.
 - **`create-stub`** writes only the `.paperless` file, never the note: the answer gives the embed to put there (`data.embed`). If the vault already has a `.paperless` file for that id, nothing is created and the answer names it. It does not ask the server, so `id=` and `title=` are taken as you give them (the search shows both).
-- **`clear-cache`** removes every `.pdf` and `.json` file below the cache folder of the settings, the way Obsidian is set to delete files (system trash, `.trash` folder or permanently).
+- **`clear-cache`** removes the cached `.pdf` files below the cache folder of the settings and the checksum `.json` files that belong to them (other files stay), the way Obsidian is set to delete files (system trash, `.trash` folder or permanently).
 - **`sync-titles`** writes nothing from the command line. When you apply it in the app, the renaming also updates links in other notes (`data.linked_from` counts those notes) and keeps the previous names and contents in the plugin folder.
 
 ## How it works

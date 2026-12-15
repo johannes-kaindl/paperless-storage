@@ -105,6 +105,7 @@ const PUNKTE = [
   "12. Titelabgleich: ein neuer Lauf-Ordner mit Vorabstand, Stub umbenannt, Link nachgezogen, Meldung nennt den Ordner",
   "13. Suche und Einfügen: der Befehl setzt das Embed eines gefundenen Dokuments in die Notiz",
   "14. Der Zugang des Laufs steht weder in data.json noch im Vault noch im Schlüsselbund der Instanz",
+  "15. Ein vorhandenes Token im Schlüsselbund der Instanz (Stand vor einem Update) wird nach dem Neuladen gelesen",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -1037,6 +1038,29 @@ async function main(): Promise<void> {
           (dateienMitToken.length ? ` (${dateienMitToken.join(", ")})` : ""),
       );
     }
+
+    // --- 15. Ein vorhandenes Token bleibt nach dem Neuladen lesbar --------------
+    // Zuletzt, weil das Neuladen den im Speicher gesetzten Zugang verwirft. Nur bei leerem Eintrag: ein vorhandener gehört jemandem.
+    const PUNKT_15 = "15. Ein vorhandenes Token im Schlüsselbund der Instanz (Stand vor einem Update) wird nach dem Neuladen gelesen";
+    const alt = `alt-${randomBytes(12).toString("hex")}`;
+    const gelesen = await cdp.evaluate<"belegt" | { gleich: boolean; inData: boolean }>(`
+      const id = ${JSON.stringify(PLUGIN_ID)};
+      const bund = ${JSON.stringify(SECRET_ID)};
+      if (app.secretStorage.getSecret(bund)) return "belegt";
+      app.secretStorage.setSecret(bund, ${JSON.stringify(alt)});
+      try {
+        await app.plugins.disablePlugin(id);
+        await app.plugins.enablePlugin(id);
+        await new Promise((r) => setTimeout(r, 1200));
+        const token = app.plugins.plugins[id].controller.settings.apiToken;
+        const data = await app.vault.adapter.read(app.vault.configDir + "/plugins/" + id + "/data.json");
+        return { gleich: token === ${JSON.stringify(alt)}, inData: data.includes(${JSON.stringify(alt)}) };
+      } finally {
+        app.secretStorage.setSecret(bund, "");
+      }
+    `);
+    if (gelesen === "belegt") bilanz.unmeasured(PUNKT_15, "die Instanz trägt schon ein Token, der Treiber überschreibt es nicht.");
+    else record(PUNKT_15, gelesen.gleich && !gelesen.inData, `gelesen: ${gelesen.gleich} · in data.json: ${gelesen.inData}`);
   } finally {
     // Normalweg: die Schritte rueckwaerts schliessen (Demo-Server, Dateien, Einstellungen). Nach Ctrl-C raeumt das Modul
     // auf, druckt die Bilanz und beendet den Prozess; dieser Zweig darf dann weder ein zweites Mal aufraeumen noch die

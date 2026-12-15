@@ -62,6 +62,7 @@ Die Bilanz hat vier Zustände (grün, rot, übersprungen, nichts gemessen); die 
 12. Titelabgleich: Befehl `sync-titles`, Knopf „Rename“; genau ein neuer Ordner unter `snapshots/by-run`, Kopie gleich dem Vorabstand, Stub umbenannt, Link nachgezogen, die Meldung nennt genau diesen Ordner. Läuft nur im Staging-Vault, weil der Befehl jeden Stub des Vaults anfasst.
 13. Suche und Einfügen: Befehl `insert-document`, erster Treffer, `![[…]]` zeigt auf einen Stub. Suchwort aus dem Titel von Punkt 12 oder `--suche <wort>`.
 14. Der Zugang des Laufs liegt nirgends auf der Platte.
+15. Ein vorhandenes Token im Schlüsselbund der Instanz (Stand vor einem Update) wird nach dem Neuladen gelesen.
 
 Nicht automatisiert (Hand-Runde bleibt nötig): Einstellungs-UI-Feinheiten (Autocomplete-Dropdown-Optik). Der Link-Dialog beim Umbenennen bleibt aus, weil Punkt 12 `alwaysUpdateLinks` für den Lauf setzt.
 

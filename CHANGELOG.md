@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- If a server or proxy repeats your API token in an error response, the token is now removed before the message is shown in **Test connection** or returned by the CLI commands.
+- A response that cannot be read is no longer quoted in the error message, and an API token with characters that cannot stand in a request header is refused without being quoted.
+
+### Changed
+
+- Spaces and line breaks around the API token are ignored.
+- The plugin is built with obsidian-kit 0.155.0 and code-kit 0.126.0.
+
+### Fixed
+
+- **Clear document cache** only removes cached PDFs and their own checksum files; other `.json` files in the cache folder stay where they are.
+- A checksum file is no longer written over another `.json` file of the same name.
+- With the cache folder set to `/`, documents are now cached in the default folder `_paperless-storage` instead of the vault root. PDFs already cached in the root stay there.
+
 ## [0.9.1] — 2026-12-11
 
 ### Added

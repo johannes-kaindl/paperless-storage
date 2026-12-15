@@ -1,10 +1,10 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/core/title-sync.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/core/title-sync.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Reiner Entscheidungskern fuer den Befehl "Synchronize document titles": vergleicht
 // gespeicherte Stub-Titel mit den aktuellen Servertiteln. Das Umbenennen selbst
 // (app.fileManager.renameFile) passiert in der obsidian-Schicht (title-sync-runner.ts).
 
 import type { DocumentStub } from "./stub";
-import type { DocumentMeta } from "./paperless-api";
+import type { PaperlessDocumentMeta } from "../../../kit/paperless-api";
 
 export interface StubRecord {
   path: string;
@@ -23,7 +23,7 @@ export interface RenamePlan {
  *  soll keinen Stub auf einen leeren Namen umbenennen. */
 export function planTitleSync(
   stubs: StubRecord[],
-  metaById: ReadonlyMap<number, DocumentMeta>,
+  metaById: ReadonlyMap<number, PaperlessDocumentMeta>,
 ): RenamePlan[] {
   const plans: RenamePlan[] = [];
   for (const { path, stub } of stubs) {

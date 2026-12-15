@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/core/stub.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/core/stub.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stub ist die Datei, die im Vault liegt: `<Titel>.paperless`. Fuer Obsidian ist er
 // eine echte Datei und traegt damit Backlinks, Graph und Autovervollstaendigung.
 // Maszgeblich ist allein `id` — `title` und `checksum` sind Anzeige- und
 // Invalidierungs-Cache und duerfen vom Server abweichen.
 
 import { firstFreeName } from "../../../kit/filename-policy";
+import { joinVaultPath } from "../../../pure/vault-path";
 
 export interface DocumentStub {
   id: number;
@@ -57,7 +58,6 @@ export function uniqueStubPath(
   base: string,
   existingPaths: ReadonlySet<string>,
 ): string {
-  const dir = folder.replace(/\/+$/, "");
-  const prefix = dir === "" ? "" : `${dir}/`;
-  return prefix + firstFreeName(`${base}.paperless`, "file", (name) => existingPaths.has(`${prefix}${name}`));
+  const free = firstFreeName(`${base}.paperless`, "file", (name) => existingPaths.has(joinVaultPath(folder, name)));
+  return joinVaultPath(folder, free);
 }

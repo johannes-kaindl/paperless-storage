@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Fuehrt den Befehl "Synchronize document titles" aus: alle .paperless-Stubs im Vault
 // lesen, aktuelle Titel vom Server holen, das reine planTitleSync() (core/title-sync.ts)
 // entscheiden lassen, dann per app.fileManager.renameFile umbenennen — Obsidian zieht
@@ -7,10 +7,10 @@
 import { Notice, type App, type TFile } from "obsidian";
 import { parseStub, serializeStub, uniqueStubPath, StubParseError, type DocumentStub } from "../core/stub";
 import { stubBaseName } from "./stub-name";
-import { documentMetaRequest, parseDocumentMeta, type ApiConfig, type DocumentMeta } from "../core/paperless-api";
+import { documentMetaRequest, parseDocumentMeta, type PaperlessConfig, type PaperlessDocumentMeta } from "../../../kit/paperless-api";
 import { planTitleSync, type RenamePlan, type StubRecord } from "../core/title-sync";
 import { isConfigured, PLUGIN_ID, type PaperlessSettings } from "../core/settings";
-import { PaperlessHttpError } from "../core/errors";
+import { PaperlessHttpError } from "../../../kit/paperless-api";
 import { t } from "../../../kit/i18n";
 import { withTimeout } from "../../../kit/timeout";
 import type { ClockPort } from "../../../kit-obsidian/clock";
@@ -55,7 +55,7 @@ export interface TitleDeadline {
 
 /** Liest die Stubs, fragt je Dokument den aktuellen Titel und laesst `planTitleSync` entscheiden. Liest nur. Der Befehl der
  *  Oberflaeche und die Vorschau am CLI rufen dieselbe Funktion. */
-export async function collectTitleChanges(deps: Pick<TitleSyncDeps, "app" | "transport">, cfg: ApiConfig, files: readonly TFile[], deadline?: TitleDeadline): Promise<TitleChanges> {
+export async function collectTitleChanges(deps: Pick<TitleSyncDeps, "app" | "transport">, cfg: PaperlessConfig, files: readonly TFile[], deadline?: TitleDeadline): Promise<TitleChanges> {
   const stubs: StubRecord[] = [];
   const unreadable: string[] = [];
   for (const file of files) {
@@ -72,7 +72,7 @@ export async function collectTitleChanges(deps: Pick<TitleSyncDeps, "app" | "tra
   }
 
   const until = deadline === undefined ? 0 : deadline.clock.now() + deadline.ms;
-  const metaById = new Map<number, DocumentMeta>();
+  const metaById = new Map<number, PaperlessDocumentMeta>();
   const missing = new Set<number>();
   const failed = new Set<number>();
   let authFailed = false;

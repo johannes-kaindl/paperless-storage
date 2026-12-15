@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.155.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.126.0"
     }
   },
   "targets": [
@@ -38,7 +38,19 @@
         "sha256",
         "text-window",
         "fence-body",
-        "run-exclusive"
+        "run-exclusive",
+        "paperless-api",
+        "capabilities",
+        "data-url",
+        "filename-template",
+        "frontmatter-field",
+        "iso-date",
+        "list-summary",
+        "reasoning",
+        "sampling-profiles",
+        "string-list",
+        "think-splitter",
+        "validate-input"
       ]
     },
     {
@@ -79,7 +91,10 @@
         "settings-overview",
         "settings_walker",
         "setting-body-host",
-        "setting-status"
+        "setting-status",
+        "managed-cache-folder",
+        "replace-file-safely",
+        "shared-settings"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -101,7 +116,10 @@
         "block-writer",
         "vault-write-guard",
         "vault-path",
-        "link-retarget"
+        "link-retarget",
+        "link-sources",
+        "output-target",
+        "shared-settings"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -167,8 +185,6 @@
       "from": "src/apps/paperless-storage/core",
       "modules": [
         "cache-policy",
-        "errors",
-        "paperless-api",
         "settings",
         "stub",
         "title-sync"
@@ -187,7 +203,6 @@
       "from": "src/apps/paperless-storage/obsidian",
       "modules": [
         "app",
-        "cache-store",
         "cli",
         "embed",
         "file-view",
