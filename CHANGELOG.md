@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-15
+
 ### Security
 
 - The API token goes over unencrypted `http` only to this computer or with **Allow unencrypted on the home network** (off by default).
