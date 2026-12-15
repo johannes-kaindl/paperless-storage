@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Paperless Storage (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). */
 export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   notConfigured: "Paperless Storage is not set up yet — open the plugin settings.",
@@ -18,6 +18,9 @@ export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   "settings.url": "Server URL",
   "settings.url.desc": "Base URL of your paperless-ngx instance, e.g. https://paperless.example.org",
   "settings.url.placeholder": "https://paperless.example.org",
+  "settings.insecureHttp": "Allow unencrypted on the home network",
+  "settings.insecureHttp.desc": "Warning: the API token then travels unencrypted over http, and anyone on the network can read it. Only for a server in your own home network. Addresses on this computer work without it.",
+  "insecureHttp": "Paperless Storage did not send the API token unencrypted. If your server is in your own home network, turn on “Allow unencrypted on the home network” under Settings → Paperless Storage → Connection.",
   "settings.token": "API token",
   "settings.token.desc": "In paperless, open the user menu, choose My Profile and copy the API Auth Token (create one there if the field is empty). Stored in Obsidian's keychain on this device — enter it again on each device.",
   "settings.cache": "Cache folder",
@@ -77,6 +80,9 @@ export const PAPERLESS_STORAGE_STRINGS_DE: Record<string, string> = {
   "settings.url": "Server-URL",
   "settings.url.desc": "Basis-URL deiner paperless-ngx-Instanz, z. B. https://paperless.example.org",
   "settings.url.placeholder": "https://paperless.example.org",
+  "settings.insecureHttp": "Unverschlüsselt im Heimnetz erlauben",
+  "settings.insecureHttp.desc": "Warnung: Der API-Token geht dann unverschlüsselt über http, jeder im selben Netz kann ihn mitlesen. Nur für einen Server im eigenen Heimnetz. Adressen auf diesem Rechner gehen auch ohne.",
+  "insecureHttp": "Paperless Storage hat den API-Token nicht unverschlüsselt geschickt. Steht dein Server im eigenen Heimnetz, schalte unter Einstellungen → Paperless Storage → Verbindung „Unverschlüsselt im Heimnetz erlauben“ ein.",
   "settings.token": "API-Token",
   "settings.token.desc": "In paperless im Benutzermenü „Mein Profil“ öffnen und das API-Auth-Token kopieren (ist das Feld leer, dort eines erzeugen). Liegt im Schlüsselbund von Obsidian auf diesem Gerät — auf jedem Gerät neu eingeben.",
   "settings.cache": "Cache-Ordner",

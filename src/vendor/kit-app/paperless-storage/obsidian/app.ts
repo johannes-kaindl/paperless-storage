@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, type App, type Plugin } from "obsidian";
@@ -15,6 +15,7 @@ import {
   resolveCacheFolder,
   API_TOKEN_SECRET_ID,
   type PaperlessSettings,
+  paperlessConfig,
 } from "../core/settings";
 import { searchRequest } from "../../../kit/paperless-api";
 import { PaperlessHttpError, describePaperlessError } from "../../../kit/paperless-api";
@@ -27,6 +28,7 @@ import { runTitleSync } from "./title-sync-runner";
 import { InsertDocumentModal } from "./insert-modal";
 import { registerPaperlessStorageCli } from "./cli";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
+import { PaperlessInsecureError } from "../../../kit/paperless-api";
 
 export class PaperlessStorageController {
   settings: PaperlessSettings = DEFAULT_SETTINGS;
@@ -144,9 +146,10 @@ export class PaperlessStorageController {
   async testConnection(): Promise<ConnectionTestResult> {
     if (!isConfigured(this.settings)) return { ok: false, message: t("notConfigured") };
     try {
-      await obsidianTransport().text(searchRequest({ serverUrl: this.settings.serverUrl, apiToken: this.settings.apiToken }, ""));
+      await obsidianTransport().text(searchRequest(paperlessConfig(this.settings), ""));
       return { ok: true, message: t("notice.connected") };
     } catch (e) {
+      if (e instanceof PaperlessInsecureError) return { ok: false, message: t("insecureHttp") };
       if (e instanceof PaperlessHttpError) {
         return { ok: false, message: e.status === 401 || e.status === 403 ? t("invalidToken") : `Paperless storage: ${describePaperlessError(e)}` };
       }

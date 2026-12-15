@@ -40,6 +40,12 @@ Most messages appear inside the embed itself, some as a notice at the top right.
 
 **Fix:** Fill in both under Settings → Paperless Storage.
 
+### "Paperless Storage did not send the API token unencrypted."
+
+**Cause:** The Server URL starts with `http://` and points to another computer. The token would travel unencrypted, so the plugin does not send it.
+
+**Fix:** Use an `https://` address. If the server is in your own home network and only speaks `http`, turn on **Allow unencrypted on the home network** under Settings → Paperless Storage → Connection (on each device). Anyone on that network can then read the token.
+
 ### "API token rejected. Check the plugin settings."
 
 **Cause:** paperless answered 401 or 403. The token is wrong, was regenerated, belongs to a user who may not see the document, or a login page in front of paperless (a reverse proxy with its own authentication) answers instead of paperless.

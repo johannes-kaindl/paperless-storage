@@ -95,6 +95,7 @@ const PUNKTE = [
   "4. Embed-Höhe bleibt bei 500px, auch nach dem zweiten Viewer-Überschreiben",
   "5. FileView öffnet die .paperless-Datei im ganzen Pane",
   "6. Settings-Tab zeichnet alle definierten Zeilen",
+  "6b. Der Schalter „Allow unencrypted on the home network“ erscheint und ist ab Werk aus",
   "9. Geänderte Prüfsumme lädt das Dokument neu, eine unveränderte nicht (Sidecar)",
   "7. API-Token-Zeile ist maskiert (Kit-Geheimnis-Zeile)",
   "7b. Die Hilfe-Zeile steht als erste Zeile im Tab, mit Text-Knopf und Icon-Knopf",
@@ -651,6 +652,8 @@ async function main(): Promise<void> {
       expected?: string[];
       missing?: string[];
       tokenInputType?: string | null;
+      insecureToggle?: boolean | null;
+      insecureSetting?: unknown;
     }
     const settings = await cdp.evaluate<SettingsProbe>(`
       const id = ${JSON.stringify(PLUGIN_ID)};
@@ -697,12 +700,20 @@ async function main(): Promise<void> {
       );
       const tokenInput = tokenItem?.querySelector("input");
       const type = tokenInput ? tokenInput.type : null;
+      const insecureItem = Array.from(scope().querySelectorAll(".setting-item")).find(
+        (el) => el.querySelector(".setting-item-name")?.textContent.trim() === "Allow unencrypted on the home network",
+      );
+      const box = insecureItem?.querySelector(".checkbox-container");
+      const insecureToggle = box ? box.classList.contains("is-enabled") : null;
+      const insecureSetting = app.plugins.plugins[id].controller.settings.allowInsecureHttp;
       app.setting.close();
       return {
         ok: true,
         expected,
         missing: expected.filter((n) => !names.includes(n)),
         tokenInputType: type,
+        insecureToggle,
+        insecureSetting,
       };
     `);
     record(
@@ -711,6 +722,13 @@ async function main(): Promise<void> {
       settings.ok
         ? `${settings.expected?.length ?? 0} Zeilen` +
             (settings.missing?.length ? ` · fehlt: ${settings.missing.join(", ")}` : "")
+        : (settings.reason ?? "unbekannt"),
+    );
+    record(
+      "6b. Der Schalter „Allow unencrypted on the home network“ erscheint und ist ab Werk aus",
+      settings.insecureToggle === false && settings.insecureSetting === false,
+      settings.ok
+        ? `Schalter: ${settings.insecureToggle === null ? "(keiner)" : settings.insecureToggle ? "an" : "aus"} · Einstellung: ${String(settings.insecureSetting)}`
         : (settings.reason ?? "unbekannt"),
     );
     record(

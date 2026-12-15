@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Einstellungs-Tab ist deklarativ: `getSettingDefinitions()` ist die einzige Definition, der Host
 // zeichnet daraus (Floor 1.15.1, kein `display()`). Die Seite kommt aus der Kit-Übersicht (Einstellungs-
 // Angleichung Runde 2): Fachbereich „Dokumente“, dann Ablage und Verbindung. API-Token, Ordner-Ausblenden und
@@ -100,6 +100,11 @@ export class PaperlessSettingTab extends PluginSettingTab {
             desc: t("settings.url.desc"),
             control: { type: "text", key: "serverUrl", placeholder: t("settings.url.placeholder") },
           },
+          {
+            name: t("settings.insecureHttp"),
+            desc: t("settings.insecureHttp.desc"),
+            control: { type: "toggle", key: "allowInsecureHttp", defaultValue: false },
+          },
           secretSettingDefinition({
             name: t("settings.token"),
             desc: t("settings.token.desc"),
@@ -131,7 +136,7 @@ export class PaperlessSettingTab extends PluginSettingTab {
     await this.host.saveSettings();
     if (key === "hideCacheFolder" || key === "cacheFolder") this.host.applyCacheFolderVisibility();
     // Eine andere Adresse macht ein früheres Testergebnis falsch.
-    if (key === "serverUrl") this.connectionTest.reset();
+    if (key === "serverUrl" || key === "allowInsecureHttp") this.connectionTest.reset();
   }
 
   // ── Render-Hatch ─────────────────────────────────────────────────────────

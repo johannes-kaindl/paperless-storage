@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Suche, Stub-Plan, Titelabgleich und Cache-Plan sind dieselben Funktionen, die Suchdialog und Paletten-Befehle rufen. Keine Antwort traegt den
  *  Token, die Server-Adresse oder Text, den der Server zu einem Fehler mitschickt. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte. */
@@ -10,12 +10,13 @@ import { CliActionError, cliCount, cliLimit, cliNumberParam, cliRequiredParam, c
 import { errorMessage } from "../../../kit/error-message";
 import { parseSearchPage, searchRequest, PAPERLESS_SEARCH_LIMIT, PAPERLESS_TEXT_TIMEOUT_MS, type PaperlessConfig, type PaperlessSearchPage } from "../../../kit/paperless-api";
 import { PaperlessHttpError } from "../../../kit/paperless-api";
-import { isConfigured, resolveCacheFolder, type PaperlessSettings } from "../core/settings";
+import { isConfigured, resolveCacheFolder, type PaperlessSettings, paperlessConfig } from "../core/settings";
 import type { Transport } from "./http";
 import type { ManagedCacheFolder } from "../../../kit-obsidian/managed-cache-folder";
 import { planStub, type StubPlan } from "./stub-plan";
 import { linkSourcesTo, type ResolvedLinks } from "../../../pure/link-sources";
 import { collectTitleChanges, plannedRenames, type TitleChanges } from "./title-sync-runner";
+import { PaperlessInsecureError } from "../../../kit/paperless-api";
 
 /** Dieselben Abhaengigkeiten wie Einbettung und Befehle. */
 export interface PaperlessCliHost {
@@ -36,7 +37,7 @@ function connection(host: PaperlessCliHost): PaperlessConfig {
   if (!isConfigured(s)) {
     throw new CliActionError("refused", "Paperless Storage is not set up: the server URL or the API token is missing", "Set both in the settings of the plugin.");
   }
-  return { serverUrl: s.serverUrl, apiToken: s.apiToken };
+  return paperlessConfig(s);
 }
 
 const rejected = (status?: number): CliActionError =>
@@ -44,6 +45,9 @@ const rejected = (status?: number): CliActionError =>
 
 /** Ein Fehler der Anfrage in eigenen Worten: weder Koerper noch Meldung des Netzwerk-Stacks gehen in die Antwort (Adresse, Zugangsdaten). */
 function requestError(e: unknown): CliActionError {
+  if (e instanceof PaperlessInsecureError) {
+    return new CliActionError("refused", "the API token was not sent: the server URL is unencrypted http and not this computer", "Use https, or turn on \u201cAllow unencrypted on the home network\u201d in the settings of the plugin if the server is in your own home network.");
+  }
   if (!(e instanceof PaperlessHttpError)) {
     return new CliActionError("failed", `the paperless server could not be reached, or did not answer within ${PAPERLESS_TEXT_TIMEOUT_MS / 1000} s`, "Check the server URL and the network.");
   }
@@ -99,7 +103,12 @@ async function previewTitles(host: PaperlessCliHost, call: CliCall, clock: Clock
   const target: CliTarget = call.target ?? { kind: "all" };
   const label = cliTargetLabel(target);
   const files = cliScopeFiles(host.app, target).filter((f) => f.extension === "paperless");
-  const changes = await collectTitleChanges(host, cfg, files, { ms: SYNC_DEADLINE_MS, clock });
+  let changes: TitleChanges;
+  try {
+    changes = await collectTitleChanges(host, cfg, files, { ms: SYNC_DEADLINE_MS, clock });
+  } catch (e) {
+    throw requestError(e);
+  }
   titleErrors(changes);
 
   const moves = plannedRenames(host.app, changes.plans);

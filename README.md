@@ -49,6 +49,9 @@ cd paperless-storage && npm install && npm run build
 ## Usage
 
 1. Open **Settings → Paperless Storage** and enter your server URL and API token.
+
+   > **Server reached over `http`?** The token goes over unencrypted `http` only to this computer (`localhost`). For a server in your home network, turn on **Allow unencrypted on the home network** (off by default, per device); without it, the plugin does not send the token. Use `https` where you can.
+
 2. Run **Paperless Storage: Insert document** from the command palette to search your paperless library and insert an embed at the cursor.
 3. The embed downloads and caches the document on first view; after that it renders from the local cache, also offline. When the document was replaced or reprocessed in paperless, the next display fetches the new version on its own (the plugin remembers the document's checksum next to the cached PDF); **Clear document cache** forces a fresh download.
 4. Click a `.paperless` file in the file explorer to open it full-pane, exactly like a native file.
@@ -78,6 +81,7 @@ The settings are grouped as **Documents**, **Storage** and **Connection**. **Tes
 | Cache folder | Vault folder where downloaded PDFs are cached. | `_paperless-storage/` |
 | Hide cache folder in the file explorer | Hides the cache folder in the file explorer (it stays a normal, syncable folder — only the display is suppressed). | on |
 | Server URL | Base URL of your paperless-ngx instance. | *(empty)* |
+| Allow unencrypted on the home network | Also sends the API token over `http` to other computers. The token then travels unencrypted and anyone on the network can read it. | off |
 | API token | Token for that instance, created under paperless' own settings. Stored in Obsidian's keychain on this device (enter it again on each device). | *(empty)* |
 
 ## Command line

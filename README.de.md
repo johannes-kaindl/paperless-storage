@@ -51,6 +51,9 @@ cd paperless-storage && npm install && npm run build
 ## Verwendung
 
 1. **Einstellungen → Paperless Storage** öffnen und Server URL sowie API token eintragen.
+
+   > **Server über `http` erreichbar?** Über unverschlüsseltes `http` geht der Token nur an diesen Rechner (`localhost`). Für einen Server im eigenen Heimnetz den Schalter **Allow unencrypted on the home network** einschalten (ab Werk aus, je Gerät); ohne ihn schickt das Plugin den Token nicht. Wo möglich `https` verwenden.
+
 2. **Paperless Storage: Insert document** aus der Befehlspalette ausführen, in der paperless-Bibliothek suchen und die Einbettung an der Cursorposition einsetzen. (Die Befehlsnamen sind englisch.)
 3. Die Einbettung lädt das Dokument beim ersten Anzeigen herunter und legt es im Cache ab; danach rendert sie aus dem Cache, auch offline. Wurde das Dokument in paperless ersetzt oder neu verarbeitet, holt die nächste Anzeige die neue Fassung von selbst (das Plugin merkt sich die Prüfsumme des Dokuments neben dem gecachten PDF); **Clear document cache** erzwingt einen frischen Download.
 4. Ein Klick auf eine `.paperless`-Datei im Dateibaum öffnet sie in einem eigenen Tab, genau wie eine native Datei.
@@ -80,6 +83,7 @@ Die Einstellungen sind in **Documents** (Dokumente), **Storage** (Ablage) und **
 | Cache folder | Vault-Ordner, in dem heruntergeladene PDFs liegen. | `_paperless-storage/` |
 | Hide cache folder in the file explorer | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
 | Server URL | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
+| Allow unencrypted on the home network | Schickt den API-Token auch über `http` an andere Rechner. Er geht dann unverschlüsselt über das Netz, jeder im selben Netz kann ihn mitlesen. | aus |
 | API token | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät (auf jedem Gerät neu eingeben). | *(leer)* |
 
 ## Kommandozeile

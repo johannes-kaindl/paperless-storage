@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Renderkern, den Embed und (spaeter) FileView als duenne Adapter benutzen —
 // Muster „Adapter um einen Kern" aus 3d-codeblocks. Fehlerbehandlung, Ladezustand und
 // Cache-Logik liegen dadurch an genau einer Stelle.
@@ -11,12 +11,13 @@ import { cachePath, needsRefresh } from "../core/cache-policy";
 import { documentFileRequest, documentMetaRequest, parseDocumentMeta } from "../../../kit/paperless-api";
 import type { PaperlessDocumentMeta } from "../../../kit/paperless-api";
 import { PaperlessHttpError } from "../../../kit/paperless-api";
-import { isConfigured, PLUGIN_ID, resolveCacheFolder, type PaperlessSettings } from "../core/settings";
+import { isConfigured, PLUGIN_ID, resolveCacheFolder, type PaperlessSettings, paperlessConfig } from "../core/settings";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { t } from "../../../kit/i18n";
 import { runExclusive } from "../../../kit/run-exclusive";
 import type { Transport } from "./http";
 import type { ManagedCacheFolder } from "../../../kit-obsidian/managed-cache-folder";
+import { PaperlessInsecureError } from "../../../kit/paperless-api";
 
 export interface RenderDeps {
   app: App;
@@ -86,7 +87,7 @@ export async function renderStub(
   }
 
   const loading = message(containerEl, t("loading"), "checking");
-  const cfg = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
+  const cfg = paperlessConfig(settings);
   const path = cachePath(resolveCacheFolder(settings), stub.id, settings.fileVersion);
 
   // Je Cache-Datei hintereinander: Embed und FileView rendern dasselbe Dokument oft gleichzeitig. Ohne
@@ -98,9 +99,11 @@ export async function renderStub(
     let meta: PaperlessDocumentMeta | null = null;
     let authFailed = false;
     let missing = false;
+    let insecure = false;
     try {
       meta = parseDocumentMeta(await deps.transport.text(documentMetaRequest(cfg, stub.id)));
     } catch (e) {
+      if (e instanceof PaperlessInsecureError) insecure = true;
       if (e instanceof PaperlessHttpError) {
         if (e.status === 401 || e.status === 403) authFailed = true;
         if (e.status === 404) missing = true;
@@ -112,6 +115,10 @@ export async function renderStub(
     // synchronisiert). Ein aelterer Stub-Eintrag bleibt als Rueckfall gueltig.
     const knownChecksum = hasCache ? ((await deps.cache.readChecksum(path)) ?? stub.checksum) : undefined;
 
+    if (insecure && !hasCache) {
+      show(loading, t("insecureHttp"), "error", [openSettings, retry]);
+      return;
+    }
     if (authFailed && !hasCache) {
       show(loading, t("invalidToken"), "error", [openSettings, retry]);
       return;
@@ -125,7 +132,7 @@ export async function renderStub(
     // Ursache dem Nutzer sichtbar lassen, statt die Notiz kommentarlos aus dem Cache zu
     // fuellen — sonst bleibt ein abgelehnter Token oder eine tote Verbindung unbemerkt.
     let cacheNotice: { text: string; settings: boolean } | null =
-      meta === null && hasCache ? (authFailed ? { text: t("invalidToken"), settings: true } : { text: t("offline"), settings: false }) : null;
+      meta === null && hasCache ? (insecure ? { text: t("insecureHttp"), settings: true } : authFailed ? { text: t("invalidToken"), settings: true } : { text: t("offline"), settings: false }) : null;
 
     // Ein Cache ohne bekannte Pruefsumme (aus einer Version vor dem Sidecar) wird einmal neu geladen,
     // sobald der Server erreichbar ist: sonst bliebe er fuer immer ungeprueft, weil nie jemand die

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- The API token goes over unencrypted `http` only to this computer or with **Allow unencrypted on the home network** (off by default).
+
+  **If your paperless server is reached over `http` in your home network, you have to turn the switch on** (Settings → Paperless Storage → Connection), on every device. Until then search, title synchronization, the connection test and loading a document that is not cached are refused; a document that is already cached is still shown, with a notice. `https` addresses are not affected.
+
+### Changed
+
+- The plugin is built with obsidian-kit 0.157.0 and code-kit 0.127.1.
+
 ## [0.9.2] — 2026-12-15
 
 ### Security

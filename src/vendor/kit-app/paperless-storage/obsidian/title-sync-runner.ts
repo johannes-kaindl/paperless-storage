@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Fuehrt den Befehl "Synchronize document titles" aus: alle .paperless-Stubs im Vault
 // lesen, aktuelle Titel vom Server holen, das reine planTitleSync() (core/title-sync.ts)
 // entscheiden lassen, dann per app.fileManager.renameFile umbenennen — Obsidian zieht
@@ -9,7 +9,7 @@ import { parseStub, serializeStub, uniqueStubPath, StubParseError, type Document
 import { stubBaseName } from "./stub-name";
 import { documentMetaRequest, parseDocumentMeta, type PaperlessConfig, type PaperlessDocumentMeta } from "../../../kit/paperless-api";
 import { planTitleSync, type RenamePlan, type StubRecord } from "../core/title-sync";
-import { isConfigured, PLUGIN_ID, type PaperlessSettings } from "../core/settings";
+import { isConfigured, PLUGIN_ID, type PaperlessSettings, paperlessConfig } from "../core/settings";
 import { PaperlessHttpError } from "../../../kit/paperless-api";
 import { t } from "../../../kit/i18n";
 import { withTimeout } from "../../../kit/timeout";
@@ -17,6 +17,7 @@ import type { ClockPort } from "../../../kit-obsidian/clock";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import { startRunSnapshot } from "../../../kit-obsidian/run-snapshot";
 import type { Transport } from "./http";
+import { PaperlessInsecureError } from "../../../kit/paperless-api";
 
 export interface TitleSyncDeps {
   app: App;
@@ -102,6 +103,8 @@ export async function collectTitleChanges(deps: Pick<TitleSyncDeps, "app" | "tra
       // Rename-Vorschlag ohne Metadaten. Andere Fehler (z. B. Netzwerkausfall ohne
       // HTTP-Status) bleiben dort ebenfalls still — planTitleSync ueberspringt
       // Stubs ohne Eintrag hier. Die Vorschau am CLI zaehlt beide.
+      // Ohne Schalter wird keine Anfrage gebaut: das gilt für alle, der Aufrufer meldet es einmal.
+      if (e instanceof PaperlessInsecureError) throw e;
       if (e instanceof PaperlessHttpError && (e.status === 401 || e.status === 403)) authFailed = true;
       if (e instanceof PaperlessHttpError && e.status === 404) missing.add(stub.id);
       else failed.add(stub.id);
@@ -148,10 +151,18 @@ export async function runTitleSync(deps: TitleSyncDeps): Promise<void> {
     new Notice(t("notConfigured"));
     return;
   }
-  const cfg = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
+  const cfg = paperlessConfig(settings);
 
   const files = deps.app.vault.getFiles().filter((f) => f.extension === "paperless");
-  const { stubs, plans, authFailed } = await collectTitleChanges(deps, cfg, files);
+  let changes: TitleChanges;
+  try {
+    changes = await collectTitleChanges(deps, cfg, files);
+  } catch (e) {
+    if (!(e instanceof PaperlessInsecureError)) throw e;
+    new Notice(t("insecureHttp"));
+    return;
+  }
+  const { stubs, plans, authFailed } = changes;
   const stubByPath = new Map(stubs.map((s) => [s.path, s.stub]));
   let renamed = 0;
 

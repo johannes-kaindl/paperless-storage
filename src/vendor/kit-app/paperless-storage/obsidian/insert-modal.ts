@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Befehl "Insert document": durchsucht paperless serverseitig (SuggestModal, siehe
 // Begruendung im Plan gegen die dort zunaechst genannte FuzzySuggestModal), legt bei
 // Bedarf einen Stub an (oder findet den vorhandenen fuer dieselbe id wieder) und fuegt
@@ -11,6 +11,8 @@ import type { PaperlessSettings } from "../core/settings";
 import { PaperlessHttpError } from "../../../kit/paperless-api";
 import { t } from "../../../kit/i18n";
 import type { Transport } from "./http";
+import { paperlessConfig } from "../core/settings";
+import { PaperlessInsecureError } from "../../../kit/paperless-api";
 
 export interface InsertModalDeps {
   app: App;
@@ -38,7 +40,7 @@ export class InsertDocumentModal extends SuggestModal<PaperlessSearchResult> {
   async getSuggestions(query: string): Promise<PaperlessSearchResult[]> {
     if (query.trim() === "") return [];
     const settings = this.deps.settings();
-    const cfg = { serverUrl: settings.serverUrl, apiToken: settings.apiToken };
+    const cfg = paperlessConfig(settings);
     try {
       const text = await this.deps.transport.text(searchRequest(cfg, query));
       return parseSearchPage(text, PAPERLESS_SEARCH_LIMIT).results;
@@ -49,6 +51,10 @@ export class InsertDocumentModal extends SuggestModal<PaperlessSearchResult> {
       if (e instanceof PaperlessHttpError && (e.status === 401 || e.status === 403) && !this.authNoticeShown) {
         this.authNoticeShown = true;
         new Notice(t("invalidToken"));
+      }
+      if (e instanceof PaperlessInsecureError && !this.authNoticeShown) {
+        this.authNoticeShown = true;
+        new Notice(t("insecureHttp"));
       }
       return [];
     }

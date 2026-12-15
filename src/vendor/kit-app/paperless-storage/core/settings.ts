@@ -1,14 +1,17 @@
-// vendored from obsidian-kit@0.155.0, src/apps/paperless-storage/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache-Ordner folgt dem vim-dojo-Muster (`missionFolder: '_neurovim/'`):
 // Unterstrich-Praefix im Vault-Root, frei konfigurierbar. Eine leere Eingabe faellt
 // auf den Default zurueck, statt Dateien im Vault-Root zu materialisieren.
 import { normalizeVaultDir } from "../../../pure/vault-path";
+import type { PaperlessConfig } from "../../../kit/paperless-api";
 
 export type FileVersion = "archive" | "original";
 
 export interface PaperlessSettings {
   serverUrl: string;
   apiToken: string;
+  /** Den Token auch über unverschlüsseltes http an fremde Rechner schicken (Heimnetz). */
+  allowInsecureHttp: boolean;
   cacheFolder: string;
   hideCacheFolder: boolean;
   fileVersion: FileVersion;
@@ -25,6 +28,7 @@ export const API_TOKEN_SECRET_ID = "paperless-storage-api-token";
 export const DEFAULT_SETTINGS: PaperlessSettings = {
   serverUrl: "",
   apiToken: "",
+  allowInsecureHttp: false,
   cacheFolder: "_paperless-storage/",
   hideCacheFolder: true,
   fileVersion: "archive",
@@ -44,4 +48,9 @@ export function resolveCacheFolder(settings: PaperlessSettings): string {
 
 export function isConfigured(settings: PaperlessSettings): boolean {
   return settings.serverUrl.trim() !== "" && settings.apiToken.trim() !== "";
+}
+
+/** Die Verbindung, wie die Anfragen-Bauer aus code-kit sie erwarten; ohne den Schalter geht kein Token über fremdes http. */
+export function paperlessConfig(settings: PaperlessSettings): PaperlessConfig {
+  return { serverUrl: settings.serverUrl, apiToken: settings.apiToken, allowInsecureHttp: settings.allowInsecureHttp === true };
 }

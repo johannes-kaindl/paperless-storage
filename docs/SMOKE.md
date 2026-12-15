@@ -56,7 +56,7 @@ Die Bilanz hat vier Zustände (grün, rot, übersprungen, nichts gemessen); die 
 4. Embed-Höhe (`embedHeight`-Setting) bleibt stabil, auch nachdem Obsidians PDF-Viewer sie in zwei Schüben zu überschreiben versucht (Kit-App `obsidian/render-core.ts` `applyEmbedHeight`, ~300–600 ms und ~1 s nach dem Laden — gemessen bei der Phase-2-Abnahme).
 5. FileView öffnet eine `.paperless`-Datei im ganzen Pane (dasselbe Signal wie 3, aber auf `.view-content` statt `.internal-embed`).
 9. Geänderte Prüfsumme lädt das Dokument neu, eine unveränderte nicht (nur gegen den Demo-Server; Zählung der Abrufe, Sidecar `<id>.json` neben dem Cache-PDF). Gegen eine echte Instanz „nichts gemessen“.
-6./7./7b./8./8a. Einstellungs-Tab zeichnet alle Zeilen, Token-Feld maskiert, Hilfe-Zeile oben, Cache-Leeren über den Papierkorb.
+6./6b./7./7b./8./8a. Einstellungs-Tab zeichnet alle Zeilen, der Schalter „Allow unencrypted on the home network“ erscheint und ist ab Werk aus, Token-Feld maskiert, Hilfe-Zeile oben, Cache-Leeren über den Papierkorb.
 10. Falsches Token (nur im Speicher getauscht, leerer Cache-Ordner): das Embed meldet „API token rejected“ und zeigt kein PDF.
 11. Server unerreichbar (Adresse auf `127.0.0.1:1`): das Embed zeigt das PDF aus dem Cache mit dem Hinweis.
 12. Titelabgleich: Befehl `sync-titles`, Knopf „Rename“; genau ein neuer Ordner unter `snapshots/by-run`, Kopie gleich dem Vorabstand, Stub umbenannt, Link nachgezogen, die Meldung nennt genau diesen Ordner. Läuft nur im Staging-Vault, weil der Befehl jeden Stub des Vaults anfasst.

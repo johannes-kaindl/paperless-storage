@@ -1,4 +1,4 @@
-// vendored from code-kit@0.126.0, src/ts/pure/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.127.1, src/ts/pure/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins paperless-storage `core/paperless-api.ts` and `core/errors.ts` (Welle 48, D41). Client for
 // Paperless-ngx without a network: it DESCRIBES requests and checks responses, the caller's transport runs them.
 // Routes checked against paperless-ngx 3.0.5 (`documents/views.py`: preview, thumb, download, metadata as actions).
@@ -7,9 +7,11 @@
 // server or proxy echoes back. `spec` is mandatory there so no caller can build the error without the redaction.
 // LIMITS the module cannot close: Obsidian's `requestUrl` hands the `Authorization` header on to redirect targets, other
 // ports and hosts included (measured in 1.15.1); a token shorter than 8 characters is not redacted by `redactKeys`
-// (Paperless tokens are 40 hex characters); over `http` without loopback the token travels in clear text.
+// (Paperless tokens are 40 hex characters); a token never goes over `http` beyond this machine unless
+// `allowInsecureHttp` is set (`PaperlessInsecureError`).
 import { errorMessageFromText } from "./error_body";
 import { isRecord } from "./is-record";
+import { mayCarryCredentials } from "./loopback";
 import { redactKeys } from "./redact";
 
 /** Time limit for metadata and search; the transport applies it. */
@@ -22,6 +24,8 @@ export const PAPERLESS_SEARCH_LIMIT = 20;
 export interface PaperlessConfig {
   serverUrl: string;
   apiToken: string;
+  /** The user allowed the token to travel unencrypted (`http` in the home network). Default no. */
+  allowInsecureHttp?: boolean;
 }
 
 export interface PaperlessRequestSpec {
@@ -60,7 +64,18 @@ function request(cfg: PaperlessConfig, path: string): PaperlessRequestSpec {
   let base = cfg.serverUrl.trim();
   // A loop, not `/\/+$/`: that regex is quadratic on long runs of slashes that do not end the text.
   while (base.endsWith("/")) base = base.slice(0, -1);
+  if (token !== "" && !mayCarryCredentials(`${base}${path}`, cfg.allowInsecureHttp)) {
+    throw new PaperlessInsecureError();
+  }
   return { url: `${base}${path}`, headers: { Authorization: `${SCHEME}${token}` } };
+}
+
+/** The request was not built: the token would travel unencrypted beyond this machine. */
+export class PaperlessInsecureError extends Error {
+  constructor() {
+    super("Refusing to send the paperless token unencrypted");
+    this.name = "PaperlessInsecureError";
+  }
 }
 
 export function documentMetaRequest(cfg: PaperlessConfig, id: number): PaperlessRequestSpec {
