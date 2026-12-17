@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, type App, type Plugin } from "obsidian";
@@ -21,6 +21,7 @@ import { searchRequest } from "../../../kit/paperless-api";
 import { PaperlessHttpError, describePaperlessError } from "../../../kit/paperless-api";
 import { obsidianTransport } from "./http";
 import { ManagedCacheFolder } from "../../../kit-obsidian/managed-cache-folder";
+import { OWN_CACHE_NAME } from "../core/cache-policy";
 import { registerPaperlessEmbed } from "./embed";
 import { PaperlessFileView, VIEW_TYPE_PAPERLESS } from "./file-view";
 import { PaperlessSettingTab } from "./settings-tab";
@@ -52,7 +53,7 @@ export class PaperlessStorageController {
     if (tokenLoad.error !== undefined) console.warn(`[paperless-storage] API token stays in data.json — ${tokenLoad.error}`);
     if (tokenLoad.dirty) await this.saveSettings();
 
-    const cache = new ManagedCacheFolder(this.app, { folder: () => resolveCacheFolder(this.settings), extensions: ["pdf"] });
+    const cache = new ManagedCacheFolder(this.app, { folder: () => resolveCacheFolder(this.settings), extensions: ["pdf"], ownName: (name) => OWN_CACHE_NAME.test(name) });
     const deps = {
       app: this.app,
       transport: obsidianTransport(),

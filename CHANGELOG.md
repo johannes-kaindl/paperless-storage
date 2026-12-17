@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Clear document cache now removes only `<id>.pdf` and `<id>-original.pdf` files directly in the cache folder.
+- A rejected API token is shown as such in embeds instead of "server unreachable".
+
 ## [0.10.0] — 2026-12-15
 
 ### Security

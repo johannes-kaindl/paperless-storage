@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Renderkern, den Embed und (spaeter) FileView als duenne Adapter benutzen —
 // Muster „Adapter um einen Kern" aus 3d-codeblocks. Fehlerbehandlung, Ladezustand und
 // Cache-Logik liegen dadurch an genau einer Stelle.
@@ -10,7 +10,7 @@ import { parseStub, StubParseError } from "../core/stub";
 import { cachePath, needsRefresh } from "../core/cache-policy";
 import { documentFileRequest, documentMetaRequest, parseDocumentMeta } from "../../../kit/paperless-api";
 import type { PaperlessDocumentMeta } from "../../../kit/paperless-api";
-import { PaperlessHttpError } from "../../../kit/paperless-api";
+import { PaperlessHttpError, PaperlessTokenError } from "../../../kit/paperless-api";
 import { isConfigured, PLUGIN_ID, resolveCacheFolder, type PaperlessSettings, paperlessConfig } from "../core/settings";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { t } from "../../../kit/i18n";
@@ -60,6 +60,12 @@ export function applyEmbedHeight(containerEl: HTMLElement, settings: PaperlessSe
   parent.register(() => observer.disconnect());
 }
 
+/** Der Server oder der Anfragebau lehnt den Token ab: 401/403, oder der Client weist ihn vor dem Senden zurück (`PaperlessTokenError`: Zeichen, die in keinem Header stehen können). */
+export function isAuthFailure(e: unknown): boolean {
+  if (e instanceof PaperlessHttpError) return e.status === 401 || e.status === 403;
+  return e instanceof PaperlessTokenError;
+}
+
 /** Zeigt das Dokument des Stubs in `containerEl`. Wirft nie — Fehler werden gerendert. */
 export async function renderStub(
   deps: RenderDeps,
@@ -104,10 +110,8 @@ export async function renderStub(
       meta = parseDocumentMeta(await deps.transport.text(documentMetaRequest(cfg, stub.id)));
     } catch (e) {
       if (e instanceof PaperlessInsecureError) insecure = true;
-      if (e instanceof PaperlessHttpError) {
-        if (e.status === 401 || e.status === 403) authFailed = true;
-        if (e.status === 404) missing = true;
-      }
+      if (isAuthFailure(e)) authFailed = true;
+      if (e instanceof PaperlessHttpError && e.status === 404) missing = true;
     }
 
     const hasCache = deps.cache.has(path);
@@ -144,12 +148,15 @@ export async function renderStub(
         bytes = await deps.transport.binary(
           documentFileRequest(cfg, stub.id, settings.fileVersion),
         );
-      } catch {
+      } catch (e) {
+        // Ein abgelehnter Token ist kein Netzproblem: eigene Meldung mit Einstellungs-Knopf, nie „offline“.
+        const auth = isAuthFailure(e);
         if (!deps.cache.has(path)) {
-          show(loading, t("noCacheOffline"), "error", [retry]);
+          if (auth) show(loading, t("invalidToken"), "error", [openSettings, retry]);
+          else show(loading, t("noCacheOffline"), "error", [retry]);
           return;
         }
-        cacheNotice = { text: t("offline"), settings: false };
+        cacheNotice = auth ? { text: t("invalidToken"), settings: true } : { text: t("offline"), settings: false };
       }
       if (bytes) {
         // Schreibfehler (volle Platte, schreibgeschuetzter Vault) sind KEIN Netzproblem —

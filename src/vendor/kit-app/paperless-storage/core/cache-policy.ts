@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.0, src/apps/paperless-storage/core/cache-policy.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/paperless-storage/core/cache-policy.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache-Dateiname traegt die ID, nicht den Titel: ein Titelwechsel in paperless
 // darf den Cache nicht verwaisen lassen.
 
@@ -11,6 +11,9 @@ export function cachePath(folder: string, id: number, version: FileVersion): str
   const suffix = version === "original" ? "-original" : "";
   return joinVaultPath(folder, `${id}${suffix}.pdf`);
 }
+
+/** Ein Dateiname, den `cachePath` erzeugt: `<id>.pdf` oder `<id>-original.pdf`. Nur solche Dateien leert „Clear document cache“; ein fremdes PDF im Ordner bleibt liegen. */
+export const OWN_CACHE_NAME = /^(?:0|[1-9]\d*)(?:-original)?\.pdf$/;
 
 /**
  * `meta === null` bedeutet: Server nicht erreichbar. Dann gilt der Cache, falls vorhanden —

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.0, src/obsidian/managed-cache-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/obsidian/managed-cache-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Cache-Ordner im Vault, den ein Plugin verwaltet: Dateien eigener Endungen, je Datei ein Prüfsummen-Sidecar `<stamm>.json`, Leeren nur der eigenen Dateien und nur in den Papierkorb.
 // Der Ordner ist sichtbar: Obsidian ignoriert Punkt-Ordner ganz, Dateien darin sind keine `TFile` und für den PDF-Viewer unsichtbar.
 // Herkunft: App `paperless-storage` `obsidian/cache-store.ts` (gehoben Welle 48, D42). Unterschiede zur Vorlage, je mit Grund: (1) die Endungen sind Parameter statt fest `pdf`; (2) `store` nimmt nur eigene
@@ -16,6 +16,9 @@ export interface ManagedCacheOptions {
   folder: () => string;
   /** Endungen der eigenen Datendateien ohne Punkt, klein (`["pdf"]`). `json` ist den Sidecars vorbehalten. */
   extensions: readonly string[];
+  /** Welche Dateinamen (mit Endung, ohne Ordner) dem Plugin gehören. Ist es gesetzt, leert `clear` nur Dateien dieses Namens DIREKT im Ordner, nichts in Unterordnern; ein fremdes PDF
+   *  im Cache-Ordner bleibt liegen. Ohne Angabe gilt jede Datei der eigenen Endungen in jeder Tiefe (Altverhalten). */
+  ownName?: (fileName: string) => boolean;
 }
 
 /** Ergebnis von `clear()`: gelöscht (`removed` zählt die Datendateien), oder nichts, weil der eingestellte Ordner so nicht im Vault steht (`existing`: gleichnamige in anderer Groß-/Kleinschreibung). */
@@ -83,12 +86,12 @@ export class ManagedCacheFolder {
     await this.app.vault.modify(existing, text);
   }
 
-  /** Alle eigenen Dateien samt Sidecars, NUR im eingestellten Ordner in genau dieser Schreibung (alle Tiefen). Fehlt der Ordner, gibt es nichts zu löschen (kein Rückfall auf eine andere Schreibung:
+  /** Alle eigenen Dateien samt Sidecars, NUR im eingestellten Ordner in genau dieser Schreibung (alle Tiefen; mit `ownName` nur die oberste Ebene und nur Dateien dieses Namens). Fehlt der Ordner, gibt es nichts zu löschen (kein Rückfall auf eine andere Schreibung:
    *  der anders geschriebene Ordner kann dem Nutzer gehören). Ein leerer Ordnername ist nie „der ganze Vault“. */
   async clearPlan(): Promise<CacheClearPlan> {
     const dir = this.options.folder().trim();
     const inside = this.app.vault.getFiles().filter((f) => isInFolder(f.path, dir));
-    const own = inside.filter((f) => this.extensions.has(f.extension.toLowerCase()));
+    const own = inside.filter((f) => this.extensions.has(f.extension.toLowerCase()) && this.isOwnName(f.path, dir));
     const stems = new Set(own.map((f) => foldCase(stemOf(f.path))));
     const victims = [...own];
     for (const f of inside) {
@@ -121,6 +124,16 @@ export class ManagedCacheFolder {
     if (!plan.ok) return plan;
     await this.remove(plan.victims);
     return { ok: true, removed: plan.victims.filter((f) => f.extension !== "json").length };
+  }
+
+  /** Mit `ownName`: nur Dateien dieses Namens, deren Ordner der Cache-Ordner selbst ist (genau ein Segment unter ihm). */
+  private isOwnName(path: string, dir: string): boolean {
+    const match = this.options.ownName;
+    if (match === undefined) return true;
+    const base = normalizeRelPath(dir, { absolute: "strip", allowEmpty: true });
+    if (!base.ok || base.path === "") return false;
+    const parts = path.split("/");
+    return parts.length === base.path.split("/").length + 1 && match(parts[parts.length - 1] ?? "");
   }
 
   private assertOwn(path: string): void {

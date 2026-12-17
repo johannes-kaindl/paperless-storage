@@ -66,7 +66,7 @@ const SMOKE_STUB = "_pls-gui-smoke.paperless";
  *  Cache-Ordner. Zeigte der Check auf den echten, raeumte ein Smoke-Lauf in einem
  *  produktiven Vault den kompletten Dokument-Cache ab. */
 const SMOKE_CACHE_FOLDER = "_pls-gui-smoke-cache";
-const SMOKE_CACHE_FILE = `${SMOKE_CACHE_FOLDER}/gui-smoke.pdf`;
+const SMOKE_CACHE_FILE = `${SMOKE_CACHE_FOLDER}/7.pdf`;
 /** Ordner der Punkte 10–13 (falsches Token, Server weg, Titelabgleich, Suche); wird am Ende ganz entfernt. */
 const NETZ_ORDNER = "_pls-gui-smoke-netz";
 /** Wie `API_TOKEN_SECRET_ID` der Kit-App. */
@@ -101,7 +101,9 @@ const PUNKTE = [
   "7b. Die Hilfe-Zeile steht als erste Zeile im Tab, mit Text-Knopf und Icon-Knopf",
   "8a. Kein liegen gebliebener Smoke-Cache-Ordner aus einem abgebrochenen Vorlauf",
   "8. Cache-Leeren ruft fileManager.trashFile (Papierkorb-Einstellung des Nutzers)",
+  "8c. Cache-Leeren: eigene Dateien (<id>.pdf, <id>-original.pdf) weg, fremdes PDF bleibt",
   "10. Falsches Token: das Embed meldet die Ablehnung und zeigt kein PDF",
+  "10b. Falsches Token: Meldung hat den Knopf Open settings und sagt nicht offline",
   "11. Server unerreichbar: das Embed zeigt das PDF aus dem Cache und sagt es",
   "12. Titelabgleich: ein neuer Lauf-Ordner mit Vorabstand, Stub umbenannt, Link nachgezogen, Meldung nennt den Ordner",
   "13. Suche und Einfügen: der Befehl setzt das Embed eines gefundenen Dokuments in die Notiz",
@@ -794,6 +796,7 @@ async function main(): Promise<void> {
       trashed?: string[];
       deleted?: string[];
       stillThere?: boolean;
+      rest?: string[];
     }
     // Die Einstellungen aus Punkt 6/7 koennen als eigenes Fenster offen stehen; ein Dialog oeffnet sich dann dort, nicht im
     // Hauptfenster, das dieser Treiber liest. `schliesseEinstellungen` schliesst und macht das Hauptfenster wieder zum aktiven Dokument
@@ -814,6 +817,10 @@ async function main(): Promise<void> {
       if (existing) await app.vault.modifyBinary(existing, bytes);
       else await app.vault.createBinary(victimPath, bytes);
 
+      for (const n of ["7-original.pdf", "fremd.pdf"]) {
+        const pp = folder + "/" + n;
+        if (!app.vault.getAbstractFileByPath(pp)) await app.vault.createBinary(pp, bytes);
+      }
       const trashed = [];
       const deleted = [];
       const fm = app.fileManager;
@@ -837,7 +844,8 @@ async function main(): Promise<void> {
         fm.trashFile = originalTrash;
         app.vault.delete = originalDelete;
       }
-      return { ok: true, trashed, deleted, stillThere: !!app.vault.getAbstractFileByPath(victimPath) };
+      const rest = (app.vault.getAbstractFileByPath(folder)?.children ?? []).map((c) => c.name);
+      return { ok: true, trashed, deleted, rest, stillThere: !!app.vault.getAbstractFileByPath(victimPath) };
     `);
     // `deleted` ist bewusst KEIN Fehlschlag-Kriterium: steht die Papierkorb-Einstellung des
     // Vaults auf "endgueltig loeschen", reicht `trashFile` intern an `vault.delete` durch —
@@ -850,6 +858,12 @@ async function main(): Promise<void> {
             (trash.stillThere ? " · Datei liegt noch da" : "") +
             (trash.deleted?.length ? " (durchgereicht — Vault löscht endgültig)" : "")
         : (trash.reason ?? "unbekannt"),
+    );
+
+    record(
+      "8c. Cache-Leeren: eigene Dateien (<id>.pdf, <id>-original.pdf) weg, fremdes PDF bleibt",
+      trash.ok === true && JSON.stringify([...(trash.rest ?? [])].sort()) === JSON.stringify(["fremd.pdf"]),
+      `übrig: ${JSON.stringify(trash.rest)}`,
     );
 
     // --- 10./11. Falsches Token und unerreichbarer Server ---------------------
@@ -894,6 +908,15 @@ async function main(): Promise<void> {
       "10. Falsches Token: das Embed meldet die Ablehnung und zeigt kein PDF",
       abgelehnt.meldung.includes("API token rejected") && !abgelehnt.pdf,
       `Meldung: „${abgelehnt.meldung}“ · PDF: ${abgelehnt.pdf}`,
+    );
+    const knopf = await cdp.evaluate<{ knoepfe: string[]; text: string }>(`
+      const e = app.workspace.getMostRecentLeaf().view.containerEl.querySelector(".markdown-reading-view .internal-embed");
+      return { knoepfe: [...(e?.querySelectorAll(".paperless-storage-message-action") ?? [])].map((b) => b.textContent), text: e?.textContent ?? "" };
+    `);
+    record(
+      "10b. Falsches Token: Meldung hat den Knopf Open settings und sagt nicht offline",
+      knopf.knoepfe.includes("Open settings") && !/offline|unreachable/i.test(knopf.text),
+      `Knöpfe: ${JSON.stringify(knopf.knoepfe)} · Text: „${knopf.text}“`,
     );
 
     await cdp.evaluate(`

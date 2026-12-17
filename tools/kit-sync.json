@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.157.0"
+      "ref": "0.159.2"
     },
     "code-kit": {
-      "ref": "0.127.1"
+      "ref": "0.129.2"
     }
   },
   "targets": [
@@ -51,7 +51,9 @@
         "string-list",
         "think-splitter",
         "validate-input",
-        "loopback"
+        "loopback",
+        "redact",
+        "regexp-escape"
       ]
     },
     {
@@ -95,7 +97,9 @@
         "setting-status",
         "managed-cache-folder",
         "replace-file-safely",
-        "shared-settings"
+        "shared-settings",
+        "desktop-require",
+        "safe-redirect-request"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [

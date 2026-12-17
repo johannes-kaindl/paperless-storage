@@ -1,4 +1,4 @@
-// vendored from code-kit@0.127.1, src/ts/pure/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.129.2, src/ts/pure/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins paperless-storage `core/paperless-api.ts` and `core/errors.ts` (Welle 48, D41). Client for
 // Paperless-ngx without a network: it DESCRIBES requests and checks responses, the caller's transport runs them.
 // Routes checked against paperless-ngx 3.0.5 (`documents/views.py`: preview, thumb, download, metadata as actions).
@@ -60,7 +60,7 @@ const SCHEME = "Token ";
 function request(cfg: PaperlessConfig, path: string): PaperlessRequestSpec {
   const token = cfg.apiToken.trim();
   // Visible ASCII only: anything else cannot stand in a header.
-  if (!/^[\x21-\x7e]*$/.test(token)) throw new Error("Invalid paperless API token");
+  if (!/^[\x21-\x7e]*$/.test(token)) throw new PaperlessTokenError();
   let base = cfg.serverUrl.trim();
   // A loop, not `/\/+$/`: that regex is quadratic on long runs of slashes that do not end the text.
   while (base.endsWith("/")) base = base.slice(0, -1);
@@ -68,6 +68,14 @@ function request(cfg: PaperlessConfig, path: string): PaperlessRequestSpec {
     throw new PaperlessInsecureError();
   }
   return { url: `${base}${path}`, headers: { Authorization: `${SCHEME}${token}` } };
+}
+
+/** The request was not built: the token cannot stand in a header (not visible ASCII). Callers test the class, not the text. */
+export class PaperlessTokenError extends Error {
+  constructor() {
+    super("Invalid paperless API token");
+    this.name = "PaperlessTokenError";
+  }
 }
 
 /** The request was not built: the token would travel unencrypted beyond this machine. */
