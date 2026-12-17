@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.10.1] — 2026-12-17
+
 ### Fixed
 
 - Clear document cache now removes only `<id>.pdf` and `<id>-original.pdf` files directly in the cache folder.
