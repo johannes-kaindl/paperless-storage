@@ -15,10 +15,10 @@ Der Code liegt vollständig im Kit: `obsidian-kit` `src/apps/paperless-storage/`
 | Was | Wo |
 |---|---|
 | Design, Pläne und Spikes | Specs und Pläne liegen im Vault-Cockpit unter `_SDD/` (CORE-META-14): `2026-08-05-paperless-storage-design.md`, `2026-08-05-paperless-storage-phase-1.md` |
-| Dach-Konventionen (**verbindlich**) | `../../AGENTS.md`, `../../UI-STANDARD.md`, `../../REGISTRY.md` |
-| Globale Standards | `../../../workspace/_docs/CONVENTIONS.md` (PROF-OBS-Regeln) — maintainer-lokal, nicht Teil dieses Repos |
+| Dach-Konventionen (**verbindlich**) | `../AGENTS.md`, `../UI-STANDARD.md`, `../REGISTRY.md` |
+| Globale Standards | `../../workspace/_docs/CONVENTIONS.md` (PROF-OBS-Regeln) — maintainer-lokal, nicht Teil dieses Repos |
 
-**Kit-first-Regel:** Vor dem Lösen eines Problems `../../REGISTRY.md` und `../obsidian-kit/README.md` prüfen — ist es in einem Nachbar-Plugin schon gelöst, wird die bestehende Lösung übernommen. Nach dem Lösen eines nicht-trivialen Problems: Registry-Eintrag ergänzen.
+**Kit-first-Regel:** Vor dem Lösen eines Problems `../REGISTRY.md` und `../obsidian-kit/README.md` prüfen — ist es in einem Nachbar-Plugin schon gelöst, wird die bestehende Lösung übernommen. Nach dem Lösen eines nicht-trivialen Problems: Registry-Eintrag ergänzen.
 
 ## Das Gate (Spike, beantwortet)
 
