@@ -1,7 +1,7 @@
 /**
  * Aufnahme-Treiber fuer die README-Bilder — faehrt den Vertrag aus `docs/images/README.md`
  * gegen ein **laufendes** Obsidian (Skill `readme-shots`). Bruecke, Aufnahme-Primitive und
- * Fixture→Vault liegen zentral im Dach (`../../tools/obsidian-cdp/`).
+ * Fixture→Vault liegen zentral im Dach (`../../../tools/obsidian-cdp/`).
  *
  * Die Bilder zeigen KEINE echte paperless-Instanz: `scripts/demo-paperless.ts` startet einen
  * Minimal-Server mit erfundenen Dokumenten, und das Plugin wird fuer die Aufnahme darauf
@@ -38,9 +38,9 @@ import {
   requireUntil,
   requireVisible,
   setAppConfig,
-} from "../../tools/obsidian-cdp/cdp.js";
-import { boxOf, capture, setWindowSize, writeShot, type Rect, type ShotOptions } from "../../tools/obsidian-cdp/shot.js";
-import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
+} from "../../../tools/obsidian-cdp/cdp.js";
+import { boxOf, capture, setWindowSize, writeShot, type Rect, type ShotOptions } from "../../../tools/obsidian-cdp/shot.js";
+import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 import { DEMO_TOKEN, startDemoServer } from "./demo-paperless.js";
 
 const PLUGIN_ID = "paperless-storage";
