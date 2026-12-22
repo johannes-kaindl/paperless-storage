@@ -56,7 +56,7 @@ cd paperless-storage && npm install && npm run build
 3. The embed downloads and caches the document on first view; after that it renders from the local cache, also offline. When the document was replaced or reprocessed in paperless, the next display fetches the new version on its own (the plugin remembers the document's checksum next to the cached PDF); **Clear document cache** forces a fresh download.
 4. Click a `.paperless` file in the file explorer to open it full-pane, exactly like a native file.
 5. Run **Synchronize document titles** to rename stub files to match their current title on the server.
-6. **Clear document cache** removes the PDFs in the cache folder. It takes **every** `.pdf` below that folder, your own included, so keep nothing else there.
+6. **Clear document cache** removes the documents the plugin downloaded: `<id>.pdf` and `<id>-original.pdf` directly in the cache folder, with their checksum files. Other files, your own PDFs included, stay.
 
 ### What it looks like
 
@@ -125,7 +125,7 @@ $ obsidian paperless-storage:clear-cache format=json
 
 - **Waiting:** `search` sends one request and waits up to 30 seconds. `sync-titles` asks the server for one document after the other and waits **up to 240 seconds**; after that it ends with an error and gives no list (narrow it with `folder=`). If the server rejects the token for every document or cannot be reached at all, the command ends as an error; single documents that could not be checked are counted in the answer.
 - **`create-stub`** writes only the `.paperless` file, never the note: the answer gives the embed to put there (`data.embed`). If the vault already has a `.paperless` file for that id, nothing is created and the answer names it. It does not ask the server, so `id=` and `title=` are taken as you give them (the search shows both).
-- **`clear-cache`** removes **every** `.pdf` file below the cache folder of the settings, at any depth and including PDFs you put there yourself, plus the plugin's checksum `.json` files that belong to them (other `.json` files stay), the way Obsidian is set to delete files (system trash, `.trash` folder or permanently).
+- **`clear-cache`** removes only the files the plugin cached: `<id>.pdf` and `<id>-original.pdf` directly in the cache folder of the settings, plus their checksum `.json` files. Everything else stays (your own PDFs, other `.json` files, subfolders). The files go the way Obsidian is set to delete (system trash, `.trash` folder or permanently).
 - **`sync-titles`** writes nothing from the command line. When you apply it in the app, the renaming also updates links in other notes (`data.linked_from` counts those notes) and keeps the previous names and contents in the plugin folder.
 
 ## How it works
