@@ -624,7 +624,7 @@ async function main(): Promise<void> {
           await app.workspace.getLeaf(false).openFile(stub);
           return true;
         `);
-        return pollUntil<boolean>(cdp, `return !!document.querySelector(".view-content")?.querySelector(".pdf-toolbar");`, 15000);
+        return pollUntil<boolean>(cdp, `return !!document.querySelector('.workspace-leaf-content[data-type="paperless-storage-file-view"] .view-content')?.querySelector(".pdf-toolbar");`, 15000);
       };
       await open();
       const vorher = demo.downloads(docId);
