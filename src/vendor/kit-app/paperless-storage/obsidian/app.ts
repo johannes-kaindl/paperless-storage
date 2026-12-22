@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.160.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
-import { Notice, type App, type Plugin } from "obsidian";
+import { Notice, type App, type Plugin, MarkdownView, type Editor } from "obsidian";
+import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { mergeSettings } from "../../../kit/settings";
 import { t } from "../../../kit/i18n";
 import { loadSecretValue, persistSecretValue } from "../../../kit/secret-value";
@@ -138,25 +139,46 @@ export class PaperlessStorageController {
     this.plugin.addCommand({
       id: "insert-document",
       name: t("command.insert"),
-      editorCallback: (editor, ctx) => {
+      // checkCallback statt editorCallback: liegt die eigene Ansicht fokussiert in einer Seitenleiste, gibt es keinen aktiven Editor und der Befehl fehlte in der Palette.
+      checkCallback: (checking) => {
+        const target = this.insertTarget();
+        if (!target) return false;
+        if (checking) return true;
         if (!isConfigured(this.settings)) {
           new Notice(t("notConfigured"));
-          return;
+          return true;
         }
         new InsertDocumentModal(
           {
             app: this.app,
             transport: deps.transport,
             settings: () => this.settings,
-            sourcePath: ctx.file?.path ?? "",
+            sourcePath: target.path,
           },
-          editor,
+          target.editor,
         ).open();
+        return true;
       },
     });
 
     // Am Obsidian-CLI: dieselben Funktionen wie Befehle und Suchdialog, mit denselben Abhaengigkeiten.
     this.cli = registerPaperlessStorageCli(this.plugin, deps);
+  }
+
+  /** Editor für "Dokument einfügen": der aktive (nicht im Lesemodus), bei Fokus in der eigenen Ansicht der zuletzt benutzten Notiz im Bearbeiten-Modus. */
+  private insertTarget(): { editor: Editor; path: string } | null {
+    const { workspace } = this.app;
+    const active = workspace.activeEditor;
+    if (active?.editor) {
+      if (active instanceof MarkdownView) {
+        // Wie Obsidians `editorCallback`: nicht im Lesemodus, nicht bei Fokus im Titel oder in den Eigenschaften.
+        if (active.getMode() !== "source" || activeDocument.activeElement?.closest(".inline-title, .view-header-title, .metadata-container")) return null;
+      }
+      return { editor: active.editor, path: active.file?.path ?? "" };
+    }
+    if (workspace.getActiveViewOfType(PaperlessFileView) === null) return null;
+    const main = mainMarkdownView(this.app);
+    return main?.editor ? { editor: main.editor, path: main.file.path } : null;
   }
 
   /** "Verbindung testen" im Einstellungs-Tab: eine Suchanfrage prueft URL, Token und Erreichbarkeit

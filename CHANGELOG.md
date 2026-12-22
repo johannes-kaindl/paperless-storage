@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **Insert document** is available when the plugin’s own view in a sidebar has focus.
+- The CLI status counts only cached documents, and the help and README no longer say that clearing the cache removes your own PDFs.
+
+### Changed
+
+- The plugin is built with obsidian-kit 0.160.1 and code-kit 0.131.0.
+
 ## [0.10.1] — 2026-12-17
 
 ### Fixed

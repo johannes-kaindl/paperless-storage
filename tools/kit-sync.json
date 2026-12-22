@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.160.0"
+      "ref": "0.160.1"
     },
     "code-kit": {
       "ref": "0.131.0"
@@ -100,7 +100,8 @@
         "replace-file-safely",
         "shared-settings",
         "desktop-require",
-        "safe-redirect-request"
+        "safe-redirect-request",
+    "main-markdown-view"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [

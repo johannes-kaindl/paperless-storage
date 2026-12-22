@@ -1,8 +1,10 @@
-// vendored from obsidian-kit@0.160.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Suche, Stub-Plan, Titelabgleich und Cache-Plan sind dieselben Funktionen, die Suchdialog und Paletten-Befehle rufen. Keine Antwort traegt den
  *  Token, die Server-Adresse oder Text, den der Server zu einem Fehler mitschickt. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte. */
 import { isInFolder } from "../../../kit/folder-scope";
+import { normalizeRelPath } from "../../../kit/rel-path";
+import { OWN_CACHE_NAME } from "../core/cache-policy";
 import type { App, Plugin, TFile } from "obsidian";
 import { cliScopeFiles, cliTargetLabel, cliTargetNote, registerCliActions, type CliAction, type CliCall, type CliRegistration, type CliTarget } from "../../../kit-obsidian/cli-actions";
 import { realClock, type ClockPort } from "../../../kit-obsidian/clock";
@@ -209,7 +211,7 @@ async function clearTargets(host: PaperlessCliHost): Promise<{ folder: string; v
 const pdfs = (files: readonly TFile[]): number => files.filter((f) => f.extension === "pdf").length;
 
 function nothingCached(folder: string, exists: boolean): CliOutcome {
-  const why = exists ? "holds no .pdf or .json file" : "does not exist";
+  const why = exists ? "holds no cached document" : "does not exist";
   return { summary: `Nothing to remove: the cache folder "${folderLabel(folder)}" ${why}.`, effect: "unchanged", data: { cache_folder: folder, documents: 0, files: 0 } };
 }
 
@@ -288,11 +290,11 @@ export function paperlessStorageCliActions(host: PaperlessCliHost, clock: ClockP
     },
     {
       name: "clear-cache",
-      description: 'The command "Clear document cache": move every .pdf and .json file below the cache folder of the settings to the trash, as Obsidian is set up to delete. Documents are downloaded again the next time they are shown. Needs the switch delete.',
+      description: 'The command "Clear document cache": move the files the plugin cached (<id>.pdf, <id>-original.pdf and their checksum files, directly in the cache folder of the settings) to the trash, as Obsidian is set up to delete. Other files stay. Documents are downloaded again the next time they are shown. Needs the switch delete.',
       writes: true,
       dryRun: true,
       confirm: "delete",
-      writesTo: { description: "removes the .pdf and .json files below the cache folder of the settings", state: "cache_folder" },
+      writesTo: { description: "removes the files the plugin cached from the cache folder of the settings", state: "cache_folder" },
       preview: () => previewClear(host),
       run: () => runClear(host),
     },
@@ -302,8 +304,11 @@ export function paperlessStorageCliActions(host: PaperlessCliHost, clock: ClockP
 /** Was der Statusbefehl zeigt: Schalter und kurze Werte, ohne Server-Adresse und ohne Token (nur ob beides hinterlegt ist). */
 export function paperlessStorageCliState(host: PaperlessCliHost): Record<string, unknown> {
   const s = host.settings();
-  // Zählt selbst: der Zustand ist synchron (Kit `cli-actions`), `clearPlan()` nicht. Derselbe Ordnerbegriff wie dort.
-  const inCache = host.app.vault.getFiles().filter((f) => isInFolder(f.path, resolveCacheFolder(s).trim()));
+  // Zählt selbst: der Zustand ist synchron (Kit `cli-actions`), `clearPlan()` nicht. Dieselbe Auswahl wie dort: eigener Name, direkt im Ordner.
+  const folder = normalizeRelPath(resolveCacheFolder(s).trim(), { absolute: "strip", allowEmpty: true });
+  // `isInFolder` vergleicht in NFC wie `clearPlan` (Umlaut-Ordner auf der Platte in NFD).
+  const inCache = !folder.ok || folder.path === "" ? [] : host.app.vault.getFiles().filter((f) =>
+    isInFolder(f.path, folder.path, { recursive: false }) && OWN_CACHE_NAME.test(f.path.slice(f.path.lastIndexOf("/") + 1)));
   return {
     configured: isConfigured(s),
     server_url_set: s.serverUrl.trim() !== "",
@@ -312,7 +317,7 @@ export function paperlessStorageCliState(host: PaperlessCliHost): Record<string,
     hide_cache_folder: s.hideCacheFolder,
     file_version: s.fileVersion === "original" ? "original" : "archive",
     stubs: host.app.vault.getFiles().filter((f) => f.extension === "paperless").length,
-    cached_pdfs: pdfs(inCache),
+    cached_pdfs: inCache.length,
   };
 }
 
