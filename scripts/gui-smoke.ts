@@ -1097,7 +1097,9 @@ async function main(): Promise<void> {
         const data = await app.vault.adapter.read(app.vault.configDir + "/plugins/" + id + "/data.json");
         return { gleich: token === ${JSON.stringify(alt)}, inData: data.includes(${JSON.stringify(alt)}) };
       } finally {
-        app.secretStorage.setSecret(bund, "");
+        // `deleteSecret` statt `setSecret(id, "")`: das Leeren lässt den Meta-Eintrag im Schlüsselbund stehen.
+        if (typeof app.secretStorage.deleteSecret === "function") await app.secretStorage.deleteSecret(bund);
+        else await app.secretStorage.setSecret(bund, "");
       }
     `);
     if (gelesen === "belegt") bilanz.unmeasured(PUNKT_15, "die Instanz trägt schon ein Token, der Treiber überschreibt es nicht.");
