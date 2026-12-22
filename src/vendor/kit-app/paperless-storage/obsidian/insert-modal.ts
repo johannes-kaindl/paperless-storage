@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/paperless-storage/obsidian/insert-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Befehl "Insert document": durchsucht paperless serverseitig (SuggestModal, siehe
 // Begruendung im Plan gegen die dort zunaechst genannte FuzzySuggestModal), legt bei
 // Bedarf einen Stub an (oder findet den vorhandenen fuer dieselbe id wieder) und fuegt
@@ -13,6 +13,7 @@ import { t } from "../../../kit/i18n";
 import type { Transport } from "./http";
 import { paperlessConfig } from "../core/settings";
 import { PaperlessInsecureError } from "../../../kit/paperless-api";
+import { createExclusive } from "../../../kit-obsidian/path-reservation";
 
 export interface InsertModalDeps {
   app: App;
@@ -81,6 +82,9 @@ export class InsertDocumentModal extends SuggestModal<PaperlessSearchResult> {
   private async resolveStubFile(item: PaperlessSearchResult): Promise<TFile> {
     const plan = await planStub(this.deps.app, item, this.deps.sourcePath, t("documentFallback", item.id));
     if (plan.kind === "existing") return plan.file;
-    return await this.deps.app.vault.create(plan.path, plan.content);
+    // `createExclusive`: zwei gleichzeitige Aufrufe planen denselben Pfad, `vault.create` ueberschriebe still.
+    const file = await createExclusive(this.deps.app, plan.path, plan.content);
+    if (!file) throw new Error(`Stub already exists: ${plan.path}`);
+    return file;
   }
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Fuehrt den Befehl "Synchronize document titles" aus: alle .paperless-Stubs im Vault
 // lesen, aktuelle Titel vom Server holen, das reine planTitleSync() (core/title-sync.ts)
 // entscheiden lassen, dann per app.fileManager.renameFile umbenennen — Obsidian zieht
@@ -190,6 +190,16 @@ export async function runTitleSync(deps: TitleSyncDeps): Promise<void> {
   }
 }
 
+/** Die Dokument-ID, die jetzt in der Datei steht; `null`, wenn sie kein Stub ist. */
+async function stubId(app: App, file: TFile): Promise<number | null> {
+  try {
+    return parseStub(await app.vault.read(file)).id;
+  } catch (e) {
+    if (e instanceof StubParseError) return null;
+    throw e;
+  }
+}
+
 /** Benennt nach Plan um. Vorher haelt ein Lauf-Schnappschuss (Kit `run-snapshot`) alle bisherigen Inhalte fest; gelingt das
  *  nicht, wirft der Aufruf, bevor etwas veraendert ist. Zurueckgegeben wird die Zahl der umbenannten Stubs. */
 async function applyPlans(deps: TitleSyncDeps, plans: RenamePlan[], stubByPath: ReadonlyMap<string, DocumentStub>): Promise<number> {
@@ -203,6 +213,8 @@ async function applyPlans(deps: TitleSyncDeps, plans: RenamePlan[], stubByPath: 
       const file = deps.app.vault.getFileByPath(plan.path);
       const oldStub = stubByPath.get(plan.path);
       if (!file || !oldStub) continue;
+      // Vor dem Umbenennen lesen: liegt dort inzwischen ein anderes Dokument (oder kein Stub), bekommt es nicht diesen Namen.
+      if ((await stubId(deps.app, file)) !== oldStub.id) continue;
 
       const newPath = renameTarget(deps.app, plan, new Set(deps.app.vault.getFiles().map((f) => f.path)));
 
@@ -212,7 +224,16 @@ async function applyPlans(deps: TitleSyncDeps, plans: RenamePlan[], stubByPath: 
       await deps.app.fileManager.renameFile(file, newPath);
       const renamedFile = deps.app.vault.getFileByPath(newPath);
       if (renamedFile) {
-        await deps.app.vault.modify(renamedFile, serializeStub({ ...oldStub, title: plan.newTitle }));
+        // Auf dem Stand beim Schreiben, nicht auf dem vor der Rueckfrage gelesenen Stub. Was kein Stub desselben Dokuments (mehr) ist, bleibt.
+        await deps.app.vault.process(renamedFile, (data) => {
+          let current: DocumentStub;
+          try {
+            current = parseStub(data);
+          } catch {
+            return data;
+          }
+          return current.id === oldStub.id ? serializeStub({ ...current, title: plan.newTitle }) : data;
+        });
       }
       renamed++;
     }

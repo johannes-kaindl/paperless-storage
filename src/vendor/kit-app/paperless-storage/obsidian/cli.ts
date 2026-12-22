@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Suche, Stub-Plan, Titelabgleich und Cache-Plan sind dieselben Funktionen, die Suchdialog und Paletten-Befehle rufen. Keine Antwort traegt den
  *  Token, die Server-Adresse oder Text, den der Server zu einem Fehler mitschickt. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte. */
@@ -17,6 +17,7 @@ import { planStub, type StubPlan } from "./stub-plan";
 import { linkSourcesTo, type ResolvedLinks } from "../../../pure/link-sources";
 import { collectTitleChanges, plannedRenames, type TitleChanges } from "./title-sync-runner";
 import { PaperlessInsecureError } from "../../../kit/paperless-api";
+import { createExclusive } from "../../../kit-obsidian/path-reservation";
 
 /** Dieselben Abhaengigkeiten wie Einbettung und Befehle. */
 export interface PaperlessCliHost {
@@ -177,7 +178,8 @@ async function previewStub(host: PaperlessCliHost, call: CliCall): Promise<CliOu
 async function createStub(host: PaperlessCliHost, call: CliCall): Promise<CliOutcome> {
   const { note, id, plan } = await stubPlanOf(host, call);
   if (plan.kind === "existing") return stubThere(host, note, id, plan.file);
-  const file = await host.app.vault.create(plan.path, plan.content);
+  const file = await createExclusive(host.app, plan.path, plan.content);
+  if (!file) throw new Error(`Stub already exists: ${plan.path}`);
   const embed = embedOf(host.app, file, note.path);
   return {
     summary: `Created ${file.path} for document #${id}, next to ${note.path}; the note itself was not changed.`,

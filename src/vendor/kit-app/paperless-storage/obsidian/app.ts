@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, type App, type Plugin } from "obsidian";
@@ -35,6 +35,7 @@ export class PaperlessStorageController {
   settings: PaperlessSettings = DEFAULT_SETTINGS;
   /** Ergebnis der Anmeldung am Obsidian-CLI (`available: false` unter 1.12.2 und auf Mobilgeraeten). */
   cli: CliRegistration | null = null;
+  private settingTab: PaperlessSettingTab | null = null;
   private folderHide: FolderHideHandle | null = null;
   private readonly app: App;
 
@@ -42,16 +43,32 @@ export class PaperlessStorageController {
     this.app = plugin.app;
   }
 
-  async load(): Promise<void> {
-    this.settings = mergeSettings(DEFAULT_SETTINGS, await this.plugin.loadData());
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
+  reloadSettings(data: Record<string, unknown>): void {
+    const { settings } = this.readSettings(data);
+    this.settings = settings;
+    this.folderHide?.update(resolveCacheFolder(this.settings), this.settings.hideCacheFolder);
+    this.settingTab?.update();
+  }
+
+  /** Baut den Stand, ohne ihn zu übernehmen (wirft bei unbrauchbarem Inhalt). `dirty`: die Datei trägt den Token noch und muss geleert werden. */
+  private readSettings(stored: unknown): { settings: PaperlessSettings; dirty: boolean } {
+    const settings = mergeSettings(DEFAULT_SETTINGS, stored);
+    if ([settings.serverUrl, settings.apiToken, settings.cacheFolder].some((v) => typeof v !== "string")) throw new TypeError("serverUrl, apiToken and cacheFolder must be text");
     // Der API-Token gehoert in Obsidians Schluesselbund, nicht in data.json (Klartext, wandert mit jedem
     // Vault-Sync). Ein Altwert wird beim ersten Laden hinuebergehoben und in der Datei geleert; im Speicher
     // steht er weiter unter `settings.apiToken`, die Netzwege aendern sich nicht. Nimmt der Schluesselbund
     // den Wert nicht an, bleibt er in data.json (kein stiller Verlust).
-    const tokenLoad = loadSecretValue(this.settings.apiToken, obsidianSecretStore(this.app), API_TOKEN_SECRET_ID);
-    this.settings.apiToken = tokenLoad.value;
+    const tokenLoad = loadSecretValue(settings.apiToken, obsidianSecretStore(this.app), API_TOKEN_SECRET_ID);
+    settings.apiToken = tokenLoad.value;
     if (tokenLoad.error !== undefined) console.warn(`[paperless-storage] API token stays in data.json — ${tokenLoad.error}`);
-    if (tokenLoad.dirty) await this.saveSettings();
+    return { settings, dirty: tokenLoad.dirty };
+  }
+
+  async load(): Promise<void> {
+    const loaded = this.readSettings(await this.plugin.loadData());
+    this.settings = loaded.settings;
+    if (loaded.dirty) await this.saveSettings();
 
     const cache = new ManagedCacheFolder(this.app, { folder: () => resolveCacheFolder(this.settings), extensions: ["pdf"], ownName: (name) => OWN_CACHE_NAME.test(name) });
     const deps = {
@@ -62,7 +79,8 @@ export class PaperlessStorageController {
     };
 
     // Nicht-werfende Registrierungen zuerst (PROF-OBS-13).
-    this.plugin.addSettingTab(new PaperlessSettingTab(this.plugin, this));
+    this.settingTab = new PaperlessSettingTab(this.plugin, this);
+    this.plugin.addSettingTab(this.settingTab);
     // Nach onLayoutReady: der Griff braucht rootSplit.doc, das Dokument des Datei-Explorers.
     this.app.workspace.onLayoutReady(() => this.applyCacheFolderVisibility());
     this.plugin.register(() => {
