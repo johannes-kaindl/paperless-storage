@@ -15,7 +15,7 @@ Zwei Eingriffe des Treibers, die in den Bildern stecken und hier stehen, damit s
 | `hero.png` | hero | `README.md`, `README.de.md` (Kopf) | Die Notiz **Home office** in der Leseansicht: über- und unterhalb des Embeds Text, dazwischen das PDF **Service Agreement** in Obsidians eigenem PDF-Betrachter (Werkzeugleiste, Seite 1 von 1). Im Dateibaum links die Stub-Datei `Acme Consulting — Service…` mit der Marke PAPERLESS, der Cache-Ordner ist ausgeblendet. Keine Meldung im Embed. |
 | `insert-document.png` | feature | `README.md`, `README.de.md` (Usage) | Das Suchfenster des Befehls **Paperless Storage: Insert document** mit der Eingabe `2026` und vier Treffern (Titel, keine weiteren Spalten). Eng auf das Fenster beschnitten. |
 | `offline-cache.png` | feature | `README.md`, `README.de.md` (Usage) | Dieselbe Notiz mit abgeschaltetem Server: über dem PDF steht **Server unreachable — showing cached copy.** — das Dokument bleibt lesbar. |
-| `settings.png` | feature | `README.md`, `README.de.md` (Configuration) | Der Einstellungen-Tab mit allen sechs Zeilen: **Server URL**, **API token** (maskiert), **Cache folder**, **Hide cache folder** (an), **File version** (Archive), **Default embed height** (leer, Platzhalter „Obsidian default“). |
+| `settings.png` | feature | `README.md`, `README.de.md` (Configuration) | Der ganze Einstellungen-Tab: Hilfe-Zeile; **File version** (Archive), **Default embed height** (leer, Platzhalter „Obsidian default“); **Cache folder**, **Hide cache folder** (an); **Server URL**, **Allow unencrypted on the home network** (aus), **API token** (maskiert), **Test connection**. |
 
 ## Einbettung
 

@@ -72,7 +72,7 @@ Obsidian zeigt beim Umbenennen einer `.paperless`-Datei seinen eigenen Dialog �
 
 ### Konfiguration
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="Der Einstellungen-Tab von Paperless Storage in drei Gruppen: Documents (Dateiversion, Standardhöhe), Storage (Cache-Ordner, Schalter zum Ausblenden) und Connection (Server-URL, maskierter API-Token mit Zeigen-Knopf, „Test connection“)">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="Der Einstellungen-Tab von Paperless Storage in drei Gruppen: Documents (Dateiversion, Standardhöhe), Storage (Cache-Ordner, Schalter zum Ausblenden) und Connection (Server-URL, Schalter „Allow unencrypted on the home network“, maskierter API-Token mit Zeigen-Knopf, „Test connection“)">
 
 Die Einstellungen sind in **Documents** (Dokumente), **Storage** (Ablage) und **Connection** (Verbindung) gegliedert. **Test connection** am Ende der letzten Gruppe zeigt das Ergebnis unter der Zeile.
 

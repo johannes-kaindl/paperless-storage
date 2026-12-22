@@ -70,7 +70,7 @@ Obsidian shows its own "Update internal links?" confirmation dialog when a `.pap
 
 ### Configuration
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="The Paperless Storage settings tab in three groups: Documents (file version, default embed height), Storage (cache folder, hide cache folder toggle) and Connection (server URL, masked API token with a show button, Test connection)">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="The Paperless Storage settings tab in three groups: Documents (file version, default embed height), Storage (cache folder, hide cache folder toggle) and Connection (server URL, the switch Allow unencrypted on the home network, masked API token with a show button, Test connection)">
 
 The settings are grouped as **Documents**, **Storage** and **Connection**. **Test connection**, at the end of the last group, shows its result below the row.
 
