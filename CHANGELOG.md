@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.10.2] — 2026-12-22
+
 ### Fixed
 
 - **Insert document** is available when the plugin’s own view in a sidebar has focus.
