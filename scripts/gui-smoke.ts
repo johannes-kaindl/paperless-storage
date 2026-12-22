@@ -1097,7 +1097,7 @@ async function main(): Promise<void> {
         const data = await app.vault.adapter.read(app.vault.configDir + "/plugins/" + id + "/data.json");
         return { gleich: token === ${JSON.stringify(alt)}, inData: data.includes(${JSON.stringify(alt)}) };
       } finally {
-        // `deleteSecret` statt `setSecret(id, "")`: das Leeren lässt den Meta-Eintrag im Schlüsselbund stehen.
+        // deleteSecret statt setSecret(id, leer): das Leeren lässt den Meta-Eintrag im Schlüsselbund stehen.
         if (typeof app.secretStorage.deleteSecret === "function") await app.secretStorage.deleteSecret(bund);
         else await app.secretStorage.setSecret(bund, "");
       }
