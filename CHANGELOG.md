@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.10.5] — 2026-12-23
+
 ### Fixed
 
 - Clearing the cache now deletes only the files the plugin made itself, and a foreign file at a cache path is kept under a new name.
