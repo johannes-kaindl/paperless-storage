@@ -56,3 +56,204 @@ body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16)
 .okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
 .okit-setting-status:empty { display: none; }
 .okit-setting-status .okit-status-label { overflow-wrap: anywhere; }
+.okit-vlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-vlist-heading,
+.okit-vlist-group {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.okit-vlist-group {
+  margin-top: var(--size-4-1);
+  color: var(--text-faint);
+}
+
+.okit-vlist-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+}
+
+.okit-vlist-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-4-1);
+  width: 100%;
+  text-align: left;
+  padding: var(--size-2-2) var(--size-4-1);
+  background-color: transparent;
+  box-shadow: none;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.okit-vlist-row:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.okit-vlist-row:focus-visible {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.okit-vlist-row.is-active {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.okit-vlist-no {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+/* Schmale Seitenleiste (Befund Diachronic, 2026-10-22): die Meta-Spalte war starr und verdrängte das Label. Jetzt ist die Meta auf 45 %
+   der Zeile gedeckelt und wird mit einer Ellipse gekürzt (der volle Text steht im title); das Label darf unter seinen Inhalt schrumpfen
+   (min-width: 0), sonst ließe die automatische Mindestgröße von Flex-Items die Zeile überlaufen.
+   Farbe --text-muted: --text-faint war auf der grauen Hover-Zeile hell und dunkel kaum lesbar (vault-crews, Obsidian 1.15.1). */
+.okit-vlist-meta {
+  color: var(--text-muted);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.okit-vlist-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.okit-redline {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-normal);
+}
+
+.okit-redline > * {
+  unicode-bidi: isolate;
+}
+
+/* Die Marke eines unsichtbaren Zeichens: gerahmt und in Schreibmaschinenschrift, damit niemand sie für Text hält. */
+.okit-redline-char {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  margin: 0 1px;
+  padding: 0 var(--size-2-1);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+}
+
+.okit-redline-del {
+  text-decoration: line-through;
+  color: var(--color-orange);
+}
+
+.okit-redline-ins {
+  text-decoration: underline;
+  color: var(--color-blue);
+}
+
+/* Kontrast 4,5 zu 1: die rohen Akzentfarben der Themes unterschreiten ihn (Orange hell, Blau dunkel, beide in Kuro hell); gegen den Text gemischt halten sie ihn in Standard, Field Report und Kuro, auf dem Grund des Editors und auf dem der Seitenleiste (dunkel Standard: Einfügung 75 Prozent, gemessen 2026-11-12 mit 4,41 bei 80). */
+.theme-light .okit-redline-del { color: color-mix(in srgb, var(--color-orange) 60%, var(--text-normal)); }
+.theme-light .okit-redline-ins { color: color-mix(in srgb, var(--color-blue) 60%, var(--text-normal)); }
+.theme-dark .okit-redline-del { color: color-mix(in srgb, var(--color-orange) 80%, var(--text-normal)); }
+.theme-dark .okit-redline-ins { color: color-mix(in srgb, var(--color-blue) 75%, var(--text-normal)); }
+
+.okit-redline-del[data-author="0"],
+.okit-redline-ins[data-author="0"] { color: var(--color-blue); }
+.okit-redline-del[data-author="1"],
+.okit-redline-ins[data-author="1"] { color: var(--color-orange); }
+.okit-redline-del[data-author="2"],
+.okit-redline-ins[data-author="2"] { color: var(--color-purple); }
+.okit-redline-del[data-author="3"],
+.okit-redline-ins[data-author="3"] { color: var(--color-cyan); }
+.okit-redline-del[data-author="4"],
+.okit-redline-ins[data-author="4"] { color: var(--color-yellow); }
+.okit-redline-del[data-author="5"],
+.okit-redline-ins[data-author="5"] { color: var(--color-pink); }
+
+/* Autorenplätze gegen den Text gemischt, je Modus (Spezifität größer als die Moduszeilen oben, die Reihenfolge ist egal). Hell brauchen alle sechs Plätze den Anteil, dunkel nur Blau und Pink.
+   Je größer der Anteil Text, desto näher rücken die Plätze zusammen: Kontrast und Unterscheidbarkeit gehen hier gegeneinander, die gemessenen Abstände stehen im CHANGELOG. */
+.theme-light .okit-redline-del[data-author="0"], .theme-light .okit-redline-ins[data-author="0"] { color: color-mix(in srgb, var(--color-blue) 60%, var(--text-normal)); }
+.theme-light .okit-redline-del[data-author="1"], .theme-light .okit-redline-ins[data-author="1"] { color: color-mix(in srgb, var(--color-orange) 60%, var(--text-normal)); }
+.theme-light .okit-redline-del[data-author="2"], .theme-light .okit-redline-ins[data-author="2"] { color: color-mix(in srgb, var(--color-purple) 60%, var(--text-normal)); }
+.theme-light .okit-redline-del[data-author="3"], .theme-light .okit-redline-ins[data-author="3"] { color: color-mix(in srgb, var(--color-cyan) 45%, var(--text-normal)); }
+.theme-light .okit-redline-del[data-author="4"], .theme-light .okit-redline-ins[data-author="4"] { color: color-mix(in srgb, var(--color-yellow) 40%, var(--text-normal)); }
+.theme-light .okit-redline-del[data-author="5"], .theme-light .okit-redline-ins[data-author="5"] { color: color-mix(in srgb, var(--color-pink) 50%, var(--text-normal)); }
+.theme-dark .okit-redline-del[data-author="0"], .theme-dark .okit-redline-ins[data-author="0"] { color: color-mix(in srgb, var(--color-blue) 75%, var(--text-normal)); }
+.theme-dark .okit-redline-del[data-author="5"], .theme-dark .okit-redline-ins[data-author="5"] { color: color-mix(in srgb, var(--color-pink) 90%, var(--text-normal)); }
+.okit-snap-modal {
+  width: min(720px, 92vw);
+}
+
+.okit-snap-path {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+  margin-bottom: var(--size-4-3);
+}
+
+.okit-snap-back {
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-snap-heading {
+  font-weight: var(--font-semibold);
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-snap-note,
+.okit-snap-legend,
+.okit-snap-large,
+.okit-snap-loading,
+.okit-snap-empty {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-snap-error {
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+}
+
+.okit-snap-files {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-snap-text {
+  max-height: 45vh;
+  overflow: auto;
+  padding: var(--size-4-2);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  user-select: text;
+}
+
+.okit-snap-gap {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  text-align: center;
+  padding: var(--size-4-1) 0;
+}
+
+.okit-snap-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--size-4-3);
+}

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/obsidian/cache.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.2, src/apps/paperless-storage/obsidian/cache.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache dieses Plugins: wie Kit `ManagedCacheFolder`, aber „leeren“ und „ablegen“ fassen nur an, was das Plugin nachweislich selbst angelegt hat. Der Dateiname allein (`<id>.pdf`) beweist das nicht:
 // ein eigenes `12.pdf` des Nutzers im Cache-Ordner heißt genauso. Nachweis ist die Prüfsummen-Datei `<stamm>.json` daneben, die `render-core` nach jedem Ablegen schreibt (ohne bekannte
 // Prüfsumme mit leerem Wert), solange beide Änderungszeiten dicht beieinander liegen (sonst hat jemand das PDF ersetzt). Eine Cache-Datei ohne sie (aus einer früheren Fassung, nie neu geladen) bleibt beim Leeren liegen, und vor dem Überschreiben wird sie unter neuem Namen zur Seite gelegt: beides ist rückholbar.

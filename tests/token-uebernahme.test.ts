@@ -10,8 +10,8 @@ const SECRET_ID = "paperless-storage-api-token";
 async function start(stored: Record<string, unknown>, keychain: Record<string, string> = {}) {
   const secrets = new Map(Object.entries(keychain));
   const app = {
-    workspace: { onLayoutReady: () => undefined, rootSplit: { doc: {} } },
-    vault: { configDir: ".obsidian", getFiles: () => [], getFolderByPath: () => null, getAllFolders: () => [] },
+    workspace: { onLayoutReady: () => undefined, rootSplit: { doc: {} }, on: () => ({}) },
+    vault: { configDir: ".obsidian", getFiles: () => [], getFolderByPath: () => null, getAllFolders: () => [], on: () => ({}) },
     secretStorage: { getSecret: (id: string) => secrets.get(id) ?? null, setSecret: (id: string, v: string) => void secrets.set(id, v), listSecrets: () => [...secrets.keys()] },
     embedRegistry: { registerExtension: () => undefined, unregisterExtension: () => undefined },
   };

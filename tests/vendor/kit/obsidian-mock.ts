@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.2, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Self-contained Obsidian test double for obsidian-kit.
 // - Zero external imports (NOT from "obsidian", NOT from "vitest").
 // - Consumed via vitest `resolve.alias` as a drop-in for `import ... from "obsidian"`,
@@ -471,6 +471,9 @@ export class Plugin {
   /** Wie Obsidian 1.15.1: der Tab steht danach auch unter `plugin.settingTab`. Eine reine Getter-Eigenschaft dort liesse `onload` abbrechen (calendar-notes, Welle 42). */
   addSettingTab(tab: any): void { this.settingTabs.push(tab); (this as any).settingTab = tab; }
   registerView(type: string, factory: any): void { this.views[type] = factory; }
+  /** Angemeldete Bases-Ansichten nach Typ (Obsidian ≥ 1.10); ein Test ruft die `factory` selbst. */
+  basesViews: Record<string, any> = {};
+  registerBasesView: any = (type: string, registration: any): boolean => { this.basesViews[type] = registration; return true; };
   registerExtensions(_ext: string[], _viewType: string): void {}
   registerMarkdownCodeBlockProcessor(lang: string, handler: any): any { this.postprocessors[lang] = handler; return handler; }
   registerMarkdownPostProcessor(handler: any): any { return handler; }

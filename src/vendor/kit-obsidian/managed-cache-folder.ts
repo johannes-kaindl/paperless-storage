@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.0, src/obsidian/managed-cache-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.2, src/obsidian/managed-cache-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Cache-Ordner im Vault, den ein Plugin verwaltet: Dateien eigener Endungen, je Datei ein Prüfsummen-Sidecar `<stamm>.json`, Leeren nur der eigenen Dateien und nur in den Papierkorb.
 // Der Ordner ist sichtbar: Obsidian ignoriert Punkt-Ordner ganz, Dateien darin sind keine `TFile` und für den PDF-Viewer unsichtbar.
 // Herkunft: App `paperless-storage` `obsidian/cache-store.ts` (gehoben Welle 48, D42). Unterschiede zur Vorlage, je mit Grund: (1) die Endungen sind Parameter statt fest `pdf`; (2) `store` nimmt nur eigene

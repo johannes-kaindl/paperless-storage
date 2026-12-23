@@ -1,10 +1,10 @@
-// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.2, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
-import { Notice, type App, type Plugin, MarkdownView, type Editor } from "obsidian";
+import { Notice, TFile, type App, type Plugin, MarkdownView, type Editor, type Menu } from "obsidian";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { mergeSettings } from "../../../kit/settings";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 import { loadSecretValue, persistSecretValue } from "../../../kit/secret-value";
 import { createDeviceStore, type DeviceValue } from "../../../kit-obsidian/device-store";
 import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
@@ -32,6 +32,12 @@ import { PaperlessSettingTab } from "./settings-tab";
 import { runTitleSync } from "./title-sync-runner";
 import { InsertDocumentModal } from "./insert-modal";
 import { registerPaperlessStorageCli } from "./cli";
+import { PickDocumentModal } from "./search-modal";
+import { addSnapshotBrowserCommand } from "../../../kit-obsidian/snapshot-browser";
+import { moveSnapshots } from "../../../kit-obsidian/file-snapshot";
+import { fetchTextNote, type TextNoteDeps } from "./text-note-runner";
+import { parseStub, StubParseError } from "../core/stub";
+import { vaultDirname } from "../../../pure/vault-path";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { PaperlessInsecureError } from "../../../kit/paperless-api";
 
@@ -220,8 +226,59 @@ export class PaperlessStorageController {
       },
     });
 
+    this.plugin.addCommand({
+      id: "fetch-text-note",
+      name: t("command.textNote"),
+      // Auf einer offenen `.paperless`-Datei deren Dokument, sonst die Suche.
+      callback: () => { this.textNoteCommand(deps); },
+    });
+    this.plugin.registerEvent(this.app.workspace.on("file-menu", (menu: Menu, file: unknown) => {
+      if (!(file instanceof TFile) || file.extension !== "paperless") return;
+      menu.addItem((item) => item.setTitle(t("command.textNote")).setIcon("file-text").onClick(() => { void this.textNoteFor(deps, file); }));
+    }));
+
+    // Holt die Stände zurück, die der Kit-Schreiber vor dem Überschreiben einer Transkript-Notiz sichert.
+    addSnapshotBrowserCommand(this.plugin, { pluginId: PLUGIN_ID, strings: { lang: getLang() === "de" ? "de" : "en" } });
+
+    // Die Stände hängen am Pfad: beim Umbenennen ziehen sie mit.
+    this.plugin.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
+      if (!(file instanceof TFile)) return;
+      void moveSnapshots(this.app, { pluginId: PLUGIN_ID, from: oldPath, to: file.path })
+        .then((r) => { if (!r.ok) console.warn("[paperless-storage] snapshots did not move", r.message); });
+    }));
+
     // Am Obsidian-CLI: dieselben Funktionen wie Befehle und Suchdialog, mit denselben Abhaengigkeiten.
     this.cli = registerPaperlessStorageCli(this.plugin, deps);
+  }
+
+  private textNoteCommand(deps: TextNoteDeps): void {
+    if (!isConfigured(this.settings)) {
+      new Notice(t("notConfigured"));
+      return;
+    }
+    const active = this.app.workspace.getActiveFile();
+    if (active?.extension === "paperless") {
+      void this.textNoteFor(deps, active);
+      return;
+    }
+    const folder = vaultDirname(active?.path ?? "");
+    new PickDocumentModal(deps, (item) => { void fetchTextNote(deps, { id: item.id, folder }); }).open();
+  }
+
+  /** "Text als Notiz holen" für das Dokument einer `.paperless`-Datei. */
+  private async textNoteFor(deps: TextNoteDeps, stub: TFile): Promise<void> {
+    if (!isConfigured(this.settings)) {
+      new Notice(t("notConfigured"));
+      return;
+    }
+    let id: number;
+    try {
+      id = parseStub(await this.app.vault.read(stub)).id;
+    } catch (e) {
+      new Notice(t("brokenStub", e instanceof StubParseError ? e.message : String(e)));
+      return;
+    }
+    await fetchTextNote(deps, { id, stub, folder: vaultDirname(stub.path) });
   }
 
   /** Editor für "Dokument einfügen": der aktive (nicht im Lesemodus), bei Fokus in der eigenen Ansicht der zuletzt benutzten Notiz im Bearbeiten-Modus. */

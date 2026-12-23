@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.164.0"
+      "ref": "0.164.2"
     },
     "code-kit": {
-      "ref": "0.133.0"
+      "ref": "0.135.0"
     }
   },
   "targets": [
@@ -53,7 +53,10 @@
         "validate-input",
         "loopback",
         "redact",
-        "regexp-escape"
+        "regexp-escape",
+        "fences",
+        "format-bytes",
+        "word-diff"
       ]
     },
     {
@@ -65,7 +68,16 @@
         "non-utf8-linkers",
         "external-settings",
         "device-store",
-        "secret-link"
+        "secret-link",
+        "choice-modal",
+        "create-note",
+        "guarded-write",
+        "redline",
+        "redline-strings",
+        "run-restore-modal",
+        "snapshot-browser",
+        "snapshot-strings",
+        "version-list"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -134,7 +146,9 @@
         "link-retarget",
         "link-sources",
         "output-target",
-        "shared-settings"
+        "shared-settings",
+        "frontmatter",
+        "frontmatter-patch"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -202,7 +216,8 @@
         "cache-policy",
         "settings",
         "stub",
-        "title-sync"
+        "title-sync",
+        "text-note"
       ],
       "rewrite": [
         [
@@ -228,7 +243,10 @@
         "stub-name",
         "stub-plan",
         "title-sync-runner",
-        "cache"
+        "cache",
+        "document-text",
+        "search-modal",
+        "text-note-runner"
       ],
       "rewrite": [
         [
