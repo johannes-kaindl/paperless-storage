@@ -58,7 +58,9 @@ cd paperless-storage && npm install && npm run build
 3. Die Einbettung lädt das Dokument beim ersten Anzeigen herunter und legt es im Cache ab; danach rendert sie aus dem Cache, auch offline. Wurde das Dokument in paperless ersetzt oder neu verarbeitet, holt die nächste Anzeige die neue Fassung von selbst (das Plugin merkt sich die Prüfsumme des Dokuments neben dem gecachten PDF); **Clear document cache** erzwingt einen frischen Download.
 4. Ein Klick auf eine `.paperless`-Datei im Dateibaum öffnet sie in einem eigenen Tab, genau wie eine native Datei.
 5. **Synchronize document titles** benennt Stub-Dateien nach ihrem aktuellen Titel auf dem Server um.
-6. **Clear document cache** entfernt die vom Plugin heruntergeladenen Dokumente: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner samt ihren Prüfsummen-Dateien. Andere Dateien bleiben, auch eigene PDFs mit anderem Namen (ein eigenes PDF, das im Cache-Ordner so heißt, würde mit entfernt).
+6. **Clear document cache** entfernt nur, was das Plugin selbst gecacht hat: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner, neben denen ihre Prüfsummen-Datei liegt (`<id>.json`, `<id>-original.json`), samt diesen Dateien. Alles andere bleibt, auch eigene PDFs, ebenso eines, das wie ein gecachtes Dokument heißt. Ein gecachtes PDF ohne Prüfsummen-Datei (von einer früheren Version gecacht und seither nicht neu geladen, oder nach dem Cachen verändert) bleibt ebenfalls.
+
+   Liegt an der Stelle eines gecachten Dokuments eine Datei, die das Plugin nicht angelegt hat, und weicht ihr Inhalt vom Download ab, überschreibt das Plugin sie nicht: Es benennt sie in `<name> (kept).pdf` um (`<name> (kept 2).pdf` und so weiter), meldet das in einem Hinweis und cacht dann das Dokument. Das passiert auch, wenn ein synchronisierter Vault das PDF, aber nicht seine Prüfsummen-Datei mitbringt (prüfe, ob dein Sync `.json`-Dateien überträgt) und das Dokument seither in paperless geändert wurde.
 
 ### So sieht es aus
 
@@ -84,7 +86,7 @@ Die Einstellungen sind in **Documents** (Dokumente), **Storage** (Ablage) und **
 | Hide cache folder in the file explorer | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
 | Server URL | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
 | Allow unencrypted on the home network | Schickt den API-Token auch über `http` an andere Rechner. Er geht dann unverschlüsselt über das Netz, jeder im selben Netz kann ihn mitlesen. | aus |
-| API token | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät (auf jedem Gerät neu eingeben). | *(leer)* |
+| API token | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät unter einem eigenen Eintrag für diesen Vault, zwei Vaults auf einem Telefon teilen oder überschreiben sich den Token also nicht (auf jedem Gerät neu eingeben). Ein mit einer früheren Version eingetragener Token wird übernommen; der alte Schlüsselbund-Eintrag bleibt. | *(leer)* |
 
 ## Kommandozeile
 
@@ -127,7 +129,7 @@ $ obsidian paperless-storage:clear-cache format=json
 
 - **Warten:** `search` schickt eine Anfrage und wartet bis zu 30 Sekunden. `sync-titles` fragt den Server Dokument für Dokument und wartet **bis zu 240 Sekunden**; danach endet der Befehl mit einem Fehler und ohne Liste (mit `folder=` einengen). Lehnt der Server den Token für jedes Dokument ab oder ist er gar nicht erreichbar, endet der Befehl als Fehler; einzelne Dokumente, die nicht geprüft werden konnten, zählt die Antwort.
 - **`create-stub`** schreibt nur die `.paperless`-Datei, nie die Notiz: Die Antwort nennt die Einbettung, die dort hingehört (`data.embed`). Gibt es im Vault schon eine `.paperless`-Datei zu dieser ID, wird nichts angelegt und die Antwort nennt sie. Der Server wird nicht gefragt, `id=` und `title=` gelten wie angegeben (die Suche zeigt beide).
-- **`clear-cache`** entfernt nur die Dateien, die das Plugin gecacht hat: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner aus den Einstellungen, dazu ihre Prüfsummen-`.json`-Dateien. Alles andere bleibt (PDFs mit anderem Namen, andere `.json`-Dateien, Unterordner). Gelöscht wird so, wie Obsidian eingestellt ist (Papierkorb des Systems, Ordner `.trash` oder endgültig).
+- **`clear-cache`** entfernt nur, was das Plugin selbst gecacht hat: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner aus den Einstellungen, neben denen ihre Prüfsummen-`.json`-Datei liegt, samt diesen Dateien. Alles andere bleibt (eigene PDFs, auch mit solchem Namen, andere `.json`-Dateien, Unterordner). Gelöscht wird so, wie Obsidian eingestellt ist (Papierkorb des Systems, Ordner `.trash` oder endgültig).
 - **`sync-titles`** schreibt von der Kommandozeile aus nichts. Wendest du den Abgleich in der App an, zieht das Umbenennen auch die Links in anderen Notizen nach (`data.linked_from` zählt diese Notizen) und bewahrt die früheren Namen und Inhalte im Plugin-Ordner auf.
 
 ## Funktionsweise
