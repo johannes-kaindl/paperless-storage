@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/obsidian/render-core.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Renderkern, den Embed und (spaeter) FileView als duenne Adapter benutzen —
 // Muster „Adapter um einen Kern" aus 3d-codeblocks. Fehlerbehandlung, Ladezustand und
 // Cache-Logik liegen dadurch an genau einer Stelle.
@@ -171,14 +171,13 @@ export async function renderStub(
         }
         cacheNotice = null;
         // Die Pruefsumme festhalten, mit der diese Bytes geladen wurden; ohne sie vergleicht
-        // needsRefresh nie echte Werte. Best effort: ein Schreibfehler kostet nur die naechste
-        // Pruefung, nicht die Anzeige.
-        if (meta !== null && meta.checksum !== "") {
-          try {
-            await deps.cache.writeChecksum(path, meta.checksum);
-          } catch {
-            // Sidecar nicht schreibbar: das PDF ist da, der naechste Aufruf laedt dann erneut.
-          }
+        // needsRefresh nie echte Werte. Die Datei ist zugleich der Nachweis, dass das Plugin das PDF
+        // angelegt hat (`PaperlessCache`), deshalb auch ohne bekannte Pruefsumme. Best effort: ein
+        // Schreibfehler kostet nur die naechste Pruefung, nicht die Anzeige.
+        try {
+          await deps.cache.writeChecksum(path, meta?.checksum ?? "");
+        } catch {
+          // Sidecar nicht schreibbar: das PDF ist da, der naechste Aufruf laedt dann erneut.
         }
       }
     }

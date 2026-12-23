@@ -1,4 +1,6 @@
 /* Kopie von PAPERLESS_STORAGE_CSS (obsidian-kit, src/apps/paperless-storage/styles.ts). Nicht von Hand aendern: neu aus der vendorten Konstante erzeugen; tests/main.test.ts vergleicht. */
+body:not(.is-phone) .okit-titled-modal .modal-title { padding-inline-end: var(--size-4-8); }
+body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16); white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 /* Der Wirt steht in der Kartengruppe wie eine Zeile: seitlicher Abstand und Trennlinie wie bei den Nachbarn. flow-root hält die Abstände der Kinder im Wirt. */
 .setting-group .okit-setting-body:not(.setting-item) { display: flow-root; position: relative; padding-inline: var(--setting-items-padding-x); }
 .setting-group .okit-setting-body:not(.setting-item):not(:first-child)::before {
@@ -49,7 +51,8 @@
 .is-phone .modal .setting-item.okit-overview-jump .setting-item-info { flex: 1 1 0; min-width: 0; }
 .is-phone .modal .setting-item.okit-overview-jump .setting-item-control { width: auto; justify-content: flex-end; }
 .okit-setting-status-host { flex-wrap: wrap; }
-.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 12em; }
+.okit-setting-status-host > .setting-item-control { flex: 0 1 auto; margin-inline-start: auto; }
 .okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
 .okit-setting-status:empty { display: none; }
 .okit-setting-status .okit-status-label { overflow-wrap: anywhere; }

@@ -52,10 +52,12 @@ describe("Token-Übernahme beim Update", () => {
     expect(data.value["apiToken"]).toBe("");
   });
 
-  it("alte data.json mit Klartext-Token: wandert in den Schlüsselbund, die CLI-Suche sendet ihn", async () => {
+  it("alte data.json mit Klartext-Token: wandert unter die Kennung dieses Vaults, die CLI-Suche sendet ihn", async () => {
     const { plugin, secrets, data } = await start(stored080("platzhalter-alt"));
     expect(await search(plugin)).toEqual({ ok: true, authorization: "Token platzhalter-alt" });
-    expect(secrets.get(SECRET_ID)).toBe("platzhalter-alt");
+    const id = plugin.controller.tokenSecretId();
+    expect(id).not.toBe(SECRET_ID);
+    expect(secrets.get(id)).toBe("platzhalter-alt");
     expect(data.value["apiToken"]).toBe("");
   });
 });

@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/obsidian/stub-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/obsidian/stub-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Was "Insert document" an Dateien tut, getrennt in Plan und Schreiben: den vorhandenen Stub zur ID nehmen, sonst Pfad und
 // Inhalt eines neuen berechnen. Der Suchdialog und `paperless-storage:create-stub` am CLI rufen dieselbe Funktion; das
 // Schreiben (`vault.create`) bleibt beim Aufrufer, damit der Probelauf nichts anfassen kann.
 
+import { vaultDirname } from "../../../pure/vault-path";
 import type { App, TFile } from "obsidian";
 import { parseStub, serializeStub, uniqueStubPath, StubParseError, type DocumentStub } from "../core/stub";
 import { stubBaseName } from "./stub-name";
@@ -33,7 +34,7 @@ export async function planStub(app: App, doc: DocumentStub, sourcePath: string, 
   if (existing) return { kind: "existing", file: existing };
 
   const base = stubBaseName(app, doc.title === "" ? nameIfUntitled : doc.title);
-  const dir = sourcePath.includes("/") ? sourcePath.slice(0, sourcePath.lastIndexOf("/")) : "";
+  const dir = vaultDirname(sourcePath);
   const existingPaths = new Set(app.vault.getFiles().map((f) => f.path));
   return { kind: "create", path: uniqueStubPath(dir, base, existingPaths), content: serializeStub({ id: doc.id, title: doc.title }) };
 }

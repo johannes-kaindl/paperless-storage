@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Suche, Stub-Plan, Titelabgleich und Cache-Plan sind dieselben Funktionen, die Suchdialog und Paletten-Befehle rufen. Keine Antwort traegt den
  *  Token, die Server-Adresse oder Text, den der Server zu einem Fehler mitschickt. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte. */
 import { isInFolder } from "../../../kit/folder-scope";
-import { normalizeRelPath } from "../../../kit/rel-path";
+import { baseName, normalizeRelPath } from "../../../kit/rel-path";
 import { OWN_CACHE_NAME } from "../core/cache-policy";
+import { replacedSince } from "./cache";
 import type { App, Plugin, TFile } from "obsidian";
 import { cliScopeFiles, cliTargetLabel, cliTargetNote, registerCliActions, type CliAction, type CliCall, type CliRegistration, type CliTarget } from "../../../kit-obsidian/cli-actions";
 import { realClock, type ClockPort } from "../../../kit-obsidian/clock";
@@ -290,7 +291,7 @@ export function paperlessStorageCliActions(host: PaperlessCliHost, clock: ClockP
     },
     {
       name: "clear-cache",
-      description: 'The command "Clear document cache": move the files the plugin cached (<id>.pdf, <id>-original.pdf and their checksum files, directly in the cache folder of the settings) to the trash, as Obsidian is set up to delete. Other files stay. Documents are downloaded again the next time they are shown. Needs the switch delete.',
+      description: 'The command "Clear document cache": move the files the plugin cached (<id>.pdf and <id>-original.pdf that have a checksum file next to them, plus those files, directly in the cache folder of the settings) to the trash, as Obsidian is set up to delete. Other files stay, also a PDF of your own with a number as its name. Documents are downloaded again the next time they are shown. Needs the switch delete.',
       writes: true,
       dryRun: true,
       confirm: "delete",
@@ -307,8 +308,13 @@ export function paperlessStorageCliState(host: PaperlessCliHost): Record<string,
   // Zählt selbst: der Zustand ist synchron (Kit `cli-actions`), `clearPlan()` nicht. Dieselbe Auswahl wie dort: eigener Name, direkt im Ordner.
   const folder = normalizeRelPath(resolveCacheFolder(s).trim(), { absolute: "strip", allowEmpty: true });
   // `isInFolder` vergleicht in NFC wie `clearPlan` (Umlaut-Ordner auf der Platte in NFD).
-  const inCache = !folder.ok || folder.path === "" ? [] : host.app.vault.getFiles().filter((f) =>
-    isInFolder(f.path, folder.path, { recursive: false }) && OWN_CACHE_NAME.test(f.path.slice(f.path.lastIndexOf("/") + 1)));
+  const direct = !folder.ok || folder.path === "" ? [] : host.app.vault.getFiles().filter((f) => isInFolder(f.path, folder.path, { recursive: false }));
+  // Nur mit Prüfsummen-Datei daneben (Nachweis wie in `PaperlessCache`; ob sie eine eigene ist, liest erst `clearPlan`).
+  const sidecars = new Map(direct.filter((f) => f.path.endsWith(".json")).map((f) => [f.path.slice(0, -".json".length), f]));
+  const inCache = direct.filter((f) => {
+    const sidecar = sidecars.get(f.path.slice(0, -".pdf".length));
+    return OWN_CACHE_NAME.test(baseName(f.path)) && sidecar !== undefined && !replacedSince(f, sidecar);
+  });
   return {
     configured: isConfigured(s),
     server_url_set: s.serverUrl.trim() !== "",

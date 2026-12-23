@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Paperless Storage (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). */
 export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   notConfigured: "Paperless Storage is not set up yet — open the plugin settings.",
@@ -38,6 +38,8 @@ export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   "notice.openSettingsManually": "Paperless storage: open the settings yourself, under Community plugins.",
   "notice.connected": "Paperless storage: connected, the server answered.",
   "notice.unreachable": "Paperless storage: the server is unreachable. Check the URL and your connection.",
+  "notice.cacheKept": "Paperless storage: a file the plugin did not create was in the place of a cached document. It is kept: {0} is now {1}.",
+  "notice.tokenConflict": "The keychain holds two different paperless tokens for this vault. Enter the token again in the settings.",
   "notice.embedsUnavailable": "Paperless storage: embeds unavailable in this Obsidian version.",
   "notice.cacheCleared": "Paperless storage: {0} cached file(s) removed.",
   "notice.cacheFolderMissing": "Paperless storage: nothing removed. The cache folder \"{0}\" does not exist.",
@@ -100,6 +102,8 @@ export const PAPERLESS_STORAGE_STRINGS_DE: Record<string, string> = {
   "notice.openSettingsManually": "Paperless Storage: bitte öffne die Einstellungen selbst, unter Community-Plugins.",
   "notice.connected": "Paperless Storage: verbunden, der Server hat geantwortet.",
   "notice.unreachable": "Paperless Storage: der Server ist nicht erreichbar. Prüfe die URL und deine Verbindung.",
+  "notice.cacheKept": "Paperless Storage: An der Stelle eines zwischengespeicherten Dokuments lag eine Datei, die das Plugin nicht angelegt hat. Sie bleibt erhalten: {0} heißt jetzt {1}.",
+  "notice.tokenConflict": "Im Schlüsselbund liegen für diesen Vault zwei verschiedene paperless-Token. Gib den Token in den Einstellungen neu ein.",
   "notice.embedsUnavailable": "Paperless Storage: Einbettungen sind in dieser Obsidian-Version nicht verfügbar.",
   "notice.cacheCleared": "Paperless Storage: {0} zwischengespeicherte Datei(en) entfernt.",
   "notice.cacheFolderMissing": "Paperless Storage: nichts entfernt. Den Cache-Ordner „{0}“ gibt es nicht.",

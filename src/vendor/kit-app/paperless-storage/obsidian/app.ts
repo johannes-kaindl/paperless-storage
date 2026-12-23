@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, type App, type Plugin, MarkdownView, type Editor } from "obsidian";
@@ -6,22 +6,25 @@ import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { mergeSettings } from "../../../kit/settings";
 import { t } from "../../../kit/i18n";
 import { loadSecretValue, persistSecretValue } from "../../../kit/secret-value";
+import { createDeviceStore, type DeviceValue } from "../../../kit-obsidian/device-store";
 import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import type { ConnectionTestResult } from "../../../kit-obsidian/connection-test-setting";
 import { obsidianSecretStore } from "../../../kit-obsidian/secrets";
+import { adoptLinkedSecret, ensureVaultSalt, secretIdWithin } from "../../../kit-obsidian/secret-link";
 import {
   DEFAULT_SETTINGS,
   isConfigured,
   resolveCacheFolder,
   API_TOKEN_SECRET_ID,
+  PLUGIN_ID,
   type PaperlessSettings,
   paperlessConfig,
 } from "../core/settings";
 import { searchRequest } from "../../../kit/paperless-api";
 import { PaperlessHttpError, describePaperlessError } from "../../../kit/paperless-api";
 import { obsidianTransport } from "./http";
-import { ManagedCacheFolder } from "../../../kit-obsidian/managed-cache-folder";
+import { PaperlessCache } from "./cache";
 import { OWN_CACHE_NAME } from "../core/cache-policy";
 import { registerPaperlessEmbed } from "./embed";
 import { PaperlessFileView, VIEW_TYPE_PAPERLESS } from "./file-view";
@@ -38,15 +41,23 @@ export class PaperlessStorageController {
   cli: CliRegistration | null = null;
   private settingTab: PaperlessSettingTab | null = null;
   private folderHide: FolderHideHandle | null = null;
+  /** Der Wert, der zuletzt sicher im Schlüsselbund lag; nur ein anderer wird geschrieben. */
+  private storedToken: string | null = null;
+  /** Die Kennung, unter der dieses Gerät den Token zuletzt hatte: kommt per Sync ein anderes Vault-Salz, ist sie die einzige Spur. */
+  private readonly lastTokenId: DeviceValue<string | null>;
   private readonly app: App;
 
   constructor(private readonly plugin: Plugin) {
     this.app = plugin.app;
+    this.lastTokenId = createDeviceStore(plugin.app, PLUGIN_ID).value<string | null>("token-id", { fallback: null, parse: (raw) => (typeof raw === "string" && raw !== "" ? raw : undefined) });
   }
 
   /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
   reloadSettings(data: Record<string, unknown>): void {
-    const { settings } = this.readSettings(data);
+    // Ein Stand ohne Salz (ältere Fassung auf dem anderen Gerät) nimmt die eigene Kennung nicht weg.
+    const own = this.settings;
+    const known = typeof data.vaultSalt === "string" && data.vaultSalt !== "";
+    const { settings } = this.readSettings(known ? data : { ...data, vaultSalt: own.vaultSalt, secretId: own.secretId, previousSecretId: own.previousSecretId });
     this.settings = settings;
     this.folderHide?.update(resolveCacheFolder(this.settings), this.settings.hideCacheFolder);
     this.settingTab?.update();
@@ -60,10 +71,58 @@ export class PaperlessStorageController {
     // Vault-Sync). Ein Altwert wird beim ersten Laden hinuebergehoben und in der Datei geleert; im Speicher
     // steht er weiter unter `settings.apiToken`, die Netzwege aendern sich nicht. Nimmt der Schluesselbund
     // den Wert nicht an, bleibt er in data.json (kein stiller Verlust).
-    const tokenLoad = loadSecretValue(settings.apiToken, obsidianSecretStore(this.app), API_TOKEN_SECRET_ID);
+    const store = obsidianSecretStore(this.app);
+    const salt = ensureVaultSalt(settings.vaultSalt);
+    settings.vaultSalt = salt.salt;
+    // Der Eintrag unter der früheren festen Kennung zieht unter die des Vaults; er bleibt stehen (`adoptLinkedSecret`).
+    const fixed = secretIdWithin(PLUGIN_ID, "api-token", salt.salt);
+    const remembered = this.lastTokenId.get();
+    // Übernimmt die gemerkte Kennung dieses Geräts; die neue Verknüpfung muss gespeichert werden, sonst gewinnt beim nächsten Start ein alter Eintrag.
+    let fromRemembered = false;
+    if (remembered !== null && remembered !== fixed && !this.hasSecret(fixed) && this.hasSecret(remembered) && adoptLinkedSecret(store, { linked: remembered, fixed }).state === "adopted") {
+      settings.secretId = fixed;
+      fromRemembered = true;
+    }
+    const linked = settings.secretId !== "" ? settings.secretId : this.hasSecret(API_TOKEN_SECRET_ID) ? API_TOKEN_SECRET_ID : "";
+    const adopted = adoptLinkedSecret(store, { linked, fixed, previous: settings.previousSecretId });
+    settings.secretId = adopted.id;
+    settings.previousSecretId = adopted.previous;
+    const tokenLoad = loadSecretValue(settings.apiToken, store, adopted.id || fixed);
+    // Zwei Werte, von denen nur einer weitergeführt wird (auch ein abweichender aus data.json), werden gemeldet.
+    if (adopted.state === "conflict" || tokenLoad.conflict) new Notice(t("notice.tokenConflict"), 10000);
     settings.apiToken = tokenLoad.value;
+    // Leer gelesen (auch: unlesbar) gilt als Stand: sonst löschte das nächste Speichern den Eintrag.
+    this.storedToken = tokenLoad.state === "keychain" || tokenLoad.state === "cleaned" || tokenLoad.state === "migrated" || tokenLoad.state === "empty" ? tokenLoad.value : null;
+    const usedId = tokenLoad.state === "migrated" ? fixed : adopted.id || fixed;
+    if (tokenLoad.value !== "" && this.storedToken !== null && usedId !== API_TOKEN_SECRET_ID) this.lastTokenId.set(usedId);
+    if (tokenLoad.state === "migrated") settings.secretId = fixed;
     if (tokenLoad.error !== undefined) console.warn(`[paperless-storage] API token stays in data.json — ${tokenLoad.error}`);
-    return { settings, dirty: tokenLoad.dirty };
+    return { settings, dirty: tokenLoad.dirty || salt.changed || adopted.changed || fromRemembered };
+  }
+
+  private hasSecret(id: string): boolean {
+    try {
+      return (obsidianSecretStore(this.app).get(id) ?? "") !== "";
+    } catch {
+      // Unlesbar: als vorhanden führen, `adoptLinkedSecret` lässt die Verknüpfung dann stehen.
+      return true;
+    }
+  }
+
+  /** Die Kennung, unter die die Geheimnis-Zeile schreibt. */
+  tokenSecretId(): string {
+    const salt = ensureVaultSalt(this.settings.vaultSalt);
+    this.settings.vaultSalt = salt.salt;
+    return secretIdWithin(PLUGIN_ID, "api-token", salt.salt);
+  }
+
+  /** Der Nutzer hat den Token in der Zeile gesetzt oder geleert: ab jetzt gilt nur die Kennung des Vaults, die alte wird nicht mehr übernommen. */
+  async setToken(value: string): Promise<void> {
+    this.settings.apiToken = value;
+    this.settings.secretId = this.tokenSecretId();
+    this.settings.previousSecretId = "";
+    this.storedToken = null;
+    await this.saveSettings();
   }
 
   async load(): Promise<void> {
@@ -71,7 +130,7 @@ export class PaperlessStorageController {
     this.settings = loaded.settings;
     if (loaded.dirty) await this.saveSettings();
 
-    const cache = new ManagedCacheFolder(this.app, { folder: () => resolveCacheFolder(this.settings), extensions: ["pdf"], ownName: (name) => OWN_CACHE_NAME.test(name) });
+    const cache = new PaperlessCache(this.app, { folder: () => resolveCacheFolder(this.settings), extensions: ["pdf"], ownName: (name) => OWN_CACHE_NAME.test(name) }, (from, to) => { new Notice(t("notice.cacheKept", from, to), 10000); });
     const deps = {
       app: this.app,
       transport: obsidianTransport(),
@@ -219,9 +278,21 @@ export class PaperlessStorageController {
     // Token in den Schluesselbund, data.json ohne ihn; im Speicher bleibt er (nur Zeilenumbrueche
     // entfernt, wie der Schluesselbund es tut). Verweigert der Schluesselbund den Wert, bleibt er in
     // data.json (Klartext mit Warnung, kein stiller Verlust).
-    const stored = persistSecretValue(this.settings.apiToken, obsidianSecretStore(this.app), API_TOKEN_SECRET_ID);
-    this.settings.apiToken = stored.value;
-    if (stored.error !== undefined) console.warn(`[paperless-storage] API token ${stored.state === "kept" ? "stays in data.json" : "could not be updated"} — ${stored.error}`);
-    await this.plugin.saveData({ ...this.settings, apiToken: stored.persisted });
+    // Ein unveränderter Token wird nicht geschrieben: sonst löschte ein Speichern mit leer gelesenem Feld den Eintrag.
+    let persisted = "";
+    if (this.settings.apiToken !== this.storedToken) {
+      const fixed = this.tokenSecretId();
+      const stored = persistSecretValue(this.settings.apiToken, obsidianSecretStore(this.app), fixed);
+      this.settings.apiToken = stored.value;
+      persisted = stored.persisted;
+      if (stored.error !== undefined) console.warn(`[paperless-storage] API token ${stored.state === "kept" ? "stays in data.json" : "could not be updated"} — ${stored.error}`);
+      else {
+        this.storedToken = stored.value;
+        this.settings.secretId = fixed;
+        if (stored.value === "") this.lastTokenId.clear();
+        else this.lastTokenId.set(fixed);
+      }
+    }
+    await this.plugin.saveData({ ...this.settings, apiToken: persisted });
   }
 }

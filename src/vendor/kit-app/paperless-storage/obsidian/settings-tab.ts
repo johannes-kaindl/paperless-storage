@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Einstellungs-Tab ist deklarativ: `getSettingDefinitions()` ist die einzige Definition, der Host
 // zeichnet daraus (Floor 1.15.1, kein `display()`). Die Seite kommt aus der Kit-Übersicht (Einstellungs-
 // Angleichung Runde 2): Fachbereich „Dokumente“, dann Ablage und Verbindung. API-Token, Ordner-Ausblenden und
@@ -11,7 +11,7 @@ import {
   type SettingDefinitionItem,
 } from "obsidian";
 import type { PaperlessSettings } from "../core/settings";
-import { API_TOKEN_SECRET_ID, isConfigured, PLUGIN_ID, resolveCacheFolder, DEFAULT_SETTINGS } from "../core/settings";
+import { isConfigured, PLUGIN_ID, resolveCacheFolder, DEFAULT_SETTINGS } from "../core/settings";
 import { createConnectionTest, type ConnectionTestResult } from "../../../kit-obsidian/connection-test-setting";
 import { folderHideSettingDefinition } from "../../../kit-obsidian/folder-hide";
 import { obsidianSecretStore, secretStorageAvailable } from "../../../kit-obsidian/secrets";
@@ -21,6 +21,8 @@ import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { getLang, t } from "../../../kit/i18n";
 
 export interface SettingsHost {
+  tokenSecretId(): string;
+  setToken(value: string): Promise<void>;
   settings: PaperlessSettings;
   saveSettings(): Promise<void>;
   /** Wendet den aktuellen hideCacheFolder-Zustand sofort an (kein Neustart nötig). */
@@ -109,12 +111,11 @@ export class PaperlessSettingTab extends PluginSettingTab {
             name: t("settings.token"),
             desc: t("settings.token.desc"),
             store: secretStorageAvailable(this.app) ? obsidianSecretStore(this.app) : null,
-            id: API_TOKEN_SECRET_ID,
+            id: this.host.tokenSecretId(),
             value: () => this.host.settings.apiToken,
             onChange: async (value) => {
               const wasConfigured = isConfigured(this.host.settings);
-              this.host.settings.apiToken = value;
-              await this.host.saveSettings();
+              await this.host.setToken(value);
               this.connectionTest.reset();
               // Der Schlüsselbund hat den Wert erst beim Verlassen des Felds: erst dann kann sich das Warnzeichen ändern.
               if (wasConfigured !== isConfigured(this.host.settings)) refreshSettingsTab(this);

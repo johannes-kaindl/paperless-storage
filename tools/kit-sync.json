@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.160.1"
+      "ref": "0.164.0"
     },
     "code-kit": {
-      "ref": "0.131.0"
+      "ref": "0.133.0"
     }
   },
   "targets": [
@@ -63,9 +63,17 @@
       "modules": [
         "folder-suggest",
         "non-utf8-linkers",
-        "external-settings"
+        "external-settings",
+        "device-store",
+        "secret-link"
       ],
-      "vendorJson": "src/vendor/kit"
+      "vendorJson": "src/vendor/kit",
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "../kit/"
+        ]
+      ]
     },
     {
       "dir": "src/vendor/kit-obsidian",
@@ -101,7 +109,7 @@
         "shared-settings",
         "desktop-require",
         "safe-redirect-request",
-    "main-markdown-view"
+        "main-markdown-view"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -219,7 +227,8 @@
         "settings-tab",
         "stub-name",
         "stub-plan",
-        "title-sync-runner"
+        "title-sync-runner",
+        "cache"
       ],
       "rewrite": [
         [

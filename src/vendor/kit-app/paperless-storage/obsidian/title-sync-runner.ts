@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.160.1, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Fuehrt den Befehl "Synchronize document titles" aus: alle .paperless-Stubs im Vault
 // lesen, aktuelle Titel vom Server holen, das reine planTitleSync() (core/title-sync.ts)
 // entscheiden lassen, dann per app.fileManager.renameFile umbenennen — Obsidian zieht
 // darueber alle Links im Vault selbst nach (Spec §3.6).
 
+import { vaultDirname } from "../../../pure/vault-path";
 import { Notice, type App, type TFile } from "obsidian";
 import { parseStub, serializeStub, uniqueStubPath, StubParseError, type DocumentStub } from "../core/stub";
 import { stubBaseName } from "./stub-name";
@@ -127,7 +128,7 @@ export async function collectTitleChanges(deps: Pick<TitleSyncDeps, "app" | "tra
 /** Der Pfad, unter dem ein Stub nach Plan stehen wird: Name aus dem neuen Titel im selben Ordner, frei gegen `existing`
  *  (der eigene alte Pfad zaehlt nicht als belegt). */
 export function renameTarget(app: App, plan: RenamePlan, existing: ReadonlySet<string>): string {
-  const dir = plan.path.includes("/") ? plan.path.slice(0, plan.path.lastIndexOf("/")) : "";
+  const dir = vaultDirname(plan.path);
   const others = new Set(existing);
   others.delete(plan.path);
   return uniqueStubPath(dir, stubBaseName(app, plan.newTitle), others);
