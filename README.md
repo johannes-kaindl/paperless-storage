@@ -2,7 +2,7 @@
 
 **Embed documents from your [paperless-ngx](https://docs.paperless-ngx.com/) instance directly in your notes — read in the flow of your writing, not through a link.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/paperless-storage?label=release)](https://github.com/johannes-kaindl/paperless-storage/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20·%20desktop%20%26%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/paperless-storage?label=release)](https://github.com/johannes-kaindl/paperless-storage/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.16.2%2B%20·%20desktop%20%26%20mobile-7c3aed)
 
 > 🇬🇧 English · [🇩🇪 Deutsch](https://github.com/johannes-kaindl/paperless-storage/blob/main/README.de.md)
 
@@ -21,7 +21,7 @@ paperless-ngx can generate public share links for a document, but a link like th
 
 ## Requirements
 
-- **Obsidian 1.15.1+**, desktop and mobile. The plugin caches through the vault API, sends requests with your API token on desktop over Node's `https`/`http` (so that a redirect to another server cannot take the token along; a system proxy is not used there) and on mobile over Obsidian's `requestUrl`, and displays documents in Obsidian's built-in PDF viewer — all of which exist on mobile too.
+- **Obsidian 1.16.2+**, desktop and mobile. The plugin caches through the vault API, sends requests with your API token on desktop over Node's `https`/`http` (so that a redirect to another server cannot take the token along; a system proxy is not used there) and on mobile over Obsidian's `requestUrl`, and displays documents in Obsidian's built-in PDF viewer — all of which exist on mobile too.
 - A reachable **paperless-ngx** instance and an **API token** for it (created under paperless' own settings).
 
 ## Install

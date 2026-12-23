@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs: cached copies of displayed documents are stored in the vault, desktop requests with your token use Node's https/http instead of requestUrl, and changed documents are fetched again automatically.
+
 ## [0.10.3] — 2026-12-22
 
 ### Changed
