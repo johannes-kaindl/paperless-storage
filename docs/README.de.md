@@ -26,7 +26,7 @@ Als Nächstes:
 
 - Ein Klick auf die `.paperless`-Datei im Dateibaum öffnet das Dokument in einem eigenen Tab.
 - **Paperless Storage: Synchronize document titles** ausführen, nachdem du Dokumente in paperless umbenannt hast — der Befehl benennt die Stub-Dateien passend um. Obsidian zeigt dabei je Umbenennung ggf. „Interne Links aktualisieren?"; bestätige den Dialog, der Befehl wartet darauf.
-- **Paperless Storage: Clear document cache** entfernt die heruntergeladenen PDFs samt Prüfsummen-Dateien (beim nächsten Anzeigen werden sie neu geladen). Ein in paperless geändertes Dokument wird von selbst neu geholt.
+- **Paperless Storage: Clear document cache** entfernt die vom Plugin gecachten PDFs, neben denen ihre Prüfsummen-Datei liegt, samt diesen Dateien (beim nächsten Anzeigen werden sie neu geladen). Alles andere bleibt, auch eigene PDFs. Ein in paperless geändertes Dokument wird von selbst neu geholt; eine Datei, die das Plugin dort nicht angelegt hat, wird vorher in `<name> (kept).pdf` umbenannt.
 
 Heruntergeladene PDFs liegen im Cache-Ordner (Standard `_paperless-storage/` im Vault-Wurzelordner). Ein einmal geöffnetes Dokument bleibt offline lesbar. Ist der Server erreichbar, vergleicht jede Anzeige die Prüfsumme des Dokuments und holt ein geändertes neu; **Clear document cache** erzwingt einen frischen Download.
 
