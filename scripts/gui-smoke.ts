@@ -110,6 +110,10 @@ const PUNKTE = [
   "13. Suche und Einfügen: der Befehl setzt das Embed eines gefundenen Dokuments in die Notiz",
   "14. Der Zugang des Laufs steht weder in data.json noch im Vault noch im Schlüsselbund der Instanz",
   "15. Ein vorhandenes Token im Schlüsselbund der Instanz (Stand vor einem Update) wird nach dem Neuladen gelesen",
+  "16. Text als Notiz holen legt die Notiz neben der .paperless-Datei an und öffnet sie",
+  "17. Zweiter Lauf ohne Änderung schreibt nichts",
+  "18. Von Hand Geändertes wird nur nach Bestätigung überschrieben (Abbrechen lässt es)",
+  "19. Nach dem Überschreiben liegt der alte Stand bereit, auch nach dem Umbenennen der Notiz",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -1122,6 +1126,87 @@ async function main(): Promise<void> {
         `data.json: ${ablage.inData} · Schlüsselbund der Instanz: ${ablage.imBund} · Dateien im Vault mit dem Token: ${dateienMitToken.length}` +
           (dateienMitToken.length ? ` (${dateienMitToken.join(", ")})` : ""),
       );
+    }
+
+    // --- 16.–19. „Text als Notiz holen“ (nur gegen den Demo-Server: er kennt Text und Namen von Dokument 101) ----------
+    if (demo) {
+      const STUB = "_pls-textnote.paperless";
+      const NOTIZ = "_pls-textnote.md";
+      const befehl = `app.commands.executeCommandById("${PLUGIN_ID}:fetch-text-note")`;
+      const dialog = `document.querySelector(".modal-container .modal")`;
+      await cdp.evaluate(`
+        for (const p of ["${STUB}", "${NOTIZ}"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f, true); }
+        const f = await app.vault.create("${STUB}", JSON.stringify({ id: 101, title: "Acme Consulting" }));
+        await app.workspace.getLeaf(false).openFile(f);
+        return true;
+      `);
+      const rufe = async (): Promise<void> => {
+        await cdp.evaluate(`
+          document.querySelectorAll(".notice").forEach((n) => n.remove());
+          await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath("${STUB}"));
+          ${befehl};
+          await new Promise((r) => setTimeout(r, 1500));
+          return true;
+        `);
+      };
+      const stand = (): Promise<{ text: string; meldung: string; dialog: string; aktiv: string }> => cdp.evaluate(`
+        const f = app.vault.getAbstractFileByPath("${NOTIZ}");
+        return { text: f ? await app.vault.adapter.read("${NOTIZ}") : "", meldung: [...document.querySelectorAll(".notice")].map((n) => n.textContent).join(" | "),
+          dialog: ${dialog}?.textContent ?? "", aktiv: app.workspace.getActiveFile()?.path ?? "" };
+      `);
+      await rufe();
+      const eins = await stand();
+      record("16. Text als Notiz holen legt die Notiz neben der .paperless-Datei an und öffnet sie",
+        /paperless-id: ?"?101/.test(eins.text) && eins.text.includes("ACME") && eins.text.includes("Invoice") && eins.aktiv === NOTIZ,
+        `aktiv: ${eins.aktiv} · Meldung: ${eins.meldung} · Notiz: ${JSON.stringify(eins.text.slice(0, 400))}`);
+      await rufe();
+      const zwei = await stand();
+      record("17. Zweiter Lauf ohne Änderung schreibt nichts", zwei.text === eins.text && eins.text !== "" && zwei.dialog === "" && /up to date|aktuell/.test(zwei.meldung),
+        `gleich: ${zwei.text === eins.text} · Meldung: ${zwei.meldung}`);
+      const HAND = "Von Hand ergänzt.";
+      await cdp.evaluate(`
+        const f = app.vault.getAbstractFileByPath("${NOTIZ}");
+        await app.vault.process(f, (t) => t.replace(/(\\n---\\n)/, "$1\\n${HAND}\\n"));
+        await new Promise((r) => setTimeout(r, 800));
+        return true;
+      `);
+      const geaendert = (await stand()).text;
+      await rufe();
+      const frage = await stand();
+      const klick = (nr: string): Promise<boolean> => cdp.evaluate(`
+        const knoepfe = [...(${dialog}?.querySelectorAll("button") ?? [])];
+        const ziel = knoepfe.find((b) => ${nr}.test(b.textContent ?? ""));
+        ziel?.click();
+        await new Promise((r) => setTimeout(r, 1500));
+        return !!ziel;
+      `);
+      const abgebrochen = await klick("/cancel|abbrechen/i");
+      const nachAbbruch = await stand();
+      record("18. Von Hand Geändertes wird nur nach Bestätigung überschrieben (Abbrechen lässt es)",
+        geaendert.includes(HAND) && frage.dialog !== "" && frage.text === geaendert && abgebrochen && nachAbbruch.text === geaendert,
+        `Dialog: ${JSON.stringify(frage.dialog.slice(0, 200))} · Abbrechen: ${abgebrochen} · unverändert: ${nachAbbruch.text === geaendert}`);
+      await rufe();
+      const bestaetigt = await klick("/overwrite|überschreiben/i");
+      const nachOk = await stand();
+      // Umbenennen: die Stände hängen am Pfad und müssen mitziehen.
+      const staende = await cdp.evaluate<string>(`
+        const f = app.vault.getAbstractFileByPath("${NOTIZ}");
+        await app.fileManager.renameFile(f, "_pls-textnote-neu.md");
+        await new Promise((r) => setTimeout(r, 1500));
+        await app.workspace.getLeaf(false).openFile(f);
+        app.commands.executeCommandById("${PLUGIN_ID}:file-versions");
+        await new Promise((r) => setTimeout(r, 1500));
+        const text = ${dialog}?.textContent ?? "";
+        ${dialog}?.parentElement?.querySelector(".modal-close-button")?.click();
+        return text;
+      `);
+      record("19. Nach dem Überschreiben liegt der alte Stand bereit, auch nach dem Umbenennen der Notiz",
+        bestaetigt && !nachOk.text.includes(HAND) && nachOk.text !== "" && /\d{1,2}[:.]\d{2}/.test(staende),
+        `bestätigt: ${bestaetigt} · Handtext weg: ${!nachOk.text.includes(HAND)} · Fenster: ${JSON.stringify(staende.slice(0, 200))}`);
+      await cdp.evaluate(`
+        for (const p of ["${STUB}", "${NOTIZ}", "_pls-textnote-neu.md"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f, true); }
+        return true;
+      `);
     }
 
     // --- 15. Ein vorhandenes Token bleibt nach dem Neuladen lesbar --------------

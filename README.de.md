@@ -16,6 +16,7 @@ paperless-ngx kann öffentliche Freigabe-Links für ein Dokument erzeugen, aber 
 
 - **PDF-Einbettung in der Notiz** — `![[Mietvertrag.paperless]]` rendert das Dokument direkt in der Notiz, über Obsidians eigenen PDF-Betrachter (scrollbar, zoombar, kein mitgelieferter Renderer).
 - **Befehl „Insert document"** (Befehlspalette, bei geöffneter Notiz) öffnet eine Suche über deine paperless-Bibliothek und setzt die Einbettung an der Cursorposition ein.
+- **Text als Notiz holen** (Befehl oder Dateimenü einer `.paperless`-Datei) legt eine Notiz mit dem von paperless erkannten Text an, dazu Schlagworte, Korrespondent, Dokumenttyp und Datum als Eigenschaften. Ein weiterer Lauf aktualisiert die Notiz; hast du sie geändert, wirst du vorher gefragt. Das Konto braucht Leserechte für Dokumente und, damit die Namen erscheinen, für Schlagworte, Korrespondenten und Dokumenttypen. Der Text liegt danach als Klartext in deinem Vault und damit in Sync, Sicherungen und Suchindex; vor dem Überschreiben wird der bisherige Stand im Plugin-Ordner gesichert, „Stände dieser Datei anzeigen“ holt ihn zurück.
 - **In eigenem Tab öffnen** — ein Klick auf eine `.paperless`-Datei im Dateibaum öffnet das Dokument wie jede andere Datei, nicht nur als Einbettung.
 - **Titel-Abgleich** — der Befehl „Synchronize document titles“ benennt Stub-Dateien nach dem aktuellen Dokumenttitel auf dem Server um.
 - **Lokaler Cache** — heruntergeladene PDFs liegen im Vault, ein einmal geöffnetes Dokument bleibt also offline lesbar; ein Befehl leert den Cache bei Bedarf.

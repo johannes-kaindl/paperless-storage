@@ -98,6 +98,13 @@ export async function startDemoServer(port: number, token: string = DEMO_TOKEN):
       json({ count: hits.length, results: hits.map((d) => ({ id: d.id, title: d.title })) });
       return;
     }
+    const named = /^\/api\/(tags|correspondents|document_types)\/$/.exec(url.pathname);
+    if (named) {
+      const names: Record<string, Record<number, string>> = { tags: { 1: "Demo", 2: "Invoice" }, correspondents: { 1: "ACME" }, document_types: { 1: "Letter" } };
+      const results = (url.searchParams.get("id__in") ?? "").split(",").map(Number).flatMap((id) => (names[named[1]!]![id] ? [{ id, name: names[named[1]!]![id] }] : []));
+      json({ count: results.length, results });
+      return;
+    }
     const m = /^\/api\/documents\/(\d+)\/(preview\/|download\/)?$/.exec(url.pathname);
     const doc = m ? DEMO_DOCUMENTS.find((d) => d.id === Number(m[1])) : undefined;
     if (!m || !doc) {
@@ -109,7 +116,7 @@ export async function startDemoServer(port: number, token: string = DEMO_TOKEN):
       res.writeHead(200, { "content-type": "application/pdf" }).end(makePdf(doc.lines));
       return;
     }
-    json({ id: doc.id, title: doc.title, created: "2026-01-01", versions: [{ id: doc.id, is_root: true, checksum: checksums.get(doc.id) ?? `demo-${doc.id}` }] });
+    json({ id: doc.id, title: doc.title, created: "2026-01-01", content: doc.lines.join("\n"), tags: [1, 2], correspondent: 1, document_type: 1, versions: [{ id: doc.id, is_root: true, checksum: checksums.get(doc.id) ?? `demo-${doc.id}` }] });
   });
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
   // `port` 0 heisst: das Betriebssystem waehlt — die Adresse nennt den tatsaechlichen Port.
