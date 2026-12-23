@@ -45,7 +45,7 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DEMO_TOKEN, startDemoServer, type DemoServer } from "./demo-paperless.js";
+import { DEMO_DOCUMENTS, DEMO_TOKEN, startDemoServer, type DemoServer } from "./demo-paperless.js";
 import { SCHLUESSELBUND_DIENST, zugangAusSchluesselbund, zugangAusUmgebung, type Security, type Zugang } from "./smoke-zugang.js";
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
 // importiert, nicht vendored: sie ist plugin-neutral und lief zuvor byte-identisch in
@@ -101,7 +101,8 @@ const PUNKTE = [
   "7b. Die Hilfe-Zeile steht als erste Zeile im Tab, mit Text-Knopf und Icon-Knopf",
   "8a. Kein liegen gebliebener Smoke-Cache-Ordner aus einem abgebrochenen Vorlauf",
   "8. Cache-Leeren ruft fileManager.trashFile (Papierkorb-Einstellung des Nutzers)",
-  "8c. Cache-Leeren: eigene Dateien (<id>.pdf, <id>-original.pdf) weg, fremdes PDF bleibt",
+  "8c. Cache-Leeren: angelegte Dateien (mit Prüfsummen-Datei) weg; fremdes PDF und eigenes 12.pdf ohne Prüfsummen-Datei bleiben",
+  "8d. Stub 12 über eigenem 12.pdf: die eigene Datei heißt danach 12 (kept).pdf, mit Hinweis",
   "10. Falsches Token: das Embed meldet die Ablehnung und zeigt kein PDF",
   "10b. Falsches Token: Meldung hat den Knopf Open settings und sagt nicht offline",
   "11. Server unerreichbar: das Embed zeigt das PDF aus dem Cache und sagt es",
@@ -817,7 +818,12 @@ async function main(): Promise<void> {
       if (existing) await app.vault.modifyBinary(existing, bytes);
       else await app.vault.createBinary(victimPath, bytes);
 
-      for (const n of ["7-original.pdf", "fremd.pdf"]) {
+      // Nachweis der angelegten Dateien ist die Prüfsummen-Datei daneben. "12.pdf" ist eine eigene Datei ohne Nachweis.
+      for (const stamm of ["7", "7-original"]) {
+        const sc = folder + "/" + stamm + ".json";
+        if (!app.vault.getAbstractFileByPath(sc)) await app.vault.create(sc, '{"checksum":"smoke"}\\n');
+      }
+      for (const n of ["7-original.pdf", "fremd.pdf", "12.pdf"]) {
         const pp = folder + "/" + n;
         if (!app.vault.getAbstractFileByPath(pp)) await app.vault.createBinary(pp, bytes);
       }
@@ -861,10 +867,46 @@ async function main(): Promise<void> {
     );
 
     record(
-      "8c. Cache-Leeren: eigene Dateien (<id>.pdf, <id>-original.pdf) weg, fremdes PDF bleibt",
-      trash.ok === true && JSON.stringify([...(trash.rest ?? [])].sort()) === JSON.stringify(["fremd.pdf"]),
+      "8c. Cache-Leeren: angelegte Dateien (mit Prüfsummen-Datei) weg; fremdes PDF und eigenes 12.pdf ohne Prüfsummen-Datei bleiben",
+      trash.ok === true && JSON.stringify([...(trash.rest ?? [])].sort()) === JSON.stringify(["12.pdf", "fremd.pdf"]),
       `übrig: ${JSON.stringify(trash.rest)}`,
     );
+
+    // --- 8d. Stub 12 über eigenem 12.pdf -------------------------------------
+    const PUNKT_8D = "8d. Stub 12 über eigenem 12.pdf: die eigene Datei heißt danach 12 (kept).pdf, mit Hinweis";
+    if (demo === null) {
+      bilanz.unmeasured(PUNKT_8D, "Gegenstelle ist keine Demo: Dokument 12 gibt es dort nicht sicher.");
+    } else {
+      DEMO_DOCUMENTS.push({ id: 12, title: "Smoke 12", lines: ["Smoke 12"] });
+      const eigen = "%PDF-1.4\n%% eigene Datei des Nutzers\n%%EOF\n";
+      const r = await cdp.evaluate<{ kept: string | null; neu: string | null; notices: string[] }>(`
+        const folder = ${JSON.stringify(SMOKE_CACHE_FOLDER)};
+        document.querySelectorAll(".notice").forEach((n) => n.remove());
+        const stubPath = folder + "-stub12.paperless";
+        const pfad = folder + "/12.pdf";
+        const bytes = new TextEncoder().encode(${JSON.stringify(eigen)}).buffer;
+        const da = app.vault.getAbstractFileByPath(pfad);
+        if (da) await app.vault.modifyBinary(da, bytes); else await app.vault.createBinary(pfad, bytes);
+        await app.vault.create(stubPath, JSON.stringify({ id: 12, title: "Smoke 12" }) + "\\n");
+        // Eigener Reiter, danach geschlossen: das Löschen des Stubs ließe sonst das Hauptblatt in seinen Verlauf zurückspringen (Punkt 10 liest das zuletzt aktive Blatt).
+        const blatt = app.workspace.getLeaf("tab");
+        await blatt.openFile(app.vault.getAbstractFileByPath(stubPath));
+        const bis = Date.now() + 15000;
+        while (Date.now() < bis && !app.vault.getAbstractFileByPath(folder + "/12 (kept).pdf")) await new Promise((r) => setTimeout(r, 150));
+        await new Promise((r) => setTimeout(r, 1000));
+        const lies = async (p) => (await app.vault.adapter.exists(p)) ? await app.vault.adapter.read(p) : null;
+        const out = { kept: await lies(folder + "/12 (kept).pdf"), neu: await lies(pfad),
+          notices: [...document.querySelectorAll(".notice")].map((n) => n.textContent) };
+        blatt.detach();
+        await app.vault.delete(app.vault.getAbstractFileByPath(stubPath));
+        return out;
+      `);
+      record(
+        PUNKT_8D,
+        r.kept === eigen && r.neu !== null && r.neu !== eigen && r.notices.some((n) => n.includes("12 (kept).pdf")),
+        `12 (kept).pdf trägt den alten Inhalt: ${r.kept === eigen} · 12.pdf neu: ${r.neu !== null && r.neu !== eigen} · Hinweis: „${r.notices.find((n) => n.includes("kept")) ?? "keiner"}“`,
+      );
+    }
 
     // --- 10./11. Falsches Token und unerreichbarer Server ---------------------
     // Beide Werte werden nur im Speicher getauscht (`smokeNetz` hält den Stand für das Aufräumen). Eigener, leerer
@@ -1042,7 +1084,7 @@ async function main(): Promise<void> {
         let eintrag = null;
         const bis = Date.now() + 15000;
         while (Date.now() < bis && !(eintrag = document.querySelector(".prompt .suggestion-item"))) await new Promise((r) => setTimeout(r, 150));
-        if (!eintrag) { document.querySelector(".modal-close-button, .prompt-input")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return { befehl, treffer: false, embed: false, stub: false }; }
+        if (!eintrag) { document.querySelector(".modal-header-button, .prompt-input")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return { befehl, treffer: false, embed: false, stub: false }; }
         eintrag.click();
         let link = null;
         const bis2 = Date.now() + 8000;
@@ -1069,7 +1111,9 @@ async function main(): Promise<void> {
         await c.saveSettings();
         const token = c.settings.apiToken;
         const data = await app.vault.adapter.read(app.vault.configDir + "/plugins/${PLUGIN_ID}/data.json");
-        return { inData: data.includes(token), imBund: app.secretStorage?.getSecret?.(${JSON.stringify(SECRET_ID)}) === token };
+        // Alle Einträge: seit der Kennung je Vault liegt der Token unter einer Kennung je Vault, nicht mehr unter SECRET_ID.
+        const imBund = (app.secretStorage?.listSecrets?.() ?? []).some((i) => app.secretStorage.getSecret(i) === token);
+        return { inData: data.includes(token), imBund };
       `);
       const dateienMitToken = dateienMit(vaultInfo.basePath, ziel.apiToken);
       record(
@@ -1091,6 +1135,11 @@ async function main(): Promise<void> {
       app.secretStorage.setSecret(bund, ${JSON.stringify(alt)});
       try {
         await app.plugins.disablePlugin(id);
+        // Stand vor dem Update: data.json ohne Vault-Salz und Kennungen.
+        const dataPfad = app.vault.configDir + "/plugins/" + id + "/data.json";
+        const roh = JSON.parse(await app.vault.adapter.read(dataPfad));
+        delete roh.vaultSalt; delete roh.secretId; delete roh.previousSecretId;
+        await app.vault.adapter.write(dataPfad, JSON.stringify(roh, null, 2));
         await app.plugins.enablePlugin(id);
         await new Promise((r) => setTimeout(r, 1200));
         const token = app.plugins.plugins[id].controller.settings.apiToken;
