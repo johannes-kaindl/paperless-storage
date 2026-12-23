@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Clearing the cache now deletes only the files the plugin made itself, and a foreign file at a cache path is kept under a new name.
+
+### Changed
+
+- The API token is stored per vault.
+
 ## [0.10.4] — 2026-12-23
 
 ### Changed
