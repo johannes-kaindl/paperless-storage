@@ -1,3 +1,9 @@
+---
+plugin: paperless-storage
+bereich: internal
+summary: "Getrackter CDP-Treiber (npm run smoke:gui, Quelle scripts/gui-smoke.ts) gegen ein laufendes Obsidian."
+---
+
 # GUI-Smoke — paperless-storage
 
 Getrackter CDP-Treiber (`npm run smoke:gui`, Quelle `scripts/gui-smoke.ts`) gegen ein **laufendes** Obsidian. Erfüllt CORE-TEST-02 (b) — was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet. Prüft die Naht zum Host, die die vitest-Tests strukturell nicht sehen können: `embedRegistry`-Verhalten, Obsidians eigenen PDF-Viewer, echte Datei-Explorer-DOM-Mutationen.
