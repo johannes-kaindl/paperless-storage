@@ -1,6 +1,6 @@
 {
   "name": "paperless-storage",
-  "version": "0.10.5",
+  "version": "0.11.0",
   "description": "Embed documents from your paperless-ngx instance directly in your notes.",
   "author": "Johannes Kaindl",
   "keywords": [

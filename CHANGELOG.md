@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-23
+
 ### Added
 
 - “Get text as note” fetches the recognized text, tags, correspondent, type and date of one paperless document into a note; an edited note is only overwritten after you confirm.
