@@ -8,7 +8,7 @@
 
 > **Hinweis:** Diese Übersetzung folgt der englischen README. Bei Abweichungen gilt die englische Fassung.
 
-paperless-ngx kann öffentliche Freigabe-Links für ein Dokument erzeugen, aber so ein Link kennt keine Anmeldung — wer die URL hat, hat das Dokument, und sie stünde im Klartext in deiner Notiz (und in der Git-Historie deines Vaults). Für Steuerunterlagen, Verträge oder Arztbriefe ist das der falsche Handel. Dieses Plugin holt Dokumente stattdessen mit deinem **API-Token** und legt außer einer kleinen Stub-Datei nichts im Vault ab — und gibt nichts nach außen.
+paperless-ngx kann öffentliche Freigabe-Links für ein Dokument erzeugen, aber so ein Link kennt keine Anmeldung — wer die URL hat, hat das Dokument, und sie stünde im Klartext in deiner Notiz (und in der Git-Historie deines Vaults). Für Steuerunterlagen, Verträge oder Arztbriefe ist das der falsche Handel. Dieses Plugin holt Dokumente stattdessen mit deinem **API-Token** so steht in deiner Notiz nur die Einbettung einer kleinen Stub-Datei, und es gibt keinen öffentlichen Link. Von jedem angezeigten Dokument liegt eine Kopie im Cache im Vault.
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/hero.png" width="820" alt="Eine Obsidian-Notiz mit eingebettetem paperless-ngx-Dokument: der PDF-Betrachter zeigt die Vereinbarung zwischen zwei Absätzen"></p>
 
@@ -23,7 +23,7 @@ paperless-ngx kann öffentliche Freigabe-Links für ein Dokument erzeugen, aber 
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1+**, Desktop und Mobil (`isDesktopOnly: false` — das Plugin nutzt keine Node- oder Electron-API: es holt über Obsidians `requestUrl`, cacht über die Vault-API und zeigt Dokumente im eingebauten PDF-Betrachter).
+- **Obsidian 1.15.1+**, Desktop und Mobil (`isDesktopOnly: false` — das Plugin cacht über die Vault-API, schickt Anfragen mit deinem API-Token am Desktop über Nodes `https`/`http` (damit eine Weiterleitung auf einen anderen Server das Token nicht mitnimmt; ein System-Proxy wird dort nicht benutzt) und mobil über Obsidians `requestUrl`, und zeigt Dokumente im eingebauten PDF-Betrachter).
 - Eine erreichbare **paperless-ngx**-Instanz und ein **API-Token** dafür (in den Einstellungen von paperless selbst anzulegen).
 
 ## Installation
@@ -58,7 +58,7 @@ cd paperless-storage && npm install && npm run build
 3. Die Einbettung lädt das Dokument beim ersten Anzeigen herunter und legt es im Cache ab; danach rendert sie aus dem Cache, auch offline. Wurde das Dokument in paperless ersetzt oder neu verarbeitet, holt die nächste Anzeige die neue Fassung von selbst (das Plugin merkt sich die Prüfsumme des Dokuments neben dem gecachten PDF); **Clear document cache** erzwingt einen frischen Download.
 4. Ein Klick auf eine `.paperless`-Datei im Dateibaum öffnet sie in einem eigenen Tab, genau wie eine native Datei.
 5. **Synchronize document titles** benennt Stub-Dateien nach ihrem aktuellen Titel auf dem Server um.
-6. **Clear document cache** entfernt die vom Plugin heruntergeladenen Dokumente: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner samt ihren Prüfsummen-Dateien. Andere Dateien, auch eigene PDFs, bleiben.
+6. **Clear document cache** entfernt die vom Plugin heruntergeladenen Dokumente: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner samt ihren Prüfsummen-Dateien. Andere Dateien bleiben, auch eigene PDFs mit anderem Namen (ein eigenes PDF, das im Cache-Ordner so heißt, würde mit entfernt).
 
 ### So sieht es aus
 
@@ -127,7 +127,7 @@ $ obsidian paperless-storage:clear-cache format=json
 
 - **Warten:** `search` schickt eine Anfrage und wartet bis zu 30 Sekunden. `sync-titles` fragt den Server Dokument für Dokument und wartet **bis zu 240 Sekunden**; danach endet der Befehl mit einem Fehler und ohne Liste (mit `folder=` einengen). Lehnt der Server den Token für jedes Dokument ab oder ist er gar nicht erreichbar, endet der Befehl als Fehler; einzelne Dokumente, die nicht geprüft werden konnten, zählt die Antwort.
 - **`create-stub`** schreibt nur die `.paperless`-Datei, nie die Notiz: Die Antwort nennt die Einbettung, die dort hingehört (`data.embed`). Gibt es im Vault schon eine `.paperless`-Datei zu dieser ID, wird nichts angelegt und die Antwort nennt sie. Der Server wird nicht gefragt, `id=` und `title=` gelten wie angegeben (die Suche zeigt beide).
-- **`clear-cache`** entfernt nur die Dateien, die das Plugin gecacht hat: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner aus den Einstellungen, dazu ihre Prüfsummen-`.json`-Dateien. Alles andere bleibt (eigene PDFs, andere `.json`-Dateien, Unterordner). Gelöscht wird so, wie Obsidian eingestellt ist (Papierkorb des Systems, Ordner `.trash` oder endgültig).
+- **`clear-cache`** entfernt nur die Dateien, die das Plugin gecacht hat: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner aus den Einstellungen, dazu ihre Prüfsummen-`.json`-Dateien. Alles andere bleibt (PDFs mit anderem Namen, andere `.json`-Dateien, Unterordner). Gelöscht wird so, wie Obsidian eingestellt ist (Papierkorb des Systems, Ordner `.trash` oder endgültig).
 - **`sync-titles`** schreibt von der Kommandozeile aus nichts. Wendest du den Abgleich in der App an, zieht das Umbenennen auch die Links in anderen Notizen nach (`data.linked_from` zählt diese Notizen) und bewahrt die früheren Namen und Inhalte im Plugin-Ordner auf.
 
 ## Funktionsweise

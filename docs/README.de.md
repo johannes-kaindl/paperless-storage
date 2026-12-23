@@ -28,7 +28,7 @@ Als Nächstes:
 - **Paperless Storage: Synchronize document titles** ausführen, nachdem du Dokumente in paperless umbenannt hast — der Befehl benennt die Stub-Dateien passend um. Obsidian zeigt dabei je Umbenennung ggf. „Interne Links aktualisieren?"; bestätige den Dialog, der Befehl wartet darauf.
 - **Paperless Storage: Clear document cache** entfernt die heruntergeladenen PDFs samt Prüfsummen-Dateien (beim nächsten Anzeigen werden sie neu geladen). Ein in paperless geändertes Dokument wird von selbst neu geholt.
 
-Heruntergeladene PDFs liegen im Cache-Ordner (Standard `_paperless-storage/` im Vault-Wurzelordner). Ein einmal geöffnetes Dokument bleibt offline lesbar. Das Plugin prüft beim Server nicht, ob es eine neuere Fassung eines gecachten Dokuments gibt — zum erneuten Laden den Cache leeren.
+Heruntergeladene PDFs liegen im Cache-Ordner (Standard `_paperless-storage/` im Vault-Wurzelordner). Ein einmal geöffnetes Dokument bleibt offline lesbar. Ist der Server erreichbar, vergleicht jede Anzeige die Prüfsumme des Dokuments und holt ein geändertes neu; **Clear document cache** erzwingt einen frischen Download.
 
 Die Befehlsnamen sind englisch, auch bei deutscher Obsidian-Oberfläche.
 
@@ -103,9 +103,9 @@ Die meisten Meldungen erscheinen in der Einbettung selbst, einige als Hinweis ob
 
 ### Die Einbettung zeigt eine alte Fassung des Dokuments
 
-**Ursache:** Ein bereits gecachtes Dokument wird nicht erneut mit dem Server verglichen.
+**Ursache:** Die gecachte Kopie erscheint, wenn der Server nicht erreichbar ist (ein Hinweis über dem Dokument sagt das), oder paperless nennt für das Dokument keine Prüfsumme.
 
-**Abhilfe:** **Paperless Storage: Clear document cache** ausführen und die Einbettung erneut anzeigen.
+**Abhilfe:** Die Einbettung erneut anzeigen, sobald der Server erreichbar ist. Ist sie dann noch alt, vorher **Paperless Storage: Clear document cache** ausführen.
 
 ### Der Cache-Ordner ist im Dateibaum noch sichtbar — oder verschwunden
 

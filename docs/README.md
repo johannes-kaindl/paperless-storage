@@ -28,7 +28,7 @@ What to try next:
 - Run **Paperless Storage: Synchronize document titles** after renaming documents in paperless — it renames the stub files to match. Obsidian may show its "Update internal links?" dialog for each rename; confirm it, the command waits for you.
 - Run **Paperless Storage: Clear document cache** to remove the downloaded PDFs and their checksum files (they are downloaded again the next time an embed is shown). A document that changed in paperless is fetched again by itself.
 
-Downloaded PDFs are stored in the cache folder (default `_paperless-storage/` in the vault root). A document you have opened once stays readable offline. The plugin does not check the server for a newer version of a cached document — clear the cache to fetch it again.
+Downloaded PDFs are stored in the cache folder (default `_paperless-storage/` in the vault root). A document you have opened once stays readable offline. When the server is reachable, each display compares the document's checksum and fetches a changed document again; **Clear document cache** forces a fresh download.
 
 ## Troubleshooting
 
@@ -107,9 +107,9 @@ Most messages appear inside the embed itself, some as a notice at the top right.
 
 ### The embed shows an old version of the document
 
-**Cause:** A document that is already cached is not compared with the server again.
+**Cause:** The cached copy is shown when the server cannot be reached (a note above the document says so), or paperless reports no checksum for the document.
 
-**Fix:** Run **Paperless Storage: Clear document cache**, then show the embed again.
+**Fix:** Once the server is reachable, show the embed again. If it is still old, run **Paperless Storage: Clear document cache** first.
 
 ### The cache folder is still visible in the file explorer — or gone
 

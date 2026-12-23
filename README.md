@@ -6,7 +6,7 @@
 
 > 🇬🇧 English · [🇩🇪 Deutsch](https://github.com/johannes-kaindl/paperless-storage/blob/main/README.de.md)
 
-paperless-ngx can generate public share links for a document, but a link like that has no login — anyone who has the URL has the document, and it would sit in plain text in your note (and in your vault's git history). For tax records, contracts, or medical paperwork that's the wrong trade-off. This plugin embeds documents by fetching them with your **API token** instead, so nothing beyond a small stub file is stored in the vault or shared outside it.
+paperless-ngx can generate public share links for a document, but a link like that has no login — anyone who has the URL has the document, and it would sit in plain text in your note (and in your vault's git history). For tax records, contracts, or medical paperwork that's the wrong trade-off. This plugin embeds documents by fetching them with your **API token** instead, so your note holds only an embed of a small stub file and no public link exists. A copy of each document you display is cached in the vault.
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/hero.png" width="820" alt="An Obsidian note with a paperless-ngx document embedded in the text: the PDF viewer shows the Service Agreement between two paragraphs"></p>
 
@@ -21,7 +21,7 @@ paperless-ngx can generate public share links for a document, but a link like th
 
 ## Requirements
 
-- **Obsidian 1.15.1+**, desktop and mobile. The plugin uses no Node or Electron API: it fetches over Obsidian's own `requestUrl`, caches through the vault API, and displays documents in Obsidian's built-in PDF viewer — all of which exist on mobile too.
+- **Obsidian 1.15.1+**, desktop and mobile. The plugin caches through the vault API, sends requests with your API token on desktop over Node's `https`/`http` (so that a redirect to another server cannot take the token along; a system proxy is not used there) and on mobile over Obsidian's `requestUrl`, and displays documents in Obsidian's built-in PDF viewer — all of which exist on mobile too.
 - A reachable **paperless-ngx** instance and an **API token** for it (created under paperless' own settings).
 
 ## Install
@@ -56,7 +56,7 @@ cd paperless-storage && npm install && npm run build
 3. The embed downloads and caches the document on first view; after that it renders from the local cache, also offline. When the document was replaced or reprocessed in paperless, the next display fetches the new version on its own (the plugin remembers the document's checksum next to the cached PDF); **Clear document cache** forces a fresh download.
 4. Click a `.paperless` file in the file explorer to open it full-pane, exactly like a native file.
 5. Run **Synchronize document titles** to rename stub files to match their current title on the server.
-6. **Clear document cache** removes the documents the plugin downloaded: `<id>.pdf` and `<id>-original.pdf` directly in the cache folder, with their checksum files. Other files, your own PDFs included, stay.
+6. **Clear document cache** removes the documents the plugin downloaded: `<id>.pdf` and `<id>-original.pdf` directly in the cache folder, with their checksum files. Other files stay, your own PDFs with other names included (a PDF of yours named like that in the cache folder would be removed too).
 
 ### What it looks like
 
@@ -125,7 +125,7 @@ $ obsidian paperless-storage:clear-cache format=json
 
 - **Waiting:** `search` sends one request and waits up to 30 seconds. `sync-titles` asks the server for one document after the other and waits **up to 240 seconds**; after that it ends with an error and gives no list (narrow it with `folder=`). If the server rejects the token for every document or cannot be reached at all, the command ends as an error; single documents that could not be checked are counted in the answer.
 - **`create-stub`** writes only the `.paperless` file, never the note: the answer gives the embed to put there (`data.embed`). If the vault already has a `.paperless` file for that id, nothing is created and the answer names it. It does not ask the server, so `id=` and `title=` are taken as you give them (the search shows both).
-- **`clear-cache`** removes only the files the plugin cached: `<id>.pdf` and `<id>-original.pdf` directly in the cache folder of the settings, plus their checksum `.json` files. Everything else stays (your own PDFs, other `.json` files, subfolders). The files go the way Obsidian is set to delete (system trash, `.trash` folder or permanently).
+- **`clear-cache`** removes only the files the plugin cached: `<id>.pdf` and `<id>-original.pdf` directly in the cache folder of the settings, plus their checksum `.json` files. Everything else stays (PDFs with other names, other `.json` files, subfolders). The files go the way Obsidian is set to delete (system trash, `.trash` folder or permanently).
 - **`sync-titles`** writes nothing from the command line. When you apply it in the app, the renaming also updates links in other notes (`data.linked_from` counts those notes) and keeps the previous names and contents in the plugin folder.
 
 ## How it works
