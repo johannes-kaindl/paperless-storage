@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- “Get text as note” fetches the recognized text, tags, correspondent, type and date of one paperless document into a note; an edited note is only overwritten after you confirm.
+- “Versions of this file” restores a note as it was before the plugin overwrote it.
+
 ## [0.10.5] — 2026-12-23
 
 ### Fixed
