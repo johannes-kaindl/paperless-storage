@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.2, src/apps/paperless-storage/core/text-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/core/text-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Transkript-Notiz eines paperless-Dokuments: Eigenschaften, Text und Prüfsumme. Muster: image-to-markdown
 // (`core/img-to-md`, Überschreiben nur nach Rückfrage); die Prüfsumme ersetzt dessen Sitzungsgedächtnis, weil
 // „Von Hand geändert“ hier auch Tage später und auf einem anderen Gerät erkannt werden muss.

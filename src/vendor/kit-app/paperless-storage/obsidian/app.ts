@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.2, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, TFile, type App, type Plugin, MarkdownView, type Editor, type Menu } from "obsidian";
@@ -33,6 +33,7 @@ import { runTitleSync } from "./title-sync-runner";
 import { InsertDocumentModal } from "./insert-modal";
 import { registerPaperlessStorageCli } from "./cli";
 import { PickDocumentModal } from "./search-modal";
+import { offloadDocument } from "./offload-runner";
 import { addSnapshotBrowserCommand } from "../../../kit-obsidian/snapshot-browser";
 import { moveSnapshots } from "../../../kit-obsidian/file-snapshot";
 import { fetchTextNote, type TextNoteDeps } from "./text-note-runner";
@@ -232,6 +233,24 @@ export class PaperlessStorageController {
       // Auf einer offenen `.paperless`-Datei deren Dokument, sonst die Suche.
       callback: () => { this.textNoteCommand(deps); },
     });
+    const offload = (file: TFile): void => {
+      if (!isConfigured(this.settings)) { new Notice(t("notConfigured")); return; }
+      void offloadDocument(deps, file);
+    };
+    this.plugin.addCommand({
+      id: "offload-document",
+      name: t("command.offload"),
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (file?.extension.toLowerCase() !== "pdf") return false;
+        if (!checking) offload(file);
+        return true;
+      },
+    });
+    this.plugin.registerEvent(this.app.workspace.on("file-menu", (menu: Menu, file: unknown) => {
+      if (!(file instanceof TFile) || file.extension.toLowerCase() !== "pdf") return;
+      menu.addItem((item) => item.setTitle(t("command.offload")).setIcon("upload").onClick(() => { offload(file); }));
+    }));
     this.plugin.registerEvent(this.app.workspace.on("file-menu", (menu: Menu, file: unknown) => {
       if (!(file instanceof TFile) || file.extension !== "paperless") return;
       menu.addItem((item) => item.setTitle(t("command.textNote")).setIcon("file-text").onClick(() => { void this.textNoteFor(deps, file); }));

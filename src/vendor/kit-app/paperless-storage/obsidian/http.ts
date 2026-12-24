@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.2, src/apps/paperless-storage/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // PROF-OBS-12: `requestUrl` statt globalem `fetch` (nicht CORS- und nicht mobilsicher).
 // Der Transport wird injiziert, nie global gegriffen — dadurch bleibt der Kern testbar.
 //
@@ -18,7 +18,7 @@ export interface Transport {
 
 export function obsidianTransport(deps: Pick<RequestWithTimeoutOptions, "request" | "timers"> = {}): Transport {
   async function send(spec: PaperlessRequestSpec, timeoutMs: number): Promise<RequestOk> {
-    const res = await requestWithTimeout({ url: spec.url, headers: spec.headers }, { ...deps, timeoutMs });
+    const res = await requestWithTimeout({ url: spec.url, headers: spec.headers, method: spec.method, body: spec.body && new Uint8Array(spec.body).buffer }, { ...deps, timeoutMs });
     if (res.ok) return res;
     // `PaperlessHttpError` entfernt den Token aus Rohbody und Servermeldung (ein Server oder Proxy kann ihn zurückspiegeln).
     if (res.kind === "http") throw new PaperlessHttpError(res.status, res.text ?? "", spec);
@@ -26,7 +26,8 @@ export function obsidianTransport(deps: Pick<RequestWithTimeoutOptions, "request
   }
   return {
     async text(spec) {
-      return (await send(spec, PAPERLESS_TEXT_TIMEOUT_MS)).text;
+      // Ein Upload trägt die ganze Datei und braucht die Frist eines Downloads.
+      return (await send(spec, spec.body === undefined ? PAPERLESS_TEXT_TIMEOUT_MS : PAPERLESS_BINARY_TIMEOUT_MS)).text;
     },
     async binary(spec) {
       return (await send(spec, PAPERLESS_BINARY_TIMEOUT_MS)).arrayBuffer;

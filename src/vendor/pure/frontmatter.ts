@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.2, src/pure/frontmatter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/pure/frontmatter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // frontmatter.ts — yaml_lite: flache Skalare + einfache Listen. Kein obsidian-Import.
 //
 // Gehoben aus vault-rag/src/frontmatter.ts (Serialisier-/Parse-Pfad); die smart-apply-
@@ -323,6 +323,17 @@ export function wikilinkDisplayText(value: string): string {
   const name = baseName(path).trim();
   if (name !== "") return name;
   return hash >= 0 ? target.slice(hash + 1).trim() : "";
+}
+
+/** Frontmatter-Abbildung `Kennung: Name oder Wikilink` → Anzeigenamen (`wikilinkDisplayText`, ohne Rand-Leerraum). Leere Werte und alles, was kein Text ist, fallen weg; ist der Wert keine Abbildung, ist das Ergebnis leer. */
+export function wikilinkNameMap(value: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return out;
+  for (const [id, raw] of Object.entries(value)) {
+    const name = typeof raw === "string" ? wikilinkDisplayText(raw).trim() : "";
+    if (name !== "") out[id] = name;
+  }
+  return out;
 }
 
 /** Ein Vault-Pfad als Wikilink: `A/B/Notiz.md` → `[[A/B/Notiz]]`. Die Endung `.md` fällt (ohne Rücksicht auf Groß und Klein, nur am Ende), jede andere bleibt (`bild.png` → `[[bild.png]]`).

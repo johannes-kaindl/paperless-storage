@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.2, src/obsidian/snapshot-browser.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/obsidian/snapshot-browser.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „Stände dieser Datei“ (Welle 42, K-A, Design Runde A, F2 und F3): jedes schreibende Plugin zeigt die Stände, die es selbst gesichert hat, und holt sie ohne Dateimanager zurück.
 //
 // - **Liste:** die Stände je Datei (`listFileSnapshots`) als `version-list` im Modus `action` mit den Gruppen Heute / Tage / Wochen / Monate, darunter die Läufe aus `listRuns`, die den Pfad berühren (`runTouches`).
@@ -333,15 +333,19 @@ export function addSnapshotBrowserCommand(plugin: Plugin, o: Omit<SnapshotBrowse
   });
 }
 
+/** Ein Ziel, dessen Stände woanders liegen als beim Knopf sonst: eigene Datei, eigener Ordner (`pluginId`), eigene Art (`binary`). `legacy`, `seal` und `io` bleiben die des Knopfs; bei fremder `pluginId` landet die Sicherung vor dem Zurückholen in deren Ordner. */
+export interface SnapshotTarget { path: string; pluginId?: string; binary?: boolean }
+
 /** Knopf, der die Stände der Datei öffnet, die `path()` beim Klick nennt. */
-export function buildSnapshotBrowserButton(parent: HTMLElement, app: App, o: Omit<SnapshotBrowserOptions, "path"> & { path: () => string | null }): HTMLButtonElement {
+export function buildSnapshotBrowserButton(parent: HTMLElement, app: App, o: Omit<SnapshotBrowserOptions, "path"> & { path: () => string | SnapshotTarget | null }): HTMLButtonElement {
   const strings = resolveSnapshotBrowserStrings(o.strings);
   const button = parent.createEl("button", { text: strings.button, cls: "okit-snap-button", attr: { type: "button", title: strings.title } });
   button.addEventListener("click", () => {
     const { path: read, ...rest } = o;
-    const path = read();
-    if (path === null) new Notice(strings.noFile);
-    else openSnapshotBrowser(app, { ...rest, path });
+    const target = read();
+    if (target === null) new Notice(strings.noFile);
+    else if (typeof target === "string") openSnapshotBrowser(app, { ...rest, path: target });
+    else openSnapshotBrowser(app, { ...rest, path: target.path, ...(target.pluginId !== undefined ? { pluginId: target.pluginId } : {}), ...(target.binary !== undefined ? { binary: target.binary } : {}) });
   });
   return button;
 }

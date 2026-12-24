@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.2, src/apps/paperless-storage/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperless Storage — das CSS des Plugins. Das Kit injiziert kein CSS: das Plugin kopiert `PAPERLESS_STORAGE_CSS` in seine `styles.css` mit Kopf; der Verdrahtungstest des Plugins vergleicht beide.
 import { MODAL_TITLE_CSS } from "../../kit-obsidian/confirm";
 import { STATUS_INDICATOR_CSS } from "../../kit-obsidian/status-indicator";

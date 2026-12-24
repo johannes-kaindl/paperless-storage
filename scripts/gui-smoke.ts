@@ -45,7 +45,7 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DEMO_DOCUMENTS, DEMO_TOKEN, startDemoServer, type DemoServer } from "./demo-paperless.js";
+import { DEMO_DOCUMENTS, DEMO_TOKEN, makePdf, startDemoServer, type DemoServer } from "./demo-paperless.js";
 import { SCHLUESSELBUND_DIENST, zugangAusSchluesselbund, zugangAusUmgebung, type Security, type Zugang } from "./smoke-zugang.js";
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
 // importiert, nicht vendored: sie ist plugin-neutral und lief zuvor byte-identisch in
@@ -114,6 +114,7 @@ const PUNKTE = [
   "17. Zweiter Lauf ohne Änderung schreibt nichts",
   "18. Von Hand Geändertes wird nur nach Bestätigung überschrieben (Abbrechen lässt es)",
   "19. Nach dem Überschreiben liegt der alte Stand bereit, auch nach dem Umbenennen der Notiz",
+  "20. Nach paperless auslagern: hochgeladen, Link auf die .paperless-Datei umgestellt, Original im Ordner .trash",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -1205,6 +1206,39 @@ async function main(): Promise<void> {
         `bestätigt: ${bestaetigt} · Handtext weg: ${!nachOk.text.includes(HAND)} · Fenster: ${JSON.stringify(staende.slice(0, 200))}`);
       await cdp.evaluate(`
         for (const p of ["${STUB}", "${NOTIZ}", "_pls-textnote-neu.md"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f, true); }
+        return true;
+      `);
+    }
+
+    // --- 20. „Nach paperless auslagern“ (nur gegen den Demo-Server: er nimmt den Upload an und gibt dieselben Bytes zurück) ----------
+    if (demo) {
+      const PDF = "_pls-offload.pdf";
+      const LINKS = "_pls-offload.md";
+      const bytes = makePdf(["Auslagern", "Smoke"]).toString("base64");
+      const offen = await cdp.evaluate<{ pdf: boolean; stub: boolean; trash: boolean; note: string; meldung: string; dialog: boolean }>(`
+        for (const p of ["${PDF}", "${LINKS}", "_pls-offload.paperless"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f, true); }
+        if (await app.vault.adapter.exists(".trash/${PDF}")) await app.vault.adapter.remove(".trash/${PDF}");
+        const pdf = await app.vault.createBinary("${PDF}", Uint8Array.from(atob("${bytes}"), (c) => c.charCodeAt(0)).buffer);
+        await app.vault.create("${LINKS}", "Beleg [[${PDF}|Rechnung]] und ![[${PDF}#page=1]]\\n");
+        await new Promise((r) => setTimeout(r, 1500));
+        document.querySelectorAll(".notice").forEach((n) => n.remove());
+        await app.workspace.getLeaf(false).openFile(pdf);
+        app.commands.executeCommandById("${PLUGIN_ID}:offload-document");
+        await new Promise((r) => setTimeout(r, 1000));
+        const knopf = [...document.querySelectorAll(".modal-container .modal button")].find((b) => /upload|hochladen/i.test(b.textContent ?? ""));
+        knopf?.click();
+        for (let i = 0; i < 40 && app.vault.getAbstractFileByPath("${PDF}"); i++) await new Promise((r) => setTimeout(r, 500));
+        await new Promise((r) => setTimeout(r, 1000));
+        return { pdf: !!app.vault.getAbstractFileByPath("${PDF}"), stub: !!app.vault.getAbstractFileByPath("_pls-offload.paperless"),
+          trash: await app.vault.adapter.exists(".trash/${PDF}"), note: await app.vault.adapter.read("${LINKS}"),
+          meldung: [...document.querySelectorAll(".notice")].map((n) => n.textContent).join(" | "), dialog: !!knopf };
+      `);
+      record("20. Nach paperless auslagern: hochgeladen, Link auf die .paperless-Datei umgestellt, Original im Ordner .trash",
+        offen.dialog && !offen.pdf && offen.stub && offen.trash && offen.note.includes("[[_pls-offload.paperless|Rechnung]]") && offen.note.includes("![[_pls-offload.paperless#page=1]]"),
+        JSON.stringify(offen).slice(0, 500));
+      await cdp.evaluate(`
+        for (const p of ["${PDF}", "${LINKS}", "_pls-offload.paperless"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f, true); }
+        if (await app.vault.adapter.exists(".trash/${PDF}")) await app.vault.adapter.remove(".trash/${PDF}");
         return true;
       `);
     }
