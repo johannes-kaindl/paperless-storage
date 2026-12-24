@@ -216,10 +216,24 @@ async function embedBild(cdp: Cdp, mobil: boolean, pfad: string, d: DemoDocument
   return box;
 }
 
+/**
+ * Die `.paperless`-Datei im ganzen Blatt. Ihr `contentEl` ist nur so hoch wie das Dokument, nicht wie das Blatt; das Fenster wird
+ * deshalb vorher auf der leeren Ansicht gesetzt. Der Ausschnitt reicht vom Kopf des `contentEl` (ohne Reiter) bis zum unteren
+ * Rand der Seite (ohne den leeren Streifen darunter).
+ */
 async function ganzesBlatt(cdp: Cdp, mobil: boolean): Promise<Rect> {
   await zuruecksetzen(cdp);
+  const vorab = await blatt(cdp, mobil, 480, 420);
   await cdp.evaluate(`await app.workspace.getMostRecentLeaf(app.workspace.rootSplit).openFile(app.vault.getAbstractFileByPath(${q(stub(GARANTIE))})); return true;`);
-  const box = await blatt(cdp, mobil, 480, 420);
+  await pdfSteht(cdp, kern(GARANTIE), vorab);
+  const box = await cdp.evaluate<Rect | null>(`
+    const inhalt = app.workspace.activeLeaf.view.contentEl;
+    const seite = [...inhalt.querySelectorAll(".page")].find((e) => e.getBoundingClientRect().width > 1);
+    if (!seite) return null;
+    const r = inhalt.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: Math.floor(Math.min(r.bottom, seite.getBoundingClientRect().bottom) - r.y) };
+  `);
+  if (!box || Math.abs(box.width - vorab.width) > 2 || box.height < 250) throw new Error(`Ganzes Blatt: Ausschnitt ${box ? `${Math.round(box.width)} × ${box.height}` : "ohne Seite"}, erwartet ${Math.round(vorab.width)} breit und mindestens 250 hoch`);
   await pdfSteht(cdp, kern(GARANTIE), box);
   return box;
 }

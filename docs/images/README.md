@@ -69,7 +69,7 @@ Dunkles Standard-Theme. Gegenstelle ist der Demo-Server mit den erfundenen Dokum
 |---|---|---|
 | `einfuegen` (Sequenz, 800 × 316) | Palette mit „Insert document“, leeres Suchfenster, Treffer zu „bike“, „Loading document…“ unter der Embed-Zeile, die Rechnung in der Notiz unter „My bike“ und „Serviced in May:“ | Desktop |
 | `ergebnis` | Notiz „My bike“ mit der Fahrradrechnung als PDF | beide |
-| `vorher` | die Garantie als PDF im ganzen Blatt | Desktop |
+| `vorher` | die Garantie als PDF im ganzen Blatt, ohne Reiter, bis zum Seitenende | Desktop |
 | `nachher` | die Textnotiz aus „Get text as note“: Textblock, Eigenschaften eingeklappt | Desktop |
 | `zeile` | Quelltext mit der Zeile `![[Warranty 2026.paperless]]` | Telefon |
 | `pdf` | dieselbe Notiz in der Leseansicht mit dem PDF | Telefon |
