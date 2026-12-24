@@ -23,7 +23,7 @@ describe("PaperlessStoragePlugin (Verdrahtung)", () => {
     const host = app();
     const plugin = new PaperlessStoragePlugin(host.app as never, { id: "paperless-storage", name: "Paperless Storage", version: "0.0.0" } as never);
     await plugin.onload();
-    expect((plugin as unknown as { commands: { id: string }[] }).commands.map((c) => c.id)).toEqual(["clear-cache", "sync-titles", "insert-document", "fetch-text-note", "file-versions"]);
+    expect((plugin as unknown as { commands: { id: string }[] }).commands.map((c) => c.id)).toEqual(["clear-cache", "sync-titles", "insert-document", "fetch-text-note", "offload-document", "file-versions"]);
     expect((plugin as unknown as { settingTabs: unknown[] }).settingTabs).toHaveLength(1);
     expect(host.registered).toEqual(["paperless"]);
     expect(plugin.controller.settings.cacheFolder).toBe("_paperless-storage/");
