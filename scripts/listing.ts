@@ -355,7 +355,8 @@ async function einbettHoehe(cdp: Cdp, hoehe: number | null): Promise<void> {
 }
 
 /**
- * Befehlspalette → „Insert document“ → „bike“ → Treffer → Ladezustand → PDF. Die Palette mit dem Suchwort ist Bild 0.
+ * Notiz mit Cursor → Befehlspalette → „Insert document“ → „bike“ → Treffer → Ladezustand → PDF. Die Notiz ohne Palette ist Bild 0,
+ * damit man sieht, wohin das Dokument kommt.
  * Die Wartezeit wird vorher in einem eigenen Durchgang ohne Halt gemessen (`herkunft.wartezeit_ms`); in der Aufnahme haelt
  * der Demo-Server die Datei zurueck, bis das Bild mit „Loading document…“ gemacht ist.
  */
@@ -371,6 +372,9 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
     await schreibe(cdp, NOTIZ.rechnung, `# My bike\n${SATZ}\n`);
     await notiz(cdp, NOTIZ.rechnung, "source");
     await cursorAnsEnde(cdp);
+    await kopfSteht(cdp, box, SATZ);
+  };
+  const paletteOeffnen = async (): Promise<void> => {
     await cdp.evaluate(`app.commands.executeCommandById("command-palette:open"); return true;`);
     await warte(cdp, `document.querySelector(".prompt-input")`, "Befehlspalette kam nicht");
     await cdp.send("Input.insertText", { text: "Insert document" });
@@ -411,6 +415,7 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
   // Durchgang ohne Halt und ohne Bilder: misst die Wartezeit vom Klick bis zum gezeichneten PDF.
   await einbettHoehe(cdp, EINBETT_HOEHE);
   await anfang();
+  await paletteOeffnen();
   await paletteWaehlen();
   await tippen();
   const start = Date.now();
@@ -423,6 +428,7 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
   await anfang();
   let oeffnen = (): void => {};
   const schritte: Schritt[] = [
+    { key: "Command palette", kind: "key", target: "notiz", halt: 0.6, aktion: paletteOeffnen },
     {
       key: "Insert document", kind: "key", target: "palette", halt: 0.6,
       aktion: async () => { await stelle("palette", TREFFER); await paletteWaehlen(); await stelle("suche-leer", ".prompt"); },
@@ -457,6 +463,8 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
   try {
     const dpr = await cdp.evaluate<number>("return window.devicePixelRatio;");
     const herk: Record<string, unknown> = { ...herkunft, license: "AGPL-3.0-or-later", theme: "Standard dunkel (Obsidian)", zoom: 1, inhalt: "erfundene Dokumente, lokaler Demo-Server", klicks, stellen, wartezeit_ms };
+    // Bild 0 entsteht sofort: Cursor neu setzen, damit er beim Blinken gerade sichtbar ist.
+    await cursorAnsEnde(cdp);
     const ergebnis = await aufnehmen(cdp, SEQUENZ.name, schritte, { outDir: join(OUT_DIR, SEQUENZ.name), modus: "schritt", clip: box, scale: SEQUENZ.dichte / dpr, anschlag: 0.1, vorhalt: 0.8, herkunft: herk });
     await ohneAdresse(cdp);
     // Die kleinste Schrift der Sequenz steht in den Treffern.

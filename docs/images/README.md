@@ -67,7 +67,7 @@ Dunkles Standard-Theme. Gegenstelle ist der Demo-Server mit den erfundenen Dokum
 
 | Motiv | Muss zeigen | Format |
 |---|---|---|
-| `einfuegen` (Sequenz, 800 × 316) | Palette mit „Insert document“, leeres Suchfenster, Treffer zu „bike“, „Loading document…“ unter der Embed-Zeile, die Rechnung in der Notiz unter „My bike“ und „Serviced in May:“ | Desktop |
+| `einfuegen` (Sequenz, 800 × 316) | die Notiz mit Cursor, Palette mit „Insert document“, leeres Suchfenster, Treffer zu „bike“, „Loading document…“ unter der Embed-Zeile, die Rechnung in der Notiz unter „My bike“ und „Serviced in May:“ | Desktop |
 | `ergebnis` | Notiz „My bike“ mit der Fahrradrechnung als PDF | beide |
 | `vorher` | die Garantie als PDF im ganzen Blatt, ohne Reiter, bis zum Seitenende | Desktop |
 | `nachher` | die Textnotiz aus „Get text as note“: Textblock, Eigenschaften eingeklappt | Desktop |
