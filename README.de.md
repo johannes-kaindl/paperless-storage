@@ -10,17 +10,17 @@
 
 paperless-ngx kann öffentliche Freigabe-Links für ein Dokument erzeugen, aber so ein Link kennt keine Anmeldung — wer die URL hat, hat das Dokument, und sie stünde im Klartext in deiner Notiz (und in der Git-Historie deines Vaults). Für Steuerunterlagen, Verträge oder Arztbriefe ist das der falsche Handel. Dieses Plugin holt Dokumente stattdessen mit deinem **API-Token** so steht in deiner Notiz nur die Einbettung einer kleinen Stub-Datei, und es gibt keinen öffentlichen Link. Von jedem angezeigten Dokument liegt eine Kopie im Cache im Vault.
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/hero-clip.webp" width="800" alt="In der Notiz „My bike“ wird über die Befehlspalette „Paperless Storage: Insert document“ ausgeführt, „bike“ getippt und der Treffer „Bike invoice 2026“ gewählt. Nach „Loading document…“ steht die Fahrradrechnung als PDF in der Notiz."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/hero-clip.webp" width="800" alt="In der Notiz „My bike“ wird über die Befehlspalette „Paperless Storage: Dokument einfügen“ (im Bild „Insert document“) ausgeführt, „bike“ getippt und der Treffer „Bike invoice 2026“ gewählt. Nach „Dokument wird geladen…“ (im Bild „Loading document…“) steht die Fahrradrechnung als PDF in der Notiz."></p>
 
 <p align="center"><b>Dokument einfügen</b> (im Clip „Insert document“) ausführen, ein Wort tippen und den Treffer wählen: Das Dokument erscheint als PDF direkt in der Notiz. Aufgenommen gegen einen lokalen Demo-Server mit erfundenen Dokumenten; das Laden dauerte dort rund 0,5 s.</p>
 
 ## Features
 
 - **PDF-Einbettung in der Notiz** — `![[Mietvertrag.paperless]]` rendert das Dokument direkt in der Notiz, über Obsidians eigenen PDF-Betrachter (scrollbar, zoombar, kein mitgelieferter Renderer).
-- **Befehl „Insert document"** (Befehlspalette, bei geöffneter Notiz) öffnet eine Suche über deine paperless-Bibliothek und setzt die Einbettung an der Cursorposition ein.
+- **Befehl „Dokument einfügen“** (Befehlspalette, bei geöffneter Notiz) öffnet eine Suche über deine paperless-Bibliothek und setzt die Einbettung an der Cursorposition ein.
 - **Text als Notiz holen** (Befehl oder Dateimenü einer `.paperless`-Datei) legt eine Notiz mit dem von paperless erkannten Text an, dazu Schlagworte, Korrespondent, Dokumenttyp und Datum als Eigenschaften. Ein weiterer Lauf aktualisiert die Notiz; hast du sie geändert, wirst du vorher gefragt. Das Konto braucht Leserechte für Dokumente und, damit die Namen erscheinen, für Schlagworte, Korrespondenten und Dokumenttypen. Der Text liegt danach als Klartext in deinem Vault und damit in Sync, Sicherungen und Suchindex; vor dem Überschreiben wird der bisherige Stand im Plugin-Ordner gesichert, „Stände dieser Datei anzeigen“ holt ihn zurück.
 - **In eigenem Tab öffnen** — ein Klick auf eine `.paperless`-Datei im Dateibaum öffnet das Dokument wie jede andere Datei, nicht nur als Einbettung.
-- **Titel-Abgleich** — der Befehl „Synchronize document titles“ benennt Stub-Dateien nach dem aktuellen Dokumenttitel auf dem Server um.
+- **Titel-Abgleich** — der Befehl „Dokumenttitel abgleichen“ benennt Stub-Dateien nach dem aktuellen Dokumenttitel auf dem Server um.
 - **Lokaler Cache** — heruntergeladene PDFs liegen im Vault, ein einmal geöffnetes Dokument bleibt also offline lesbar; ein Befehl leert den Cache bei Bedarf.
 - **API-Token statt öffentlicher Links** — nichts verlässt deinen Vault und deine eigene paperless-Instanz.
 
@@ -53,21 +53,21 @@ cd paperless-storage && npm install && npm run build
 
 ## Verwendung
 
-1. **Einstellungen → Paperless Storage** öffnen und Server URL sowie API token eintragen.
+1. **Einstellungen → Paperless Storage** öffnen und Server-URL sowie API-Token eintragen.
 
-   > **Server über `http` erreichbar?** Über unverschlüsseltes `http` geht der Token nur an diesen Rechner (`localhost`). Für einen Server im eigenen Heimnetz den Schalter **Allow unencrypted on the home network** einschalten (ab Werk aus, je Gerät); ohne ihn schickt das Plugin den Token nicht. Wo möglich `https` verwenden.
+   > **Server über `http` erreichbar?** Über unverschlüsseltes `http` geht der Token nur an diesen Rechner (`localhost`). Für einen Server im eigenen Heimnetz den Schalter **Unverschlüsselt im Heimnetz erlauben** einschalten (ab Werk aus, je Gerät); ohne ihn schickt das Plugin den Token nicht. Wo möglich `https` verwenden.
 
-2. **Paperless Storage: Insert document** aus der Befehlspalette ausführen, in der paperless-Bibliothek suchen und die Einbettung an der Cursorposition einsetzen. (Die Befehlsnamen sind englisch.)
-3. Die Einbettung lädt das Dokument beim ersten Anzeigen herunter und legt es im Cache ab; danach rendert sie aus dem Cache, auch offline. Wurde das Dokument in paperless ersetzt oder neu verarbeitet, holt die nächste Anzeige die neue Fassung von selbst (das Plugin merkt sich die Prüfsumme des Dokuments neben dem gecachten PDF); **Clear document cache** erzwingt einen frischen Download.
+2. **Paperless Storage: Dokument einfügen** aus der Befehlspalette ausführen, in der paperless-Bibliothek suchen und die Einbettung an der Cursorposition einsetzen.
+3. Die Einbettung lädt das Dokument beim ersten Anzeigen herunter und legt es im Cache ab; danach rendert sie aus dem Cache, auch offline. Wurde das Dokument in paperless ersetzt oder neu verarbeitet, holt die nächste Anzeige die neue Fassung von selbst (das Plugin merkt sich die Prüfsumme des Dokuments neben dem gecachten PDF); **Dokument-Cache leeren** erzwingt einen frischen Download.
 4. Ein Klick auf eine `.paperless`-Datei im Dateibaum öffnet sie in einem eigenen Tab, genau wie eine native Datei.
-5. **Synchronize document titles** benennt Stub-Dateien nach ihrem aktuellen Titel auf dem Server um.
-6. **Clear document cache** entfernt nur, was das Plugin selbst gecacht hat: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner, neben denen ihre Prüfsummen-Datei liegt (`<id>.json`, `<id>-original.json`), samt diesen Dateien. Alles andere bleibt, auch eigene PDFs, ebenso eines, das wie ein gecachtes Dokument heißt. Ein gecachtes PDF ohne Prüfsummen-Datei (von einer früheren Version gecacht und seither nicht neu geladen, oder nach dem Cachen verändert) bleibt ebenfalls.
+5. **Dokumenttitel abgleichen** benennt Stub-Dateien nach ihrem aktuellen Titel auf dem Server um.
+6. **Dokument-Cache leeren** entfernt nur, was das Plugin selbst gecacht hat: `<id>.pdf` und `<id>-original.pdf` direkt im Cache-Ordner, neben denen ihre Prüfsummen-Datei liegt (`<id>.json`, `<id>-original.json`), samt diesen Dateien. Alles andere bleibt, auch eigene PDFs, ebenso eines, das wie ein gecachtes Dokument heißt. Ein gecachtes PDF ohne Prüfsummen-Datei (von einer früheren Version gecacht und seither nicht neu geladen, oder nach dem Cachen verändert) bleibt ebenfalls.
 
    Liegt an der Stelle eines gecachten Dokuments eine Datei, die das Plugin nicht angelegt hat, und weicht ihr Inhalt vom Download ab, überschreibt das Plugin sie nicht: Es benennt sie in `<name> (kept).pdf` um (`<name> (kept 2).pdf` und so weiter), meldet das in einem Hinweis und cacht dann das Dokument. Das passiert auch, wenn ein synchronisierter Vault das PDF, aber nicht seine Prüfsummen-Datei mitbringt (prüfe, ob dein Sync `.json`-Dateien überträgt) und das Dokument seither in paperless geändert wurde.
 
 ### So sieht es aus
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/insert-document.png" width="820" alt="Das Suchfenster von „Insert document“ mit vier Treffern für die Eingabe 2026">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/insert-document.png" width="820" alt="Das Suchfenster von „Dokument einfügen“ mit vier Treffern für die Eingabe 2026">
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/offline-cache.png" width="820" alt="Dieselbe Notiz bei abgeschaltetem Server: ein Hinweis über dem PDF nennt die fehlende Verbindung und zeigt die gecachte Fassung">
 
@@ -77,19 +77,19 @@ Obsidian zeigt beim Umbenennen einer `.paperless`-Datei seinen eigenen Dialog �
 
 ### Konfiguration
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="Der Einstellungen-Tab von Paperless Storage in drei Gruppen: Documents (Dateiversion, Standardhöhe), Storage (Cache-Ordner, Schalter zum Ausblenden) und Connection (Server-URL, Schalter „Allow unencrypted on the home network“, maskierter API-Token mit Zeigen-Knopf, „Test connection“)">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/settings.png" width="820" alt="Der Einstellungen-Tab von Paperless Storage in drei Gruppen: Dokumente (im Bild „Documents“: Dateiversion, Standard-Höhe), Ablage („Storage“: Cache-Ordner, Schalter zum Ausblenden) und Verbindung („Connection“: Server-URL, Schalter „Unverschlüsselt im Heimnetz erlauben“, maskierter API-Token mit Zeigen-Knopf, „Verbindung testen“)">
 
-Die Einstellungen sind in **Documents** (Dokumente), **Storage** (Ablage) und **Connection** (Verbindung) gegliedert. **Test connection** am Ende der letzten Gruppe zeigt das Ergebnis unter der Zeile.
+Die Einstellungen sind in **Dokumente** (im Bild „Documents“), **Ablage** („Storage“) und **Verbindung** („Connection“) gegliedert. **Verbindung testen** („Test connection“) am Ende der letzten Gruppe zeigt das Ergebnis unter der Zeile.
 
-| Einstellung (Bezeichnung in Obsidian, englisch) | Wirkung | Standard |
+| Einstellung (in Klammern wie im Bild) | Wirkung | Standard |
 |---|---|---|
-| File version | Welche Fassung eingebettet und gecacht wird — das durchsuchbare Archiv-PDF oder die Originaldatei. | Archiv |
-| Default embed height | Feste Höhe in Pixeln für eingebettete Dokumente; leer lassen, damit Obsidian selbst skaliert. | *(leer)* |
-| Cache folder | Vault-Ordner, in dem heruntergeladene PDFs liegen. | `_paperless-storage/` |
-| Hide cache folder in the file explorer | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
-| Server URL | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
-| Allow unencrypted on the home network | Schickt den API-Token auch über `http` an andere Rechner. Er geht dann unverschlüsselt über das Netz, jeder im selben Netz kann ihn mitlesen. | aus |
-| API token | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät unter einem eigenen Eintrag für diesen Vault, zwei Vaults auf einem Telefon teilen oder überschreiben sich den Token also nicht (auf jedem Gerät neu eingeben). Ein mit einer früheren Version eingetragener Token wird übernommen; der alte Schlüsselbund-Eintrag bleibt. | *(leer)* |
+| Dateiversion („File version“) | Welche Fassung eingebettet und gecacht wird — das durchsuchbare Archiv-PDF oder die Originaldatei. | Archiv |
+| Standard-Höhe für Einbettungen („Default embed height“) | Feste Höhe in Pixeln für eingebettete Dokumente; leer lassen, damit Obsidian selbst skaliert. | *(leer)* |
+| Cache-Ordner („Cache folder“) | Vault-Ordner, in dem heruntergeladene PDFs liegen. | `_paperless-storage/` |
+| Cache-Ordner im Datei-Explorer ausblenden („Hide cache folder in the file explorer“) | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
+| Server-URL („Server URL“) | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
+| Unverschlüsselt im Heimnetz erlauben („Allow unencrypted on the home network“) | Schickt den API-Token auch über `http` an andere Rechner. Er geht dann unverschlüsselt über das Netz, jeder im selben Netz kann ihn mitlesen. | aus |
+| API-Token („API token“) | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät unter einem eigenen Eintrag für diesen Vault, zwei Vaults auf einem Telefon teilen oder überschreiben sich den Token also nicht (auf jedem Gerät neu eingeben). Ein mit einer früheren Version eingetragener Token wird übernommen; der alte Schlüsselbund-Eintrag bleibt. | *(leer)* |
 
 ## Kommandozeile
 
@@ -97,11 +97,11 @@ Das Plugin ergänzt Befehle am Kommandozeilen-Werkzeug von Obsidian (ab Obsidian
 
 | Befehl | Parameter | Wirkung |
 |---|---|---|
-| `paperless-storage:status` | | Nennt die Befehle und den Stand: eingerichtet oder nicht, ob Server-URL und Token hinterlegt sind (ja oder nein, nie die Werte), Cache-Ordner, „Hide cache folder“, Dateiversion, Zahl der `.paperless`-Dateien und der gecachten PDFs |
-| `paperless-storage:search` | `query=` (Pflicht), `limit=` (1 bis 20, Standard 20) | Liest: ID und Titel von Dokumenten auf deinem Server, wie die Suche von **Insert document** |
-| `paperless-storage:sync-titles` | genau eines von `folder=`, `all`; `dry-run` | **Nur Vorschau** von **Synchronize document titles**: welche Dateien umbenannt würden. Ein echter Lauf antwortet `needs-review`; umbenannt wird in der App |
+| `paperless-storage:status` | | Nennt die Befehle und den Stand: eingerichtet oder nicht, ob Server-URL und Token hinterlegt sind (ja oder nein, nie die Werte), Cache-Ordner, „Cache-Ordner im Datei-Explorer ausblenden“, Dateiversion, Zahl der `.paperless`-Dateien und der gecachten PDFs |
+| `paperless-storage:search` | `query=` (Pflicht), `limit=` (1 bis 20, Standard 20) | Liest: ID und Titel von Dokumenten auf deinem Server, wie die Suche von **Dokument einfügen** |
+| `paperless-storage:sync-titles` | genau eines von `folder=`, `all`; `dry-run` | **Nur Vorschau** von **Dokumenttitel abgleichen**: welche Dateien umbenannt würden. Ein echter Lauf antwortet `needs-review`; umbenannt wird in der App |
 | `paperless-storage:create-stub` | `path=` oder `file=` (eine Notiz), `id=`, `title=` (beide Pflicht); `dry-run` | Legt die `.paperless`-Datei zu einem Dokument neben die Notiz |
-| `paperless-storage:clear-cache` | `delete`; `dry-run` | Der Befehl **Clear document cache**. Ohne `delete` wird nichts entfernt, die Antwort zeigt, was entfernt würde |
+| `paperless-storage:clear-cache` | `delete`; `dry-run` | Der Befehl **Dokument-Cache leeren**. Ohne `delete` wird nichts entfernt, die Antwort zeigt, was entfernt würde |
 
 `path=` ist ein genauer Pfad ab der Vault-Wurzel, `file=` wird wie ein Wikilink aufgelöst, `folder=` nennt einen Ordner, `all` ist der ganze Vault. `format=json` liefert die Antwort für Skripte. Keine Antwort enthält den API-Token oder die Server-Adresse; Dokumenttitel von deinem Server stehen in Antworten.
 
