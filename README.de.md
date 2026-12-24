@@ -26,7 +26,7 @@ paperless-ngx kann öffentliche Freigabe-Links für ein Dokument erzeugen, aber 
 
 ## Voraussetzungen
 
-- **Obsidian 1.16.2+**, Desktop und Mobil (`isDesktopOnly: false` — das Plugin cacht über die Vault-API, schickt Anfragen mit deinem API-Token am Desktop über Nodes `https`/`http` (damit eine Weiterleitung auf einen anderen Server das Token nicht mitnimmt; ein System-Proxy wird dort nicht benutzt) und mobil über Obsidians `requestUrl`, und zeigt Dokumente im eingebauten PDF-Betrachter).
+- **Obsidian 1.16.2+**, Desktop und Mobil (`isDesktopOnly: false` — das Plugin cacht über die Vault-API, schickt Anfragen mit deinem API-Token am Desktop über Nodes `https`/`http` (damit eine Weiterleitung auf einen anderen Server das Token nicht mitnimmt; ein System-Proxy wird dort nicht benutzt) und mobil über Obsidians `requestUrl`, das Weiterleitungen selbst folgt und das Token an den anderen Server weitergeben kann, und zeigt Dokumente im eingebauten PDF-Betrachter).
 - Eine erreichbare **paperless-ngx**-Instanz und ein **API-Token** dafür (in den Einstellungen von paperless selbst anzulegen).
 
 ## Installation
@@ -89,7 +89,7 @@ Die Einstellungen sind in **Dokumente** (im Bild „Documents“), **Ablage** (�
 | Cache-Ordner im Datei-Explorer ausblenden („Hide cache folder in the file explorer“) | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
 | Server-URL („Server URL“) | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
 | Unverschlüsselt im Heimnetz erlauben („Allow unencrypted on the home network“) | Schickt den API-Token auch über `http` an andere Rechner. Er geht dann unverschlüsselt über das Netz, jeder im selben Netz kann ihn mitlesen. | aus |
-| API-Token („API token“) | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät unter einem eigenen Eintrag für diesen Vault, zwei Vaults auf einem Telefon teilen oder überschreiben sich den Token also nicht (auf jedem Gerät neu eingeben). Ein mit einer früheren Version eingetragener Token wird übernommen; der alte Schlüsselbund-Eintrag bleibt. | *(leer)* |
+| API-Token („API token“) | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät unter einem eigenen Eintrag für diesen Vault, zwei Vaults auf einem Telefon teilen oder überschreiben sich den Token also nicht (auf jedem Gerät neu eingeben). Ein mit einer früheren Version eingetragener Token wird übernommen; der alte Schlüsselbund-Eintrag bleibt. Nimmt der Schlüsselbund den Token nicht an, bleibt er im Klartext in der `data.json` des Plugins. | *(leer)* |
 
 ## Kommandozeile
 
