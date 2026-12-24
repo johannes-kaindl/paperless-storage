@@ -86,6 +86,7 @@ export async function startDemoServer(port: number, token: string = DEMO_TOKEN):
   // Hochgeladene Dokumente (Befehl „Nach paperless auslagern“): Nummer ab 900, die Task ist sofort fertig.
   const uploads = new Map<number, Buffer>();
   const tasks = new Map<string, number>();
+  const titles = new Map<number, string>();
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
     if (req.headers.authorization !== `Token ${token}`) {
@@ -107,6 +108,8 @@ export async function startDemoServer(port: number, token: string = DEMO_TOKEN):
         const id = 900 + uploads.size;
         const task = `00000000-0000-4000-8000-${String(id).padStart(12, "0")}`;
         uploads.set(id, body.subarray(start, end));
+        // Wie paperless: der mitgeschickte Titel wird der Titel des Dokuments.
+        titles.set(id, /name="title"\r\n\r\n([^\r]*)/.exec(body.toString("utf8"))?.[1] ?? "");
         tasks.set(task, id);
         json(task);
       });
@@ -122,7 +125,7 @@ export async function startDemoServer(port: number, token: string = DEMO_TOKEN):
     const own = uploaded ? uploads.get(Number(uploaded[1])) : undefined;
     if (uploaded && own) {
       if (uploaded[2]) res.writeHead(200, { "content-type": "application/pdf" }).end(own);
-      else json({ id: Number(uploaded[1]), title: "Ausgelagert" });
+      else json({ id: Number(uploaded[1]), title: titles.get(Number(uploaded[1])) ?? "" });
       return;
     }
     if (url.pathname === "/api/documents/") {
