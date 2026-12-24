@@ -231,7 +231,10 @@ async function ganzesBlatt(cdp: Cdp, mobil: boolean): Promise<Rect> {
     const seite = [...inhalt.querySelectorAll(".page")].find((e) => e.getBoundingClientRect().width > 1);
     if (!seite) return null;
     const r = inhalt.getBoundingClientRect();
-    return { x: r.x, y: r.y, width: r.width, height: Math.floor(Math.min(r.bottom, seite.getBoundingClientRect().bottom) - r.y) };
+    // Der Kasten des Betrachters endet ueber dem Rand des contentEl und kann die Seite beschneiden.
+    const kasten = seite.closest(".pdf-viewer-container") ?? seite;
+    const unten = Math.min(r.bottom, kasten.getBoundingClientRect().bottom, seite.getBoundingClientRect().bottom);
+    return { x: r.x, y: r.y, width: r.width, height: Math.floor(unten - r.y) };
   `);
   if (!box || Math.abs(box.width - vorab.width) > 2 || box.height < 250) throw new Error(`Ganzes Blatt: Ausschnitt ${box ? `${Math.round(box.width)} × ${box.height}` : "ohne Seite"}, erwartet ${Math.round(vorab.width)} breit und mindestens 250 hoch`);
   await pdfSteht(cdp, kern(GARANTIE), box);
@@ -463,8 +466,16 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
   try {
     const dpr = await cdp.evaluate<number>("return window.devicePixelRatio;");
     const herk: Record<string, unknown> = { ...herkunft, license: "AGPL-3.0-or-later", theme: "Standard dunkel (Obsidian)", zoom: 1, inhalt: "erfundene Dokumente, lokaler Demo-Server", klicks, stellen, wartezeit_ms };
-    // Bild 0 entsteht sofort: Cursor neu setzen, damit er beim Blinken gerade sichtbar ist.
-    await cursorAnsEnde(cdp);
+    // Bild 0 entsteht sofort. Eine echte Cursorbewegung startet das Blinken neu, dann ist der Cursor darin sichtbar.
+    await cdp.evaluate(`
+      const e = app.workspace.activeEditor.editor;
+      e.focus();
+      const ziel = e.getCursor();
+      e.setCursor({ line: ziel.line - 1, ch: 0 });
+      await new Promise((r) => setTimeout(r, 100));
+      e.setCursor(ziel);
+      return true;
+    `);
     const ergebnis = await aufnehmen(cdp, SEQUENZ.name, schritte, { outDir: join(OUT_DIR, SEQUENZ.name), modus: "schritt", clip: box, scale: SEQUENZ.dichte / dpr, anschlag: 0.1, vorhalt: 0.8, herkunft: herk });
     await ohneAdresse(cdp);
     // Die kleinste Schrift der Sequenz steht in den Treffern.
