@@ -8,7 +8,9 @@
 
 paperless-ngx can generate public share links for a document, but a link like that has no login — anyone who has the URL has the document, and it would sit in plain text in your note (and in your vault's git history). For tax records, contracts, or medical paperwork that's the wrong trade-off. This plugin embeds documents by fetching them with your **API token** instead, so your note holds only an embed of a small stub file and no public link exists. A copy of each document you display is cached in the vault.
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/hero.png" width="820" alt="An Obsidian note with a paperless-ngx document embedded in the text: the PDF viewer shows the Service Agreement between two paragraphs"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/hero-clip.webp" width="800" alt="In the note “My bike”, “Paperless Storage: Insert document” is run from the command palette, “bike” is typed and the hit “Bike invoice 2026” is picked. After “Loading document…” the bike invoice appears as a PDF in the note."></p>
+
+<p align="center">Run <b>Insert document</b>, type a word and pick the match: the document appears as a PDF right in the note. Recorded against a local demo server with invented documents; loading took about 0.5 s there.</p>
 
 ## Features
 

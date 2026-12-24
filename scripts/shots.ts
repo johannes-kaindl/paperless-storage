@@ -16,7 +16,7 @@
  * /Applications/Obsidian.app/Contents/MacOS/Obsidian --user-data-dir="$UD" --remote-debugging-port=9328 &
  * python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label paperless-storage \
  *   --intent "shots.ts" --exclusive focus --port 9328 --ttl 600
- * npm run shots -- --port 9328                        # alles; --only hero.png fuer eines
+ * npm run shots -- --port 9328                        # alles; --only insert-document.png fuer eines
  * ```
  *
  * Wird das Fenster nach dem ersten Lauf `visibilityState=hidden`, hilft ein Prozess-Neustart
@@ -62,7 +62,7 @@ const SHOW_URL = "https://paperless.lan";
 
 interface Shot {
   name: string;
-  klasse: "hero" | "feature" | "detail";
+  klasse: "feature" | "detail";
   /** Stellt den Zustand her und liefert den Ausschnitt (null = nicht aufnehmbar). */
   run(cdp: Cdp): Promise<Rect | null>;
 }
@@ -101,20 +101,6 @@ function ohneStatusleiste(box: Rect | null): Rect | null {
 }
 
 const SHOTS: Shot[] = [
-  {
-    name: "hero.png",
-    klasse: "hero",
-    async run(cdp) {
-      if (!(await notizMitEmbed(cdp))) return null;
-      // Auf die Seite warten: die Toolbar steht frueher als die erste gezeichnete Seite.
-      await requireUntil(cdp, `[...document.querySelectorAll(".internal-embed canvas, .internal-embed .page")]
-          .some((e) => e.getBoundingClientRect().width > 1)`, "hero.png: die erste Seite des Embeds ist nicht gezeichnet", 15_000, 300);
-      await new Promise((r) => setTimeout(r, 1500));
-      await cdp.evaluate(`document.querySelectorAll(".markdown-preview-view").forEach((e) => { e.scrollTop = 0; }); return true;`);
-      await new Promise((r) => setTimeout(r, 900));
-      return ohneStatusleiste(await boxOf(cdp, ".app-container", 0));
-    },
-  },
   {
     name: "insert-document.png",
     klasse: "feature",

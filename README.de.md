@@ -10,7 +10,9 @@
 
 paperless-ngx kann öffentliche Freigabe-Links für ein Dokument erzeugen, aber so ein Link kennt keine Anmeldung — wer die URL hat, hat das Dokument, und sie stünde im Klartext in deiner Notiz (und in der Git-Historie deines Vaults). Für Steuerunterlagen, Verträge oder Arztbriefe ist das der falsche Handel. Dieses Plugin holt Dokumente stattdessen mit deinem **API-Token** so steht in deiner Notiz nur die Einbettung einer kleinen Stub-Datei, und es gibt keinen öffentlichen Link. Von jedem angezeigten Dokument liegt eine Kopie im Cache im Vault.
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/hero.png" width="820" alt="Eine Obsidian-Notiz mit eingebettetem paperless-ngx-Dokument: der PDF-Betrachter zeigt die Vereinbarung zwischen zwei Absätzen"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/paperless-storage/main/docs/images/hero-clip.webp" width="800" alt="In der Notiz „My bike“ wird über die Befehlspalette „Paperless Storage: Insert document“ ausgeführt, „bike“ getippt und der Treffer „Bike invoice 2026“ gewählt. Nach „Loading document…“ steht die Fahrradrechnung als PDF in der Notiz."></p>
+
+<p align="center"><b>Dokument einfügen</b> (im Clip „Insert document“) ausführen, ein Wort tippen und den Treffer wählen: Das Dokument erscheint als PDF direkt in der Notiz. Aufgenommen gegen einen lokalen Demo-Server mit erfundenen Dokumenten; das Laden dauerte dort rund 0,5 s.</p>
 
 ## Features
 

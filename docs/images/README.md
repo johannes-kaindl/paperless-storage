@@ -4,15 +4,15 @@ Dieser Ordner hält die Bilder, die `README.md` und `README.de.md` einbetten. Di
 
 ## Status
 
-Stand 2026-09-26: alle vier Bilder stehen, aufgenommen in einer Zweitinstanz (Obsidian 1.14.2, Oberflächensprache Englisch, helles Theme) gegen den Demo-Server aus `scripts/demo-paperless.ts`. Die echte Test-Instanz wird für Bilder **nicht** benutzt: sie hält private Unterlagen, und jeder lesbare Titel ginge mit dem Repo um die Welt. Die Bilder zeigen deshalb erfundene Dokumente (*Acme Consulting*, *Jane Doe*); der Demo-Server spricht nur die Routen, die das Plugin braucht (Suche, Dokument, Vorschau und Download, Namen von Tags, Korrespondenten und Dokumenttypen).
+Stand 2026-09-26: die Standbilder stehen, aufgenommen in einer Zweitinstanz (Obsidian 1.14.2, Oberflächensprache Englisch, helles Theme) gegen den Demo-Server aus `scripts/demo-paperless.ts`. Die echte Test-Instanz wird für Bilder **nicht** benutzt: sie hält private Unterlagen, und jeder lesbare Titel ginge mit dem Repo um die Welt. Die Bilder zeigen deshalb erfundene Dokumente (*Acme Consulting*, *Jane Doe*); der Demo-Server spricht nur die Routen, die das Plugin braucht (Suche, Dokument, Vorschau und Download, Namen von Tags, Korrespondenten und Dokumenttypen).
 
-Zwei Eingriffe des Treibers, die in den Bildern stecken und hier stehen, damit sie nicht als Auslieferungszustand gelesen werden: **Default embed height** ist für `hero.png` und `offline-cache.png` auf 520 px gesetzt (eine A4-Seite ist sonst höher als das Fenster), und `settings.png` zeigt statt der Demo-Adresse `https://paperless.lan` — nur in der Darstellung, der gespeicherte Wert wird nicht angefasst. Das Einstellungsbild läuft mit dem Auslieferungszustand (Embed-Höhe leer).
+Zwei Eingriffe des Treibers, die in den Bildern stecken und hier stehen, damit sie nicht als Auslieferungszustand gelesen werden: **Default embed height** ist für `offline-cache.png` auf 520 px gesetzt (eine A4-Seite ist sonst höher als das Fenster), und `settings.png` zeigt statt der Demo-Adresse `https://paperless.lan` — nur in der Darstellung, der gespeicherte Wert wird nicht angefasst. Das Einstellungsbild läuft mit dem Auslieferungszustand (Embed-Höhe leer).
 
 ## Bilder
 
 | Datei | Klasse | Referenziert von | Muss zeigen |
 |---|---|---|---|
-| `hero.png` | hero | `README.md`, `README.de.md` (Kopf) | Die Notiz **Home office** in der Leseansicht: über- und unterhalb des Embeds Text, dazwischen das PDF **Service Agreement** in Obsidians eigenem PDF-Betrachter (Werkzeugleiste, Seite 1 von 1). Im Dateibaum links die Stub-Datei `Acme Consulting — Service…` mit der Marke PAPERLESS, der Cache-Ordner ist ausgeblendet. Keine Meldung im Embed. |
+| `hero-clip.webp` | hero-video | `README.md`, `README.de.md` | Der README-Clip aus clipwerk (`plugins/paperless-storage`, gebaut mit `bin/plugin-stueck paperless-storage`) aus der Sequenz `einfuegen` (§ Store listing; Aufnahme-Commit `f6cbbeb`, Paperless Storage 0.11.0, Obsidian 1.16.2): die Notiz **My bike** mit Cursor, **Paperless Storage: Insert document** in der Befehlspalette, `bike` im Suchfenster, Treffer **Bike invoice 2026**, **Loading document…**, die Rechnung als PDF in der Notiz. Die zwei Klick-Handlungen werden vorher angesagt. 1280 px breit, animiertes WebP. Nicht von `npm run shots` aufgenommen. |
 | `insert-document.png` | feature | `README.md`, `README.de.md` (Usage) | Das Suchfenster des Befehls **Paperless Storage: Insert document** mit der Eingabe `2026` und vier Treffern (Titel, keine weiteren Spalten). Eng auf das Fenster beschnitten. |
 | `offline-cache.png` | feature | `README.md`, `README.de.md` (Usage) | Dieselbe Notiz mit abgeschaltetem Server: über dem PDF steht **Server unreachable — showing cached copy.** — das Dokument bleibt lesbar. |
 | `settings.png` | feature | `README.md`, `README.de.md` (Configuration) | Der ganze Einstellungen-Tab: Hilfe-Zeile; **File version** (Archive), **Default embed height** (leer, Platzhalter „Obsidian default“); **Cache folder**, **Hide cache folder** (an); **Server URL**, **Allow unencrypted on the home network** (aus), **API token** (maskiert), **Test connection**. |
@@ -21,7 +21,7 @@ Zwei Eingriffe des Treibers, die in den Bildern stecken und hier stehen, damit s
 
 | Klasse | Einbettung | Grenze |
 |---|---|---|
-| `hero` | `width="820"`, zentriert, nach dem Kontextabsatz | Querformat (H ≤ B) |
+| `hero-video` | `width="800"`, zentriert, nach dem Kontextabsatz, zentrierte Unterschrift darunter | Querformat (H ≤ B) |
 | `feature` | `width="820"` | H/B ≤ 1.6 |
 
 ## Reproduktion
@@ -38,7 +38,7 @@ npm run build && npm run shots -- --setup
 
 # 3. Lock für den eigenen Port, aufnehmen, freigeben
 python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label paperless-storage --intent "shots.ts" --exclusive focus --port <port> --ttl 600
-npm run shots -- --port <port>            # alles; --only hero.png für eines
+npm run shots -- --port <port>            # alles; --only insert-document.png für eines
 python3 ~/.claude/hooks/obsidian-cdp-lock.py release
 
 # 4. Vertrag, Dateien und README abgleichen
