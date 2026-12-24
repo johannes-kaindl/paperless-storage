@@ -83,6 +83,9 @@ export interface DemoServer {
 export async function startDemoServer(port: number, token: string = DEMO_TOKEN): Promise<DemoServer> {
   const checksums = new Map<number, string>();
   const downloads = new Map<number, number>();
+  // Hochgeladene Dokumente (Befehl „Nach paperless auslagern“): Nummer ab 900, die Task ist sofort fertig.
+  const uploads = new Map<number, Buffer>();
+  const tasks = new Map<string, number>();
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
     if (req.headers.authorization !== `Token ${token}`) {
@@ -92,6 +95,36 @@ export async function startDemoServer(port: number, token: string = DEMO_TOKEN):
     const json = (body: unknown): void => {
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body));
     };
+    if (url.pathname === "/api/documents/post_document/" && req.method === "POST") {
+      const parts: Buffer[] = [];
+      req.on("data", (chunk: Buffer) => parts.push(chunk));
+      req.on("end", () => {
+        const body = Buffer.concat(parts);
+        const boundary = /boundary=(\S+)/.exec(req.headers["content-type"] ?? "")?.[1] ?? "";
+        const start = body.indexOf("\r\n\r\n") + 4;
+        const end = body.indexOf(`\r\n--${boundary}`, start);
+        if (boundary === "" || start < 4 || end < 0) { res.writeHead(400).end('{"detail":"bad upload"}'); return; }
+        const id = 900 + uploads.size;
+        const task = `00000000-0000-4000-8000-${String(id).padStart(12, "0")}`;
+        uploads.set(id, body.subarray(start, end));
+        tasks.set(task, id);
+        json(task);
+      });
+      return;
+    }
+    if (url.pathname === "/api/tasks/") {
+      const task = url.searchParams.get("task_id") ?? "";
+      const id = tasks.get(task);
+      json({ results: id === undefined ? [] : [{ task_id: task, status: "success", result_data: { document_id: id } }] });
+      return;
+    }
+    const uploaded = /^\/api\/documents\/(\d+)\/(download\/)?$/.exec(url.pathname);
+    const own = uploaded ? uploads.get(Number(uploaded[1])) : undefined;
+    if (uploaded && own) {
+      if (uploaded[2]) res.writeHead(200, { "content-type": "application/pdf" }).end(own);
+      else json({ id: Number(uploaded[1]), title: "Ausgelagert" });
+      return;
+    }
     if (url.pathname === "/api/documents/") {
       const q = (url.searchParams.get("query") ?? "").toLowerCase();
       const hits = DEMO_DOCUMENTS.filter((d) => d.title.toLowerCase().includes(q));
