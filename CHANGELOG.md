@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-24
+
 ### Added
 
 - New command “Move to paperless” (PDF file menu and command palette): uploads the PDF, compares the stored original byte for byte, changes links and embeds to a `.paperless` file and only then moves the PDF to the vault’s `.trash` folder; needs the rights add_document and view_paperlesstask.
