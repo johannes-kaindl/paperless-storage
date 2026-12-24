@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- `SECURITY.md`: how to report a vulnerability, what the plugin sends, where the token, cached PDFs and earlier versions are kept, and where the protection ends.
+- README: the switch for unencrypted `http` is stored with the plugin settings, not per device.
+
 ## [0.12.0] — 2026-12-24
 
 ### Added

@@ -54,7 +54,7 @@ cd paperless-storage && npm install && npm run build
 
 1. Open **Settings → Paperless Storage** and enter your server URL and API token.
 
-   > **Server reached over `http`?** The token goes over unencrypted `http` only to this computer (`localhost`). For a server in your home network, turn on **Allow unencrypted on the home network** (off by default, per device); without it, the plugin does not send the token. Use `https` where you can.
+   > **Server reached over `http`?** The token goes over unencrypted `http` only to this computer (`localhost`). For a server in your home network, turn on **Allow unencrypted on the home network** (off by default; it is stored with the plugin settings, so it also applies on other devices that receive them); without it, the plugin does not send the token. Use `https` where you can.
 
 2. Run **Paperless Storage: Insert document** from the command palette to search your paperless library and insert an embed at the cursor.
 3. The embed downloads and caches the document on first view; after that it renders from the local cache, also offline. When the document was replaced or reprocessed in paperless, the next display fetches the new version on its own (the plugin remembers the document's checksum next to the cached PDF); **Clear document cache** forces a fresh download.
