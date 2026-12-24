@@ -63,11 +63,11 @@ npm run build && npm run shots -- --setup
 npm run listing -- --port <port>            # --only einfuegen,ergebnis · --list nennt alle Motive
 ```
 
-Dunkles Standard-Theme. Gegenstelle ist der Demo-Server mit den erfundenen Dokumenten aus `fixture/listing/dokumente.json` (PDF im Querformat mit großer Schrift); eine echte Instanz wird nicht benutzt. Der Treiber schreibt Notizen und Stubs aus `fixture/listing/` in den Vault, schaltet das Kernplugin „Command palette“ ein und stellt am Ende Vault, `data.json` und Kernplugin zurück. Ein Motiv ohne den erwarteten Zustand schreibt kein Bild und legt `fehler-<motiv>.png` ab.
+Dunkles Standard-Theme. Gegenstelle ist der Demo-Server mit den erfundenen Dokumenten aus `fixture/listing/dokumente.json` (PDF im Querformat, gesetzt wie ein einfaches Dokument: Titel, Datum, Linie, Posten, fette Schlusszeile); eine echte Instanz wird nicht benutzt. Der Treiber schreibt Notizen und Stubs aus `fixture/listing/` in den Vault, schaltet das Kernplugin „Command palette“ ein und stellt am Ende Vault, `data.json` und Kernplugin zurück. Ein Motiv ohne den erwarteten Zustand schreibt kein Bild und legt `fehler-<motiv>.png` ab.
 
 | Motiv | Muss zeigen | Format |
 |---|---|---|
-| `einfuegen` (Sequenz, 800 × 316) | Palette mit „Insert document“, leeres Suchfenster, Treffer zu „bike“, „Loading document…“ unter der Embed-Zeile, die Rechnung in der Notiz | Desktop |
+| `einfuegen` (Sequenz, 800 × 316) | Palette mit „Insert document“, leeres Suchfenster, Treffer zu „bike“, „Loading document…“ unter der Embed-Zeile, die Rechnung in der Notiz unter „My bike“ und „Serviced in May:“ | Desktop |
 | `ergebnis` | Notiz „My bike“ mit der Fahrradrechnung als PDF | beide |
 | `vorher` | die Garantie als PDF im ganzen Blatt | Desktop |
 | `nachher` | die Textnotiz aus „Get text as note“: Textblock, Eigenschaften eingeklappt | Desktop |
@@ -76,8 +76,9 @@ Dunkles Standard-Theme. Gegenstelle ist der Demo-Server mit den erfundenen Dokum
 | `suche` | Suchfenster mit „2026“ und drei Treffern über der Notiz „My bike“ | beide |
 | `kachel-rechnung`, `kachel-garantie`, `kachel-miete` | je eine Notiz mit ihrem PDF, Titel des Dokuments ganz lesbar | beide |
 
-Zwei Eingriffe des Treibers, die in den Aufnahmen stecken:
+Eingriffe des Treibers, die in den Aufnahmen stecken:
 
+- **Embed-Höhe:** `einfuegen` läuft mit **Default embed height** 185, die Standbilder mit der Vorgabe (leer). Ohne feste Höhe scrollt Obsidians PDF-Betrachter nach dem Laden die Notiz bis zur Seite, Überschrift und Satz wären aus dem Bild. In den Standbildern scrollt der Treiber die Notiz danach an den Anfang zurück, wie mit dem Scrollrad.
 - **Wartezeit:** `einfuegen` misst zuerst in einem Durchgang ohne Bilder die Zeit vom Klick bis zum gezeichneten PDF (`herkunft.wartezeit_ms`). In der Aufnahme hält der Demo-Server die Datei zurück, bis das Bild mit „Loading document…“ gemacht ist. Wie lange der Clip dieses Bild zeigt, legt clipwerk fest; die Bildunterschrift nennt den gemessenen Wert und dass gegen einen lokalen Demo-Server aufgenommen wurde.
 - **Suche:** Der Demo-Server vergleicht Wortteile im Titel, paperless sucht im Volltext. Deshalb gibt es keine Zwischenstände beim Tippen.
 

@@ -16,7 +16,10 @@ export const DEMO_TOKEN = "demo-token";
 export interface DemoDocument {
   id: number;
   title: string;
-  lines: string[];
+  /** Text des Dokuments, eine Zeile je Eintrag; entfaellt bei `blatt`. */
+  lines?: string[];
+  /** Gesetzte Seite statt `lines`; der Text (`content`) kommt dann aus den Zellen, siehe `textZeilen`. */
+  blatt?: DemoElement[];
   /** `YYYY-MM-DD`; ohne: 2026-01-01. */
   created?: string;
   tags?: number[];
@@ -31,12 +34,20 @@ export interface DemoKatalog {
   documentTypes: Record<number, string>;
 }
 
-/** Seite und Schrift eines Demo-PDF, in Punkt. `zeilen[i]` gilt fuer die i-te Zeile; `y` zaehlt von oben. */
+/** Eine Textzeile aus Zellen an festen x-Positionen oder eine duenne waagrechte Linie; Punkt, `y` zaehlt von oben. */
+export type DemoElement =
+  | { y: number; groesse: number; fett?: boolean; zellen: { x: number; text: string }[] }
+  | { y: number; linie: [number, number] };
+
+/** Seitenmass eines gesetzten Demo-PDF, in Punkt. */
 export interface DemoSatz {
   breite: number;
   hoehe: number;
-  links: number;
-  zeilen: { groesse: number; y: number }[];
+}
+
+/** Die Textzeilen eines Dokuments: `lines`, sonst die Zellen von `blatt` je Zeile mit Leerzeichen verbunden. */
+export function textZeilen(d: DemoDocument): string[] {
+  return d.lines ?? (d.blatt ?? []).flatMap((e) => ("zellen" in e ? [e.zellen.map((z) => z.text).join(" ")] : []));
 }
 
 export interface DemoOptionen {
@@ -72,26 +83,29 @@ export const DEMO_DOCUMENTS: DemoDocument[] = [
   { id: 106, title: "Bicycle repair receipt", lines: ["Repair receipt", "Brake pads, chain, labour", "Total: EUR 64.50"] },
 ];
 
-/** Ein gueltiges Ein-Seiten-PDF (A4, Helvetica) — von Hand geschrieben, keine Abhaengigkeit. */
-export function makePdf(lines: string[], satz?: DemoSatz): Buffer {
+/** Ein gueltiges Ein-Seiten-PDF (Helvetica) — von Hand geschrieben, keine Abhaengigkeit. Ohne `satz`: A4, eine Zeile unter der anderen. */
+export function makePdf(lines: string[], satz?: DemoSatz & { elemente: DemoElement[] }): Buffer {
   const esc = (s: string): string => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
   // Nur Latin-1: „—" u. ae. wuerden in WinAnsi nicht als ein Byte landen.
   const ascii = (s: string): string => s.replace(/—/g, "-");
   const [breite, hoehe] = satz ? [satz.breite, satz.hoehe] : [595, 842];
-  const text = lines
-    .map((l, i) => {
-      const z = satz?.zeilen[i];
-      if (satz && !z) throw new Error(`makePdf: kein Satz fuer Zeile ${i + 1}`);
-      const stelle = z ? `${z.groesse} Tf ${satz!.links} ${hoehe - z.y}` : `${i === 0 ? 20 : 12} Tf 60 ${770 - i * (i === 0 ? 40 : 22)}`;
-      return `BT /F1 ${stelle} Td (${esc(ascii(l))}) Tj ET`;
-    })
-    .join("\n");
+  const zeile = (font: string, stelle: string, s: string): string => `BT /${font} ${stelle} Td (${esc(ascii(s))}) Tj ET`;
+  const text = (
+    satz
+      ? satz.elemente.flatMap((e) =>
+          "linie" in e
+            ? [`0.8 w ${e.linie[0]} ${hoehe - e.y} m ${e.linie[1]} ${hoehe - e.y} l S`]
+            : e.zellen.map((z) => zeile(e.fett ? "F2" : "F1", `${e.groesse} Tf ${z.x} ${hoehe - e.y}`, z.text)),
+        )
+      : lines.map((l, i) => zeile("F1", `${i === 0 ? 20 : 12} Tf 60 ${770 - i * (i === 0 ? 40 : 22)}`, l))
+  ).join("\n");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${breite} ${hoehe}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${breite} ${hoehe}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R${satz ? " /F2 6 0 R" : ""} >> >> >>`,
     `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ...(satz ? ["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"] : []),
   ];
   let out = "%PDF-1.4\n";
   const offsets: number[] = [];
@@ -149,12 +163,12 @@ export async function startDemoServer(port: number, token: string = DEMO_TOKEN, 
     }
     if (m[2]) {
       downloads.set(doc.id, (downloads.get(doc.id) ?? 0) + 1);
-      const senden = (): void => { res.writeHead(200, { "content-type": "application/pdf" }).end(makePdf(doc.lines, optionen.satz)); };
+      const senden = (): void => { res.writeHead(200, { "content-type": "application/pdf" }).end(makePdf(textZeilen(doc), doc.blatt && { ...(optionen.satz ?? { breite: 595, hoehe: 842 }), elemente: doc.blatt })); };
       if (optionen.vorDatei) void optionen.vorDatei(doc.id).then(senden);
       else senden();
       return;
     }
-    json({ id: doc.id, title: doc.title, created: doc.created ?? "2026-01-01", content: doc.lines.join("\n"), tags: doc.tags ?? [1, 2], correspondent: doc.correspondent ?? 1, document_type: doc.documentType ?? 1, versions: [{ id: doc.id, is_root: true, checksum: checksums.get(doc.id) ?? `demo-${doc.id}` }] });
+    json({ id: doc.id, title: doc.title, created: doc.created ?? "2026-01-01", content: textZeilen(doc).join("\n"), tags: doc.tags ?? [1, 2], correspondent: doc.correspondent ?? 1, document_type: doc.documentType ?? 1, versions: [{ id: doc.id, is_root: true, checksum: checksums.get(doc.id) ?? `demo-${doc.id}` }] });
   });
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
   // `port` 0 heisst: das Betriebssystem waehlt — die Adresse nennt den tatsaechlichen Port.

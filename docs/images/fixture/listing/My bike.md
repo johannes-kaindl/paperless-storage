@@ -1,5 +1,5 @@
 # My bike
 
-Ready for summer.
+Serviced in May:
 
 ![[Bike invoice 2026.paperless]]

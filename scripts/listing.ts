@@ -23,7 +23,7 @@ import { bereichSetzen, dunkelBereit, herkunftAus, nimmMotiv, schriftImPdf, sequ
 import type { Schritt } from "../../../tools/obsidian-cdp/sequenz.js";
 import { aufnehmen, ergebnisSchreiben } from "../../../tools/obsidian-cdp/sequenz-aufnahme.js";
 import { capture, type Rect } from "../../../tools/obsidian-cdp/shot.js";
-import { DEMO_TOKEN, startDemoServer, type DemoDocument, type DemoKatalog, type DemoSatz, type DemoServer } from "./demo-paperless.js";
+import { DEMO_TOKEN, startDemoServer, textZeilen, type DemoDocument, type DemoKatalog, type DemoSatz, type DemoServer } from "./demo-paperless.js";
 
 const PLUGIN_ID = "paperless-storage";
 const REPO_NAME = "paperless-storage";
@@ -36,12 +36,21 @@ const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
 const ZOOM = 1.5;
 /** Clip: das Blatt der Notiz; hoeher als 317 CSS-Pixel faellt die Schrift im Clip unter 26 px. */
 const SEQUENZ = { name: "einfuegen", breite: 800, hoehe: 316, dichte: 3 };
-/** Bis zu diesem Anteil der Seitenhoehe steht Text (`satz` in dokumente.json: letzte Grundlinie bei 142 von 420). */
-const TEXT_BIS = 155 / 420;
+/**
+ * „Default embed height“ waehrend der Sequenz. Ohne feste Hoehe ist der Kasten des PDF-Betrachters so hoch wie die Seite; sein
+ * Sprung zu Seite 1 nach dem Laden scrollt dann die Notiz, und Ueberschrift und Satz sind aus dem Bild.
+ */
+const EINBETT_HOEHE = 185;
+/** Satz der Notiz „My bike“ ueber dem Dokument. */
+const SATZ = "Serviced in May:";
+/** Bis zu diesem Anteil der Seitenhoehe steht Text (`blatt` in dokumente.json: letzte Grundlinie bei 102 von 420). */
+const TEXT_BIS = 110 / 420;
 
 const katalog = JSON.parse(readFileSync(join(cwd(), FIXTURE, "dokumente.json"), "utf-8")) as DemoKatalog & { satz: DemoSatz };
 const [RECHNUNG, GARANTIE, MIETE] = katalog.documents as [DemoDocument, DemoDocument, DemoDocument];
 const stub = (d: DemoDocument): string => `${d.title}.paperless`;
+/** Die fette Schlusszeile („Total …“, „Until …“, „Rent …“): an ihr wird gewartet und die Schrift gemessen. */
+const kern = (d: DemoDocument): string => textZeilen(d).at(-1) as string;
 const NOTIZ = { rechnung: "My bike.md", garantie: "Washing machine.md", miete: "Our flat.md" };
 const TEXTNOTIZ = `${GARANTIE.title}.md`;
 const DATEIEN = [...Object.values(NOTIZ), ...katalog.documents.map(stub)];
@@ -135,11 +144,21 @@ async function ohneAdresse(cdp: Cdp): Promise<void> {
 // Zustaende
 // ---------------------------------------------------------------------------
 
-/** Das PDF ist gezeichnet, traegt `text`, keine Meldung im Embed, und sein Textteil liegt ganz im Ausschnitt. */
-async function pdfSteht(cdp: Cdp, text: string, box: Rect): Promise<void> {
+/** Scrollt die Notiz an den Anfang, wie mit dem Scrollrad. */
+async function nachOben(cdp: Cdp): Promise<void> {
+  await cdp.evaluate(`document.querySelectorAll(${q(`${BLATT} .markdown-preview-view, ${BLATT} .cm-scroller`)}).forEach((e) => { e.scrollTop = 0; }); return true;`);
+  await sleep(400);
+}
+
+/**
+ * Das PDF ist gezeichnet, traegt `text`, keine Meldung im Embed, und sein Textteil ist im Ausschnitt und im Kasten des Betrachters
+ * sichtbar. `zurueck`: die Notiz vorher an den Anfang scrollen (Standbilder; die Sequenz darf gar nicht erst scrollen).
+ */
+async function pdfSteht(cdp: Cdp, text: string, box: Rect, zurueck = true): Promise<void> {
   const knapp = text.replace(/\s/g, "");
   await warte(cdp, `[...document.querySelectorAll(${q(`${BLATT} .textLayer`)})].some((l) => l.getBoundingClientRect().width > 1 && l.textContent.replace(/\\s/g, "").includes(${q(knapp)}))`, `das PDF mit „${text}“ ist nicht gezeichnet`);
   await sleep(1200);
+  if (zurueck) await nachOben(cdp);
   const befund = await cdp.evaluate<string | null>(`
     const blatt = document.querySelector(${q(BLATT)});
     const meldung = blatt.querySelector(".paperless-storage-message");
@@ -147,9 +166,30 @@ async function pdfSteht(cdp: Cdp, text: string, box: Rect): Promise<void> {
     const seite = [...blatt.querySelectorAll(".page")].find((e) => e.getBoundingClientRect().width > 1);
     if (!seite) return "keine PDF-Seite";
     const r = seite.getBoundingClientRect();
+    const kasten = seite.closest(".pdf-viewer-container")?.getBoundingClientRect() ?? r;
+    const oben = Math.max(${box.y}, kasten.top);
+    const sichtbarBis = Math.min(${box.y + box.height}, kasten.bottom);
     const unten = r.top + r.height * ${TEXT_BIS};
     if (r.left < ${box.x - 1} || r.right > ${box.x + box.width + 1}) return "die Seite ragt seitlich heraus (" + Math.round(r.left) + " bis " + Math.round(r.right) + ")";
-    if (r.top < ${box.y - 1} || unten > ${box.y + box.height + 1}) return "der Text der Seite ragt heraus (oben " + Math.round(r.top) + ", Textende " + Math.round(unten) + ")";
+    if (r.top < oben - 1 || unten > sichtbarBis + 1) return "der Text der Seite ist nicht ganz sichtbar (Seite ab " + Math.round(r.top) + ", Textende " + Math.round(unten) + ", sichtbar " + Math.round(oben) + " bis " + Math.round(sichtbarBis) + ")";
+    return null;
+  `);
+  if (befund !== null) throw new Error(befund);
+}
+
+/** Ueberschrift der Notiz und, wenn genannt, die Zeile `satz` stehen ganz im Ausschnitt. */
+async function kopfSteht(cdp: Cdp, box: Rect, satz?: string): Promise<void> {
+  const befund = await cdp.evaluate<string | null>(`
+    const blatt = document.querySelector(${q(BLATT)});
+    const sichtbar = (e) => e && e.getBoundingClientRect().height > 1;
+    const im = (e) => { const r = e.getBoundingClientRect(); return r.top >= ${box.y - 1} && r.bottom <= ${box.y + box.height + 1}; };
+    const kopf = [...blatt.querySelectorAll(".cm-line.HyperMD-header-1, .markdown-preview-view h1")].find(sichtbar);
+    if (!kopf || !im(kopf)) return "die Ueberschrift der Notiz steht nicht im Bild";
+    const satz = ${q(satz ?? null)};
+    if (satz !== null) {
+      const z = [...blatt.querySelectorAll(".cm-line, .markdown-preview-view p")].find((e) => sichtbar(e) && e.textContent === satz);
+      if (!z || !im(z)) return "die Zeile „" + satz + "“ steht nicht im Bild";
+    }
     return null;
   `);
   if (befund !== null) throw new Error(befund);
@@ -171,7 +211,8 @@ async function embedBild(cdp: Cdp, mobil: boolean, pfad: string, d: DemoDocument
   await zuruecksetzen(cdp);
   await notiz(cdp, pfad, "preview");
   const box = await blatt(cdp, mobil, 480, hoehe);
-  await pdfSteht(cdp, d.lines[1]!, box);
+  await pdfSteht(cdp, kern(d), box);
+  await kopfSteht(cdp, box);
   return box;
 }
 
@@ -179,7 +220,7 @@ async function ganzesBlatt(cdp: Cdp, mobil: boolean): Promise<Rect> {
   await zuruecksetzen(cdp);
   await cdp.evaluate(`await app.workspace.getMostRecentLeaf(app.workspace.rootSplit).openFile(app.vault.getAbstractFileByPath(${q(stub(GARANTIE))})); return true;`);
   const box = await blatt(cdp, mobil, 480, 420);
-  await pdfSteht(cdp, GARANTIE.lines[1]!, box);
+  await pdfSteht(cdp, kern(GARANTIE), box);
   return box;
 }
 
@@ -189,7 +230,7 @@ async function textNotiz(cdp: Cdp, mobil: boolean): Promise<Rect> {
   await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:fetch-text-note`)}); return true;`);
   await warte(cdp, `app.workspace.getActiveFile()?.path === ${q(TEXTNOTIZ)}`, "die Textnotiz wurde nicht angelegt oder nicht geoeffnet");
   const text = await cdp.evaluate<string>(`return app.vault.adapter.read(${q(TEXTNOTIZ)});`);
-  const fehlt = GARANTIE.lines.filter((z) => !text.includes(z));
+  const fehlt = textZeilen(GARANTIE).filter((z) => !text.includes(z));
   if (fehlt.length > 0) throw new Error(`in der Textnotiz fehlt: ${fehlt.join(" | ")}`);
   await notiz(cdp, TEXTNOTIZ, "preview");
   const box = await blatt(cdp, mobil, 480, 420);
@@ -200,7 +241,7 @@ async function textNotiz(cdp: Cdp, mobil: boolean): Promise<Rect> {
     await new Promise((r) => setTimeout(r, 500));
     return true;
   `);
-  await warte(cdp, `document.querySelector(${q(`${BLATT} .markdown-preview-view pre code`)})?.textContent.includes(${q(GARANTIE.lines[2])})`, "der Textblock zeigt den Text nicht");
+  await warte(cdp, `document.querySelector(${q(`${BLATT} .markdown-preview-view pre code`)})?.textContent.includes(${q(kern(GARANTIE))})`, "der Textblock zeigt den Text nicht");
   const technik = await cdp.evaluate<boolean>(`return /paperless-(text-hash|source)/.test(document.querySelector(${q(`${BLATT} .markdown-preview-view`)}).innerText);`);
   if (technik) throw new Error("die Eigenschaften mit Adresse und Pruefsumme sind sichtbar");
   return box;
@@ -221,12 +262,14 @@ async function suche(cdp: Cdp, mobil: boolean): Promise<Rect> {
   await zuruecksetzen(cdp);
   await notiz(cdp, NOTIZ.rechnung, "source");
   const box = await blatt(cdp, mobil, 420, 540);
+  // Erst das PDF der Notiz abwarten: sein spaeter Sprung zu Seite 1 wuerde das Bild sonst nachtraeglich scrollen.
+  await pdfSteht(cdp, kern(RECHNUNG), box);
   await cursorAnsEnde(cdp);
   await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:insert-document`)}); return true;`);
   await warte(cdp, `document.querySelector(".prompt-input")`, "Suchfenster kam nicht");
   await cdp.send("Input.insertText", { text: "2026" });
   await warte(cdp, `document.querySelectorAll(${q(TREFFER)}).length === ${katalog.documents.length}`, "die Suche zeigt nicht alle Dokumente");
-  await sleep(500);
+  await nachOben(cdp);
   return box;
 }
 
@@ -252,7 +295,7 @@ interface Vorlage {
   lauf: (cdp: Cdp, mobil: boolean) => Promise<Rect>;
 }
 
-const pdfSchrift = (d: DemoDocument) => (cdp: Cdp): Promise<number> => schriftImPdf(cdp, d.lines[1]!.split(" ")[0]!);
+const pdfSchrift = (d: DemoDocument) => (cdp: Cdp): Promise<number> => schriftImPdf(cdp, kern(d).split(" ")[0]!);
 const kachel = (name: string, pfad: string, d: DemoDocument): Vorlage => ({ name, hauptstelle: ".textLayer", schrift: pdfSchrift(d), lauf: (c, m) => embedBild(c, m, pfad, d, 420) });
 
 const VORLAGEN: Vorlage[] = [
@@ -292,6 +335,11 @@ const MOTIVE: Motiv<Cdp>[] = [
 
 interface Tor { zu: Promise<void> }
 
+/** Die Einstellung „Default embed height“ (`null` = Vorgabe von Obsidian), wie im Einstellungen-Tab. */
+async function einbettHoehe(cdp: Cdp, hoehe: number | null): Promise<void> {
+  await cdp.evaluate(`const p = ${PLUGIN}; p.controller.settings.embedHeight = ${String(hoehe)}; await p.controller.saveSettings(); return true;`);
+}
+
 /**
  * Befehlspalette → „Insert document“ → „bike“ → Treffer → Ladezustand → PDF. Die Palette mit dem Suchwort ist Bild 0.
  * Die Wartezeit wird vorher in einem eigenen Durchgang ohne Halt gemessen (`herkunft.wartezeit_ms`); in der Aufnahme haelt
@@ -306,7 +354,7 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
   const anfang = async (): Promise<void> => {
     await leer(cdp);
     await loesche(cdp, [stub(RECHNUNG), ...cacheDateien]);
-    await schreibe(cdp, NOTIZ.rechnung, "# My bike\n\n");
+    await schreibe(cdp, NOTIZ.rechnung, `# My bike\n${SATZ}\n`);
     await notiz(cdp, NOTIZ.rechnung, "source");
     await cursorAnsEnde(cdp);
     await cdp.evaluate(`app.commands.executeCommandById("command-palette:open"); return true;`);
@@ -347,6 +395,7 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
   const eingesetzt = `app.workspace.activeEditor?.editor?.getValue().includes(${q(embed)})`;
 
   // Durchgang ohne Halt und ohne Bilder: misst die Wartezeit vom Klick bis zum gezeichneten PDF.
+  await einbettHoehe(cdp, EINBETT_HOEHE);
   await anfang();
   await paletteWaehlen();
   await tippen();
@@ -385,7 +434,8 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
       key: "PDF", kind: "key", target: "notiz", halt: 1,
       aktion: async () => {
         oeffnen();
-        await pdfSteht(cdp, RECHNUNG.lines[1]!, box);
+        await pdfSteht(cdp, kern(RECHNUNG), box, false);
+        await kopfSteht(cdp, box, SATZ);
         await stelle("ergebnis", `${BLATT} .internal-embed`);
       },
     },
@@ -401,6 +451,7 @@ async function sequenz(cdp: Cdp, tor: Tor, herkunft: Herkunft): Promise<string> 
     return `${ergebnisSchreiben(join(OUT_DIR, SEQUENZ.name), { ...ergebnis, ...schrift })} (Wartezeit ${wartezeit_ms} ms)`;
   } finally {
     oeffnen();
+    await einbettHoehe(cdp, null);
   }
 }
 

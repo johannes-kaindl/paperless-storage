@@ -52,14 +52,22 @@ describe("Demo-Server", () => {
     expect(jetzt).toEqual(BISHER);
   });
 
-  it("nimmt Katalog und Satz der Store-Aufnahmen", async () => {
+  it("nimmt Katalog und gesetzte Seite der Store-Aufnahmen", async () => {
     const optionen: DemoOptionen = {
-      katalog: { documents: [{ id: 7, title: "Bike", lines: ["Bike invoice"], created: "2026-05-05", tags: [3], correspondent: 4, documentType: 5 }], tags: { 3: "bike" }, correspondents: { 4: "Bike shop" }, documentTypes: { 5: "Invoice" } },
-      satz: { breite: 595, hoehe: 420, links: 30, zeilen: [{ groesse: 40, y: 54 }] },
+      katalog: {
+        documents: [{ id: 7, title: "Bike", blatt: [{ y: 22, groesse: 17, fett: true, zellen: [{ x: 24, text: "Bike invoice" }] }, { y: 46, linie: [24, 180] }, { y: 62, groesse: 14, zellen: [{ x: 24, text: "Total" }, { x: 111, text: "EUR 64.50" }] }], created: "2026-05-05", tags: [3], correspondent: 4, documentType: 5 }],
+        tags: { 3: "bike" }, correspondents: { 4: "Bike shop" }, documentTypes: { 5: "Invoice" },
+      },
+      satz: { breite: 595, hoehe: 420 },
     };
-    expect(await (await hole("/api/documents/7/", optionen)).json()).toMatchObject({ created: "2026-05-05", tags: [3], correspondent: 4, document_type: 5 });
+    expect(await (await hole("/api/documents/7/", optionen)).json()).toMatchObject({ content: "Bike invoice\nTotal EUR 64.50", created: "2026-05-05", tags: [3], correspondent: 4, document_type: 5 });
     expect(await (await hole("/api/tags/?id__in=3")).json()).toMatchObject({ results: [{ id: 3, name: "bike" }] });
-    expect(await (await hole("/api/documents/7/preview/")).text()).toContain("/MediaBox [0 0 595 420]");
+    const pdf = await (await hole("/api/documents/7/preview/")).text();
+    expect(pdf).toContain("/MediaBox [0 0 595 420]");
+    expect(pdf).toContain("/BaseFont /Helvetica-Bold");
+    expect(pdf).toContain("BT /F2 17 Tf 24 398 Td (Bike invoice) Tj ET");
+    expect(pdf).toContain("0.8 w 24 374 m 180 374 l S");
+    expect(pdf).toContain("BT /F1 14 Tf 111 358 Td (EUR 64.50) Tj ET");
   });
 
   it("haelt die Datei zurueck, bis der Aufrufer sie freigibt", async () => {

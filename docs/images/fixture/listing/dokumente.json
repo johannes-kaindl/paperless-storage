@@ -3,80 +3,58 @@
     {
       "id": 201,
       "title": "Bike invoice 2026",
-      "lines": [
-        "Bike invoice",
-        "Total EUR 64.50",
-        "New chain"
-      ],
       "created": "2026-05-05",
-      "tags": [
-        1
-      ],
+      "tags": [1],
       "correspondent": 1,
-      "documentType": 1
+      "documentType": 1,
+      "blatt": [
+        {"y": 22, "groesse": 17, "fett": true, "zellen": [{"x": 24, "text": "Bike invoice"}]},
+        {"y": 22, "groesse": 14, "zellen": [{"x": 504, "text": "Bike shop"}]},
+        {"y": 39, "groesse": 14, "zellen": [{"x": 24, "text": "2026-05-05"}]},
+        {"y": 46, "linie": [24, 180]},
+        {"y": 62, "groesse": 14, "zellen": [{"x": 24, "text": "New chain"}, {"x": 111.5, "text": "EUR 39.50"}]},
+        {"y": 78, "groesse": 14, "zellen": [{"x": 24, "text": "Brake pads"}, {"x": 111.5, "text": "EUR 25.00"}]},
+        {"y": 85, "linie": [24, 180]},
+        {"y": 102, "groesse": 16, "fett": true, "zellen": [{"x": 24, "text": "Total"}, {"x": 101.7, "text": "EUR 64.50"}]}
+      ]
     },
     {
       "id": 202,
       "title": "Warranty 2026",
-      "lines": [
-        "Washer warranty",
-        "Valid 5 years",
-        "Until 2031-10-10"
-      ],
       "created": "2026-10-10",
-      "tags": [
-        2
-      ],
+      "tags": [2],
       "correspondent": 2,
-      "documentType": 2
+      "documentType": 2,
+      "blatt": [
+        {"y": 22, "groesse": 17, "fett": true, "zellen": [{"x": 24, "text": "Washer warranty"}]},
+        {"y": 22, "groesse": 14, "zellen": [{"x": 468, "text": "Appliance store"}]},
+        {"y": 39, "groesse": 14, "zellen": [{"x": 24, "text": "2026-10-10"}]},
+        {"y": 46, "linie": [24, 180]},
+        {"y": 62, "groesse": 14, "zellen": [{"x": 24, "text": "Valid"}, {"x": 134, "text": "5 years"}]},
+        {"y": 69, "linie": [24, 180]},
+        {"y": 86, "groesse": 16, "fett": true, "zellen": [{"x": 24, "text": "Until"}, {"x": 98.2, "text": "2031-10-10"}]}
+      ]
     },
     {
       "id": 203,
       "title": "Flat lease 2026",
-      "lines": [
-        "Flat lease",
-        "Rent EUR 900",
-        "From 2026-09-09"
-      ],
       "created": "2026-09-09",
-      "tags": [
-        2
-      ],
+      "tags": [2],
       "correspondent": 3,
-      "documentType": 3
+      "documentType": 3,
+      "blatt": [
+        {"y": 22, "groesse": 17, "fett": true, "zellen": [{"x": 24, "text": "Flat lease"}]},
+        {"y": 22, "groesse": 14, "zellen": [{"x": 508, "text": "Landlord"}]},
+        {"y": 39, "groesse": 14, "zellen": [{"x": 24, "text": "2026-09-09"}]},
+        {"y": 46, "linie": [24, 180]},
+        {"y": 62, "groesse": 14, "zellen": [{"x": 24, "text": "From"}, {"x": 108.4, "text": "2026-10-01"}]},
+        {"y": 69, "linie": [24, 180]},
+        {"y": 86, "groesse": 16, "fett": true, "zellen": [{"x": 24, "text": "Rent"}, {"x": 115.1, "text": "EUR 900"}]}
+      ]
     }
   ],
-  "tags": {
-    "1": "bike",
-    "2": "home"
-  },
-  "correspondents": {
-    "1": "Bike shop",
-    "2": "Appliance store",
-    "3": "Landlord"
-  },
-  "documentTypes": {
-    "1": "Invoice",
-    "2": "Warranty",
-    "3": "Contract"
-  },
-  "satz": {
-    "breite": 595,
-    "hoehe": 420,
-    "links": 30,
-    "zeilen": [
-      {
-        "groesse": 40,
-        "y": 54
-      },
-      {
-        "groesse": 32,
-        "y": 100
-      },
-      {
-        "groesse": 32,
-        "y": 142
-      }
-    ]
-  }
+  "tags": {"1": "bike", "2": "home"},
+  "correspondents": {"1": "Bike shop", "2": "Appliance store", "3": "Landlord"},
+  "documentTypes": {"1": "Invoice", "2": "Warranty", "3": "Contract"},
+  "satz": {"breite": 595, "hoehe": 420}
 }
