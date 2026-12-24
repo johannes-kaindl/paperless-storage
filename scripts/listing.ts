@@ -255,7 +255,7 @@ async function textNotiz(cdp: Cdp, mobil: boolean): Promise<Rect> {
     await new Promise((r) => setTimeout(r, 500));
     return true;
   `);
-  await warte(cdp, `document.querySelector(${q(`${BLATT} .markdown-preview-view pre code`)})?.textContent.includes(${q(kern(GARANTIE))})`, "der Textblock zeigt den Text nicht");
+  await warte(cdp, `document.querySelector(${q(`${BLATT} .markdown-preview-view pre:not(.frontmatter) code`)})?.textContent.includes(${q(kern(GARANTIE))})`, "der Textblock zeigt den Text nicht");
   const technik = await cdp.evaluate<boolean>(`return /paperless-(text-hash|source)/.test(document.querySelector(${q(`${BLATT} .markdown-preview-view`)}).innerText);`);
   if (technik) throw new Error("die Eigenschaften mit Adresse und Pruefsumme sind sichtbar");
   return box;
@@ -315,7 +315,7 @@ const kachel = (name: string, pfad: string, d: DemoDocument): Vorlage => ({ name
 const VORLAGEN: Vorlage[] = [
   { name: "ergebnis", hauptstelle: ".textLayer", schrift: pdfSchrift(RECHNUNG), lauf: (c, m) => embedBild(c, m, NOTIZ.rechnung, RECHNUNG, 540) },
   { name: "vorher", nur: "desktop", hauptstelle: ".textLayer", schrift: pdfSchrift(GARANTIE), lauf: ganzesBlatt },
-  { name: "nachher", nur: "desktop", hauptstelle: `${BLATT} .markdown-preview-view pre code`, lauf: textNotiz },
+  { name: "nachher", nur: "desktop", hauptstelle: `${BLATT} .markdown-preview-view pre:not(.frontmatter) code`, lauf: textNotiz },
   { name: "zeile", nur: "mobil", hauptstelle: ".cm-line", schrift: zeilenSchrift, lauf: quellzeile },
   { name: "pdf", nur: "mobil", hauptstelle: ".textLayer", schrift: pdfSchrift(GARANTIE), lauf: (c, m) => embedBild(c, m, NOTIZ.garantie, GARANTIE, 540) },
   { name: "suche", hauptstelle: TREFFER, lauf: suche },
