@@ -11,3 +11,7 @@ data.json
 # Gebuendelter Aufnahme-Treiber (npm run shots)
 .shots.mjs
 .paperless-lab.mjs
+
+# Store-Aufnahmen (npm run listing): Buendel und Rohmaterial fuer clipwerk
+.listing.mjs
+out/listing/

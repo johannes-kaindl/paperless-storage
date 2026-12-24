@@ -1,6 +1,8 @@
-// Demo-Server fuer die README-Bilder (`scripts/shots.ts`): ein Minimal-paperless auf
-// 127.0.0.1, das nur die vier Routen spricht, die das Plugin benutzt, mit erfundenen,
-// generischen Dokumenten. Grund: die echte Test-Instanz haelt private Unterlagen — was in
+// Demo-Server fuer die README-Bilder (`scripts/shots.ts`), den GUI-Smoke und die Store-Aufnahmen
+// (`scripts/listing.ts`): ein Minimal-paperless auf 127.0.0.1, das nur die Routen spricht, die das
+// Plugin benutzt (Suche, Dokument, Vorschau/Download, Namen von Tags, Korrespondenten und Typen),
+// mit erfundenen, generischen Dokumenten. Die Optionen von `startDemoServer` sind Zusaetze fuer die
+// Store-Aufnahmen; ohne sie antwortet der Server wie zuvor (`tests/demo-paperless.test.ts`). Grund: die echte Test-Instanz haelt private Unterlagen — was in
 // einem Bild lesbar ist, geht mit dem Repo um die Welt (Skill readme-shots, „Beispieldaten:
 // generisch und englisch"). Dieser Server ist ausdruecklich KEIN Test des Plugins gegen
 // paperless (das leistet `scripts/paperless-lab.ts` gegen die echte Instanz), sondern
@@ -15,6 +17,33 @@ export interface DemoDocument {
   id: number;
   title: string;
   lines: string[];
+  /** `YYYY-MM-DD`; ohne: 2026-01-01. */
+  created?: string;
+  tags?: number[];
+  correspondent?: number;
+  documentType?: number;
+}
+
+export interface DemoKatalog {
+  documents: DemoDocument[];
+  tags: Record<number, string>;
+  correspondents: Record<number, string>;
+  documentTypes: Record<number, string>;
+}
+
+/** Seite und Schrift eines Demo-PDF, in Punkt. `zeilen[i]` gilt fuer die i-te Zeile; `y` zaehlt von oben. */
+export interface DemoSatz {
+  breite: number;
+  hoehe: number;
+  links: number;
+  zeilen: { groesse: number; y: number }[];
+}
+
+export interface DemoOptionen {
+  katalog?: DemoKatalog;
+  satz?: DemoSatz;
+  /** Haelt Vorschau und Download an, bis das Versprechen erfuellt ist (Bild vom Ladezustand). */
+  vorDatei?: (id: number) => Promise<void>;
 }
 
 export const DEMO_DOCUMENTS: DemoDocument[] = [
@@ -44,17 +73,23 @@ export const DEMO_DOCUMENTS: DemoDocument[] = [
 ];
 
 /** Ein gueltiges Ein-Seiten-PDF (A4, Helvetica) — von Hand geschrieben, keine Abhaengigkeit. */
-export function makePdf(lines: string[]): Buffer {
+export function makePdf(lines: string[], satz?: DemoSatz): Buffer {
   const esc = (s: string): string => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
   // Nur Latin-1: „—" u. ae. wuerden in WinAnsi nicht als ein Byte landen.
   const ascii = (s: string): string => s.replace(/—/g, "-");
+  const [breite, hoehe] = satz ? [satz.breite, satz.hoehe] : [595, 842];
   const text = lines
-    .map((l, i) => `BT /F1 ${i === 0 ? 20 : 12} Tf 60 ${770 - i * (i === 0 ? 40 : 22)} Td (${esc(ascii(l))}) Tj ET`)
+    .map((l, i) => {
+      const z = satz?.zeilen[i];
+      if (satz && !z) throw new Error(`makePdf: kein Satz fuer Zeile ${i + 1}`);
+      const stelle = z ? `${z.groesse} Tf ${satz!.links} ${hoehe - z.y}` : `${i === 0 ? 20 : 12} Tf 60 ${770 - i * (i === 0 ? 40 : 22)}`;
+      return `BT /F1 ${stelle} Td (${esc(ascii(l))}) Tj ET`;
+    })
     .join("\n");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${breite} ${hoehe}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>`,
     `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   ];
@@ -80,7 +115,8 @@ export interface DemoServer {
   close(): Promise<void>;
 }
 
-export async function startDemoServer(port: number, token: string = DEMO_TOKEN): Promise<DemoServer> {
+export async function startDemoServer(port: number, token: string = DEMO_TOKEN, optionen: DemoOptionen = {}): Promise<DemoServer> {
+  const katalog: DemoKatalog = optionen.katalog ?? { documents: DEMO_DOCUMENTS, tags: { 1: "Demo", 2: "Invoice" }, correspondents: { 1: "ACME" }, documentTypes: { 1: "Letter" } };
   const checksums = new Map<number, string>();
   const downloads = new Map<number, number>();
   const server: Server = createServer((req, res) => {
@@ -94,29 +130,31 @@ export async function startDemoServer(port: number, token: string = DEMO_TOKEN):
     };
     if (url.pathname === "/api/documents/") {
       const q = (url.searchParams.get("query") ?? "").toLowerCase();
-      const hits = DEMO_DOCUMENTS.filter((d) => d.title.toLowerCase().includes(q));
+      const hits = katalog.documents.filter((d) => d.title.toLowerCase().includes(q));
       json({ count: hits.length, results: hits.map((d) => ({ id: d.id, title: d.title })) });
       return;
     }
     const named = /^\/api\/(tags|correspondents|document_types)\/$/.exec(url.pathname);
     if (named) {
-      const names: Record<string, Record<number, string>> = { tags: { 1: "Demo", 2: "Invoice" }, correspondents: { 1: "ACME" }, document_types: { 1: "Letter" } };
+      const names: Record<string, Record<number, string>> = { tags: katalog.tags, correspondents: katalog.correspondents, document_types: katalog.documentTypes };
       const results = (url.searchParams.get("id__in") ?? "").split(",").map(Number).flatMap((id) => (names[named[1]!]![id] ? [{ id, name: names[named[1]!]![id] }] : []));
       json({ count: results.length, results });
       return;
     }
     const m = /^\/api\/documents\/(\d+)\/(preview\/|download\/)?$/.exec(url.pathname);
-    const doc = m ? DEMO_DOCUMENTS.find((d) => d.id === Number(m[1])) : undefined;
+    const doc = m ? katalog.documents.find((d) => d.id === Number(m[1])) : undefined;
     if (!m || !doc) {
       res.writeHead(404, { "content-type": "application/json" }).end('{"detail":"Not found."}');
       return;
     }
     if (m[2]) {
       downloads.set(doc.id, (downloads.get(doc.id) ?? 0) + 1);
-      res.writeHead(200, { "content-type": "application/pdf" }).end(makePdf(doc.lines));
+      const senden = (): void => { res.writeHead(200, { "content-type": "application/pdf" }).end(makePdf(doc.lines, optionen.satz)); };
+      if (optionen.vorDatei) void optionen.vorDatei(doc.id).then(senden);
+      else senden();
       return;
     }
-    json({ id: doc.id, title: doc.title, created: "2026-01-01", content: doc.lines.join("\n"), tags: [1, 2], correspondent: 1, document_type: 1, versions: [{ id: doc.id, is_root: true, checksum: checksums.get(doc.id) ?? `demo-${doc.id}` }] });
+    json({ id: doc.id, title: doc.title, created: doc.created ?? "2026-01-01", content: doc.lines.join("\n"), tags: doc.tags ?? [1, 2], correspondent: doc.correspondent ?? 1, document_type: doc.documentType ?? 1, versions: [{ id: doc.id, is_root: true, checksum: checksums.get(doc.id) ?? `demo-${doc.id}` }] });
   });
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
   // `port` 0 heisst: das Betriebssystem waehlt — die Adresse nennt den tatsaechlichen Port.
