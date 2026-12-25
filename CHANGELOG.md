@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.1] — 2026-12-25
+
 ### Fixed
 
 - **Get text as note** names a note of the document that it cannot read or that is not UTF-8 text, and writes nothing. Before, it only said that the note could not be written, or it created a second note next to it.
