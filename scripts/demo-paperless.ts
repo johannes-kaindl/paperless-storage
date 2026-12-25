@@ -129,11 +129,8 @@ export interface DemoServer {
   close(): Promise<void>;
 }
 
-/** Katalog ohne Angabe: die Demo-Dokumente mit ihren Namen. */
-export const DEMO_KATALOG: DemoKatalog = { documents: DEMO_DOCUMENTS, tags: { 1: "Demo", 2: "Invoice" }, correspondents: { 1: "ACME" }, documentTypes: { 1: "Letter" } };
-
 export async function startDemoServer(port: number, token: string = DEMO_TOKEN, optionen: DemoOptionen = {}): Promise<DemoServer> {
-  const katalog: DemoKatalog = optionen.katalog ?? DEMO_KATALOG;
+  const katalog: DemoKatalog = optionen.katalog ?? { documents: DEMO_DOCUMENTS, tags: { 1: "Demo", 2: "Invoice" }, correspondents: { 1: "ACME" }, documentTypes: { 1: "Letter" } };
   const checksums = new Map<number, string>();
   const downloads = new Map<number, number>();
   // Hochgeladene Dokumente (Befehl „Nach paperless auslagern“): Nummer ab 900, die Task ist sofort fertig.

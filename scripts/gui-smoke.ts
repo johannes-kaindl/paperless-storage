@@ -45,7 +45,7 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DEMO_DOCUMENTS, DEMO_KATALOG, DEMO_TOKEN, makePdf, startDemoServer, type DemoServer } from "./demo-paperless.js";
+import { DEMO_DOCUMENTS, DEMO_TOKEN, makePdf, startDemoServer, type DemoServer } from "./demo-paperless.js";
 import { SCHLUESSELBUND_DIENST, zugangAusSchluesselbund, zugangAusUmgebung, type Security, type Zugang } from "./smoke-zugang.js";
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
 // importiert, nicht vendored: sie ist plugin-neutral und lief zuvor byte-identisch in
@@ -345,7 +345,7 @@ async function main(): Promise<void> {
     } else if (plugin.configured === true && !forceDemo) {
       gegenstelleName = "echt";
     } else {
-      demo = await startDemoServer(0, DEMO_TOKEN, { katalog: { ...DEMO_KATALOG, documents: [...DEMO_DOCUMENTS, { id: 102, title: "Plain text", lines: [TEXT_102] }] } });
+      demo = await startDemoServer(0);
       ziel = { serverUrl: demo.url, apiToken: DEMO_TOKEN };
       gegenstelleName = "Demo";
     }
@@ -1264,6 +1264,7 @@ async function main(): Promise<void> {
         if (existsSync(ordner)) bilanz.unmeasured(PUNKT_21, `${fremd} liegt schon im Vault, der Treiber fasst es nicht an`);
         else {
           const weg = `for (const p of ["${KONTROLLE}", "${STUB}", "${NOTIZ}"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f, true); }`;
+          DEMO_DOCUMENTS.push({ id: 102, title: "Plain text", lines: [TEXT_102] });
           mkdirSync(ordner, { recursive: true });
           for (const f of ["main.js", "manifest.json", "styles.css"]) if (existsSync(join(quelle, f))) copyFileSync(join(quelle, f), join(ordner, f));
           try {
@@ -1282,7 +1283,7 @@ async function main(): Promise<void> {
             await cdp.evaluate(`
               ${weg}
               await app.plugins.loadManifests(); await app.plugins.enablePlugin(${JSON.stringify(fremd)});
-              await app.vault.create("${KONTROLLE}", "Wert: \`${TEXT_102}\` Ende\n");
+              await app.vault.create("${KONTROLLE}", "Wert: \`${TEXT_102}\` Ende");
               await new Promise((r) => setTimeout(r, 2000));
               return true;
             `);
