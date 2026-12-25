@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Einstellungs-Tab ist deklarativ: `getSettingDefinitions()` ist die einzige Definition, der Host
 // zeichnet daraus (Floor 1.15.1, kein `display()`). Die Seite kommt aus der Kit-Übersicht (Einstellungs-
 // Angleichung Runde 2): Fachbereich „Dokumente“, dann Ablage und Verbindung. API-Token, Ordner-Ausblenden und
@@ -119,6 +119,11 @@ export class PaperlessSettingTab extends PluginSettingTab {
               this.connectionTest.reset();
               // Der Schlüsselbund hat den Wert erst beim Verlassen des Felds: erst dann kann sich das Warnzeichen ändern.
               if (wasConfigured !== isConfigured(this.host.settings)) refreshSettingsTab(this);
+            },
+            // Der Schlüsselbund ließ den Eintrag nicht löschen: die Kopie in data.json und im Speicher geht trotzdem.
+            onClearFailed: async () => {
+              this.connectionTest.reset();
+              await this.host.setToken("");
             },
             lang,
           }),

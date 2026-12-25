@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/obsidian/search-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/obsidian/search-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die serverseitige Dokumentsuche (SuggestModal, nicht FuzzySuggestModal: es sucht der Server) als gemeinsame Grundlage von
 // „Dokument einfügen“ und „Text als Notiz holen“; was mit dem Treffer geschieht, bestimmt die Unterklasse.
 

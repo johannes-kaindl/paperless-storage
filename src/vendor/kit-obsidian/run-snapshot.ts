@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/run-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/obsidian/run-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: obsidian-transmute `src/obsidian/snapshot-io.ts:21` (`writeSnapshot`, `finalizeSnapshot`, `restoreSnapshot`, `rotateSnapshots`; bestes Exemplar), settings-assistant
 // `src/obsidian/snapshots.ts:34` (`beginSnapshot` mit `existed`, `pruneSnapshots` mit `protect`, `freeDirName`), vault-crews `src/obsidian/snapshot-store.ts:19` (`capture` je Schreibvorgang,
 // `captureMove`, `finalize`, GFS mit `keepNewest`). Divergenz-Lauf 2026-11-25, Task „Schnappschuss je Lauf mit Manifest und Rückholen“, gebaut Welle 39 (kw39c). Der reine Teil (Format,
@@ -123,6 +123,7 @@ import {
 } from "../kit/run-manifest";
 import { RUN_TREE, strictText } from "./file-snapshot";
 import { reservePath } from "./path-reservation";
+import { trashPath } from "./trash-path";
 import { existsOrPrev, readBytesOrPrev, readTextOrPrev, replaceBytesSafely } from "./replace-file-safely";
 
 /** Wie die Dateien eines Laufs gelesen und geschrieben werden. `read` liefert `null`, wenn es die Datei nicht gibt. */
@@ -440,12 +441,7 @@ export function vaultRunIo(app: App): RunSnapshotIo {
       if (await exists(adapter, path)) throw new Error("File already exists.");
       await adapter.write(path, text);
     },
-    async remove(path) {
-      const f = fileAt(path);
-      if (f) { await app.fileManager.trashFile(f); return; }
-      // Nicht im Index (unter `configDir`, oder auf einer Platte ohne Groß/klein anders geschrieben): auch dann in den Papierkorb, nie endgültig.
-      if ((await exists(adapter, path)) && !(await adapter.trashSystem(path))) await adapter.trashLocal(path);
-    },
+    remove: (path) => trashPath(app, path),
     async rename(from, to) {
       if (parentOf(to) !== "") await ensureDir(adapter, parentOf(to));
       const f = fileAt(from);

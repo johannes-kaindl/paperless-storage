@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/snapshot-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/obsidian/snapshot-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte (EN/DE) für das Zurückholen von Ständen: der Dialog je Lauf (`run-restore-modal`) und „Stände dieser Datei“ (`snapshot-browser`). Muster wie `redline-strings`:
  *  `strings: { lang: "de", title: "…" }` ist ein Teil-Merge über dem Default der Sprache; `state` wird je Eintrag zusammengeführt.
  *  Die Texte des Dialogs je Lauf stammen aus settings-assistant (`restore.*`), „seit dem Anwenden“ heißt hier „seit dem Lauf“. */
@@ -44,6 +44,8 @@ export interface SnapshotBrowserStrings {
   restoreRun: string;
   /** Herkunft eines Sicherungslaufs vor einem Zurückholen. */
   beforeRestore: string;
+  /** Beschriftung eines Stands, der einer gelöschten Datei desselben Namens gehört. */
+  earlierFile: string;
   files: (n: number) => string;
   legend: string;
   /** Wie `legend`, `missingToday` und `tooLarge`, wo nur angesehen wird (`readOnly`): ohne Hinweis auf das Zurückholen. */
@@ -155,6 +157,7 @@ export const SNAPSHOT_BROWSER_STRINGS_EN: SnapshotBrowserStrings = {
   restoreStand: "Restore this version",
   restoreRun: "Restore the whole run…",
   beforeRestore: "before a restore",
+  earlierFile: "probably an earlier file of this name",
   files: (n) => (n === 1 ? "1 file" : `${n} files`),
   legend: "Changes since this version: underlined was added, struck through was removed. Restoring undoes them.",
   legendReadOnly: "Changes since this version: underlined was added, struck through was removed.",
@@ -201,6 +204,7 @@ export const SNAPSHOT_BROWSER_STRINGS_DE: SnapshotBrowserStrings = {
   restoreStand: "Diesen Stand zurückholen",
   restoreRun: "Ganzen Lauf zurückholen …",
   beforeRestore: "vor einem Zurückholen",
+  earlierFile: "vermutlich frühere Datei dieses Namens",
   files: (n) => (n === 1 ? "1 Datei" : `${n} Dateien`),
   legend: "Änderungen seit diesem Stand: Unterstrichenes kam hinzu, Durchgestrichenes fiel weg. Zurückholen macht sie rückgängig.",
   legendReadOnly: "Änderungen seit diesem Stand: Unterstrichenes kam hinzu, Durchgestrichenes fiel weg.",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/obsidian/cache.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/obsidian/cache.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Cache dieses Plugins: wie Kit `ManagedCacheFolder`, aber „leeren“ und „ablegen“ fassen nur an, was das Plugin nachweislich selbst angelegt hat. Der Dateiname allein (`<id>.pdf`) beweist das nicht:
 // ein eigenes `12.pdf` des Nutzers im Cache-Ordner heißt genauso. Nachweis ist die Prüfsummen-Datei `<stamm>.json` daneben, die `render-core` nach jedem Ablegen schreibt (ohne bekannte
 // Prüfsumme mit leerem Wert), solange beide Änderungszeiten dicht beieinander liegen (sonst hat jemand das PDF ersetzt). Eine Cache-Datei ohne sie (aus einer früheren Fassung, nie neu geladen) bleibt beim Leeren liegen, und vor dem Überschreiben wird sie unter neuem Namen zur Seite gelegt: beides ist rückholbar.
@@ -7,6 +7,7 @@ import { ManagedCacheFolder, type CacheClearPlan, type ManagedCacheOptions } fro
 import { isRecord } from "../../../kit/is-record";
 import { foldCase } from "../../../kit/fold-case";
 
+// Endung abschneiden (hier und unten) ohne `splitFileName`: das ließe die Ordner fallen und senkte die Endung ab; gebraucht wird der ganze Pfad in Originalschreibung.
 const stem = (path: string): string => foldCase(path.replace(/\.[^./]*$/, ""));
 
 /** So weit dürfen die Änderungszeiten eines eigenen PDF und seiner Prüfsummen-Datei auseinanderliegen (beide werden direkt nacheinander geschrieben). In beide Richtungen: Finder und `cp -p` behalten ein älteres Datum. Setzt ein Sync die Zeiten neu, entsteht höchstens eine Kopie zu viel. */

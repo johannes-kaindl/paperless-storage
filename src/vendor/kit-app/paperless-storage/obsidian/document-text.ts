@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/obsidian/document-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/obsidian/document-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Was „Text als Notiz holen“ vom Server liest. Der API-Zugang in code-kit kennt nur Metadaten, Datei und Suche; Text und
 // Namen kommen hier dazu, mit denselben Köpfen und derselben http-Sperre (abgeleitet aus `documentMetaRequest`).
 

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/obsidian/text-note-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/obsidian/text-note-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „Text als Notiz holen“: ein Dokument je Aufruf, nur auf Befehl (kein Massenlauf, die Texte sind vertraulich und
 // landen in Sync und Suchindex). Die Notiz wird über `paperless-id` wiedergefunden.
 
@@ -58,21 +58,31 @@ interface FoundNote {
   identity: NoteIdentity;
 }
 
+/** Eine Notiz, deren Inhalt sich nicht prüfen lässt: es wird nichts geschrieben, und die Meldung nennt sie. */
+interface UncheckedNote {
+  path: string;
+  /** Der Index kennt an ihr die Nummer des Dokuments; sonst liegt sie nur am Zielpfad. */
+  carriesId: boolean;
+  reason: "not-text" | "read-failed";
+  message: string;
+}
+
 /** Die Notizen zum Dokument: Kandidaten aus dem Cache-Index und der Zielpfad (der Index hinkt nach), geprüft am heutigen Text.
  *  Selbst geschriebene Notizen desselben Servers gehen fremden vor. */
-async function findNotes(deps: TextNoteDeps, id: number, source: string, targetPath: string): Promise<FoundNote[]> {
+async function findNotes(deps: TextNoteDeps, id: number, source: string, targetPath: string): Promise<{ notes: FoundNote[] } | { unchecked: UncheckedNote }> {
   const cache = resolveCacheFolder(deps.settings());
-  const paths = new Set(deps.app.vault.getMarkdownFiles()
+  const indexed = new Set(deps.app.vault.getMarkdownFiles()
     .filter((f) => !isInFolder(f.path, cache) && String(deps.app.metadataCache.getFileCache(f)?.frontmatter?.[NOTE_ID_KEY]) === String(id))
     .map((f) => f.path));
+  const paths = new Set(indexed);
   if (targetPath !== "") paths.add(targetPath);
   const hits: FoundNote[] = [];
   for (const path of [...paths].sort((a, b) => a.localeCompare(b))) {
     const now = await readCurrentText(deps.app, path);
     if (!now.ok) {
-      // Am Zielpfad darf etwas Unlesbares liegen: die neue Notiz bekommt dann den nächsten freien Namen.
-      if (path === targetPath && now.reason === "not-text") continue;
-      throw new Error(now.message);
+      // Am Zielpfad darf etwas Unlesbares liegen, das nicht zum Dokument gehört: die neue Notiz bekommt dann den nächsten freien Namen.
+      if (path === targetPath && !indexed.has(path) && now.reason === "not-text") continue;
+      return { unchecked: { path, carriesId: indexed.has(path), reason: now.reason, message: now.message } };
     }
     if (now.text === null || !now.inIndex) continue;
     const text = plainNoteText(now.text);
@@ -80,7 +90,7 @@ async function findNotes(deps: TextNoteDeps, id: number, source: string, targetP
     if (identity.id === String(id)) hits.push({ path, text, identity });
   }
   const own = hits.filter((h) => h.identity.written && h.identity.source === source);
-  return own.length > 0 ? own : hits;
+  return { notes: own.length > 0 ? own : hits };
 }
 
 function failureText(e: unknown, id: number): string {
@@ -121,7 +131,14 @@ async function write(deps: TextNoteDeps, target: TextNoteTarget): Promise<void> 
   const folder = stub ? vaultDirname(stub.path) : target.folder;
   const name = stub ? stub.basename : stubBaseName(app, input.detail.title === "" ? t("documentFallback", target.id) : input.detail.title);
   const preview = await previewNotePath(app, { folder, name, ifExists: "reject" });
-  const found = await findNotes(deps, target.id, input.source, !preview.ok && preview.code === "exists" ? preview.path : "");
+  const search = await findNotes(deps, target.id, input.source, !preview.ok && preview.code === "exists" ? preview.path : "");
+  if ("unchecked" in search) {
+    const { path, carriesId, reason, message } = search.unchecked;
+    console.warn("[paperless-storage] could not read a note of the document", message);
+    new Notice(carriesId ? t(reason === "not-text" ? "textNote.notText" : "textNote.unreadable", path, target.id) : t("textNote.targetUnreadable", path), 15000);
+    return;
+  }
+  const found = search.notes;
   const linkFrom = (path: string): string => (stub ? `[[${app.metadataCache.fileToLinktext(stub, path, false)}]]` : "");
   const hintsFor = (kept: boolean): string[] => [
     unreadable ? t("textNote.namesMissing") : "",

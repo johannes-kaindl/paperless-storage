@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Paperless Storage (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). */
 export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   notConfigured: "Paperless Storage is not set up yet — open the plugin settings.",
@@ -86,6 +86,9 @@ export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   "textNote.kept": "Paperless Storage: {0} was left as it is.",
   "textNote.changedMeanwhile": "Paperless Storage: {0} changed in the meantime, nothing was written. Run the command again.",
   "textNote.unparseable": "Paperless Storage: the properties of {0} cannot be changed safely, nothing was written.",
+  "textNote.notText": "Paperless Storage: {0} carries document {1} but is not UTF-8 text, nothing was written. Save the note as UTF-8 and run the command again.",
+  "textNote.unreadable": "Paperless Storage: {0} carries document {1} but could not be read, nothing was written. Run the command again.",
+  "textNote.targetUnreadable": "Paperless Storage: {0} lies where the new note belongs and could not be read, nothing was written. Run the command again.",
   "textNote.unreadableProperties": "the properties could not be written",
   "textNote.namesMissing": "Some names of tags, correspondent or document type are not readable with this account.",
   "textNote.noText": "Paperless has no recognized text for this document.",
@@ -193,6 +196,9 @@ export const PAPERLESS_STORAGE_STRINGS_DE: Record<string, string> = {
   "textNote.kept": "Paperless Storage: {0} bleibt, wie sie ist.",
   "textNote.changedMeanwhile": "Paperless Storage: {0} hat sich inzwischen geändert, nichts geschrieben. Den Befehl erneut ausführen.",
   "textNote.unparseable": "Paperless Storage: die Eigenschaften von {0} lassen sich nicht sicher ändern, nichts geschrieben.",
+  "textNote.notText": "Paperless Storage: {0} trägt Dokument {1}, ist aber kein UTF-8-Text, nichts geschrieben. Die Notiz als UTF-8 speichern und den Befehl erneut ausführen.",
+  "textNote.unreadable": "Paperless Storage: {0} trägt Dokument {1}, ließ sich aber nicht lesen, nichts geschrieben. Den Befehl erneut ausführen.",
+  "textNote.targetUnreadable": "Paperless Storage: {0} liegt dort, wo die neue Notiz hingehört, und ließ sich nicht lesen, nichts geschrieben. Den Befehl erneut ausführen.",
   "textNote.unreadableProperties": "die Eigenschaften ließen sich nicht schreiben",
   "textNote.namesMissing": "Manche Namen von Schlagworten, Korrespondent oder Dokumenttyp darf dieses Konto nicht lesen.",
   "textNote.noText": "Paperless hat für dieses Dokument keinen erkannten Text.",

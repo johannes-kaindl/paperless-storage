@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, TFile, type App, type Plugin, MarkdownView, type Editor, type Menu } from "obsidian";
@@ -11,7 +11,8 @@ import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import type { ConnectionTestResult } from "../../../kit-obsidian/connection-test-setting";
 import { obsidianSecretStore } from "../../../kit-obsidian/secrets";
-import { adoptLinkedSecret, ensureVaultSalt, secretIdWithin } from "../../../kit-obsidian/secret-link";
+import { settingsFile, settingsUnread } from "../../../kit-obsidian/external-settings";
+import { adoptLinkedSecret, ensureVaultSalt, secretIdWithin, vaultSaltMemory } from "../../../kit-obsidian/secret-link";
 import {
   DEFAULT_SETTINGS,
   isConfigured,
@@ -35,7 +36,6 @@ import { registerPaperlessStorageCli } from "./cli";
 import { PickDocumentModal } from "./search-modal";
 import { offloadDocument } from "./offload-runner";
 import { addSnapshotBrowserCommand } from "../../../kit-obsidian/snapshot-browser";
-import { moveSnapshots } from "../../../kit-obsidian/file-snapshot";
 import { fetchTextNote, type TextNoteDeps } from "./text-note-runner";
 import { parseStub, StubParseError } from "../core/stub";
 import { vaultDirname } from "../../../pure/vault-path";
@@ -79,19 +79,25 @@ export class PaperlessStorageController {
     // steht er weiter unter `settings.apiToken`, die Netzwege aendern sich nicht. Nimmt der Schluesselbund
     // den Wert nicht an, bleibt er in data.json (kein stiller Verlust).
     const store = obsidianSecretStore(this.app);
-    const salt = ensureVaultSalt(settings.vaultSalt);
+    // data.json war beim Start nicht lesbar: ihr Salz ist unbekannt, ein Umzug legte den Token unter eine Kennung, die niemand wiederfindet. Dann nur lesen.
+    const target = settingsUnread(this.plugin) ? null : store;
+    const salt = ensureVaultSalt(settings.vaultSalt, vaultSaltMemory(this.app, PLUGIN_ID, settingsFile(this.plugin)));
     settings.vaultSalt = salt.salt;
     // Der Eintrag unter der früheren festen Kennung zieht unter die des Vaults; er bleibt stehen (`adoptLinkedSecret`).
     const fixed = secretIdWithin(PLUGIN_ID, "api-token", salt.salt);
+    // Ohne data.json ist es ein neuer Anfang: weder die gemerkte Kennung noch ein alter Eintrag gehören sicher zu diesem Vault.
+    const fresh = settingsFile(this.plugin) === "missing";
+    if (fresh) this.lastTokenId.clear();
     const remembered = this.lastTokenId.get();
     // Übernimmt die gemerkte Kennung dieses Geräts; die neue Verknüpfung muss gespeichert werden, sonst gewinnt beim nächsten Start ein alter Eintrag.
     let fromRemembered = false;
-    if (remembered !== null && remembered !== fixed && !this.hasSecret(fixed) && this.hasSecret(remembered) && adoptLinkedSecret(store, { linked: remembered, fixed }).state === "adopted") {
+    if (remembered !== null && remembered !== fixed && !this.hasSecret(fixed) && this.hasSecret(remembered) && adoptLinkedSecret(target, { linked: remembered, fixed }).state === "adopted") {
       settings.secretId = fixed;
       fromRemembered = true;
     }
-    const linked = settings.secretId !== "" ? settings.secretId : this.hasSecret(API_TOKEN_SECRET_ID) ? API_TOKEN_SECRET_ID : "";
-    const adopted = adoptLinkedSecret(store, { linked, fixed, previous: settings.previousSecretId });
+    // Käme das Salz vom Gerät zurück (vorerst aus, `restore` in `vaultSaltMemory`), wäre hier längst umgestellt: der Eintrag unter der früheren festen Kennung ist überholt.
+    const linked = settings.secretId !== "" ? settings.secretId : salt.restored || fresh ? fixed : this.hasSecret(API_TOKEN_SECRET_ID) ? API_TOKEN_SECRET_ID : "";
+    const adopted = adoptLinkedSecret(target, { linked, fixed, previous: settings.previousSecretId, restored: salt.restored });
     settings.secretId = adopted.id;
     settings.previousSecretId = adopted.previous;
     const tokenLoad = loadSecretValue(settings.apiToken, store, adopted.id || fixed);
@@ -118,7 +124,7 @@ export class PaperlessStorageController {
 
   /** Die Kennung, unter die die Geheimnis-Zeile schreibt. */
   tokenSecretId(): string {
-    const salt = ensureVaultSalt(this.settings.vaultSalt);
+    const salt = ensureVaultSalt(this.settings.vaultSalt, vaultSaltMemory(this.app, PLUGIN_ID, settingsFile(this.plugin)));
     this.settings.vaultSalt = salt.salt;
     return secretIdWithin(PLUGIN_ID, "api-token", salt.salt);
   }
@@ -256,15 +262,8 @@ export class PaperlessStorageController {
       menu.addItem((item) => item.setTitle(t("command.textNote")).setIcon("file-text").onClick(() => { void this.textNoteFor(deps, file); }));
     }));
 
-    // Holt die Stände zurück, die der Kit-Schreiber vor dem Überschreiben einer Transkript-Notiz sichert.
+    // Holt die Stände zurück, die der Kit-Schreiber vor dem Überschreiben einer Transkript-Notiz sichert; der Befehl lässt sie beim Umbenennen auch mitziehen.
     addSnapshotBrowserCommand(this.plugin, { pluginId: PLUGIN_ID, strings: { lang: getLang() === "de" ? "de" : "en" } });
-
-    // Die Stände hängen am Pfad: beim Umbenennen ziehen sie mit.
-    this.plugin.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
-      if (!(file instanceof TFile)) return;
-      void moveSnapshots(this.app, { pluginId: PLUGIN_ID, from: oldPath, to: file.path })
-        .then((r) => { if (!r.ok) console.warn("[paperless-storage] snapshots did not move", r.message); });
-    }));
 
     // Am Obsidian-CLI: dieselben Funktionen wie Befehle und Suchdialog, mit denselben Abhaengigkeiten.
     this.cli = registerPaperlessStorageCli(this.plugin, deps);
