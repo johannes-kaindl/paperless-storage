@@ -66,7 +66,7 @@ Die Bilanz hat vier Zustände (grün, rot, übersprungen, nichts gemessen); die 
 10. Falsches Token (nur im Speicher getauscht, leerer Cache-Ordner): das Embed meldet „API token rejected“ und zeigt kein PDF.
 11. Server unerreichbar (Adresse auf `127.0.0.1:1`): das Embed zeigt das PDF aus dem Cache mit dem Hinweis.
 12. Titelabgleich: Befehl `sync-titles`, Knopf „Rename“; genau ein neuer Ordner unter `snapshots/by-run`, Kopie gleich dem Vorabstand, Stub umbenannt, Link nachgezogen, die Meldung nennt genau diesen Ordner. Läuft nur im Staging-Vault, weil der Befehl jeden Stub des Vaults anfasst.
-13. Suche und Einfügen: Befehl `insert-document`, erster Treffer, `![[…]]` zeigt auf einen Stub. Suchwort aus dem Titel von Punkt 12 oder `--suche <wort>`.
+13. Suche und Einfügen: Befehl `insert-document`, erster Treffer, `![[…]]` zeigt auf einen Stub und steht auch in der Datei auf der Platte. Suchwort aus dem Titel von Punkt 12 oder `--suche <wort>`.
 14. Der Zugang des Laufs liegt nirgends auf der Platte.
 15. Ein vorhandenes Token im Schlüsselbund der Instanz (Stand vor einem Update) wird nach dem Neuladen gelesen.
 

@@ -1075,7 +1075,7 @@ async function main(): Promise<void> {
       bilanz.unmeasured(PUNKT_13, "kein Suchwort: Punkt 12 hat keinen Titel geliefert (--suche <wort> setzen).");
     } else {
       const suchNotiz = `${NETZ_ORDNER}/suche.md`;
-      const eingefuegt = await cdp.evaluate<{ befehl: boolean; treffer: boolean; embed: boolean; stub: boolean }>(`
+      const eingefuegt = await cdp.evaluate<{ befehl: boolean; treffer: boolean; embed: boolean; stub: boolean; platte?: boolean }>(`
         const notiz = await app.vault.create(${JSON.stringify(suchNotiz)}, "");
         await app.workspace.getLeaf(false).openFile(notiz, { state: { mode: "source" } });
         await new Promise((r) => setTimeout(r, 500));
@@ -1096,12 +1096,16 @@ async function main(): Promise<void> {
         while (Date.now() < bis2 && !(link = /!\\[\\[([^\\]]+)\\]\\]/.exec(app.workspace.activeEditor?.editor?.getValue() ?? "")?.[1])) await new Promise((r) => setTimeout(r, 150));
         const ziel = link ? app.metadataCache.getFirstLinkpathDest(link, ${JSON.stringify(suchNotiz)}) : null;
         const stub = ziel?.extension === "paperless" && Number.isInteger(JSON.parse(await app.vault.read(ziel)).id);
-        return { befehl, treffer: true, embed: !!link, stub: !!stub };
+        // Der Editor allein belegt nichts: gelesen wird die Datei, sobald Obsidian sie von selbst gesichert hat.
+        let platte = false;
+        const bis3 = Date.now() + 10000;
+        while (link && Date.now() < bis3 && !(platte = (await app.vault.adapter.read(${JSON.stringify(suchNotiz)})).includes("![[" + link + "]]"))) await new Promise((r) => setTimeout(r, 200));
+        return { befehl, treffer: true, embed: !!link, stub: !!stub, platte };
       `);
       record(
         PUNKT_13,
-        eingefuegt.befehl && eingefuegt.treffer && eingefuegt.embed && eingefuegt.stub,
-        `Befehl: ${eingefuegt.befehl} · Treffer: ${eingefuegt.treffer} · Embed in der Notiz: ${eingefuegt.embed} · zeigt auf einen Stub: ${eingefuegt.stub}`,
+        eingefuegt.befehl && eingefuegt.treffer && eingefuegt.embed && eingefuegt.stub && eingefuegt.platte === true,
+        `Befehl: ${eingefuegt.befehl} · Treffer: ${eingefuegt.treffer} · Embed in der Notiz: ${eingefuegt.embed} · auf der Platte: ${eingefuegt.platte ?? false} · zeigt auf einen Stub: ${eingefuegt.stub}`,
       );
     }
 
