@@ -15,7 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Inserting a document beside a numbered list no longer changes the numbers of your own lines. Until now `24. December` could become `6. December`.
 - A change that shortens the properties of an open note, or that concerns the property your cursor is in, now reaches the note.
 - The text of a document that you fetch as a note stays plain text there. A note fetched earlier that you have not changed is brought up to date without a question the next time you fetch its text.
-- On the iPhone, hiding the folder in the file explorer now works.
+- Hiding the folder in the file explorer now also works in pop-out windows.
 - A folder that is not text in `data.json`, for example `null` after an edit by hand, no longer keeps the plugin from starting.
 - If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
 - Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
