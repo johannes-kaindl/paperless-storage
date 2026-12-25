@@ -163,7 +163,8 @@
         "frontmatter-patch",
         "edit-confirmed",
         "editor-write",
-        "strict-text"
+        "strict-text",
+        "quiet-code"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
