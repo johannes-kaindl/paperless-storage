@@ -52,7 +52,7 @@ import { SCHLUESSELBUND_DIENST, zugangAusSchluesselbund, zugangAusUmgebung, type
 // sechs Repos. Fehlt das Dach (fremder Checkout), bricht esbuild beim Auflösen ab — das
 // ist die gewollte Meldung. Was ihr fehlt, wird DORT ergänzt, nicht hier nachgebaut.
 import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, istAbgebrochen, pollUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
-import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../../tools/obsidian-cdp/bilanz.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 
 const PLUGIN_ID = "paperless-storage";
@@ -119,7 +119,8 @@ const PUNKTE = [
 ] as const;
 
 /** Text von Dokument 102 des Demo-Servers, für Punkt 21: harmlos, aber für ein Plugin, das Codeblöcke liest, eine Rechnung. */
-const TEXT_102 = "= 1 + 1";
+const KLARTEXT = "= 1 + 1";
+const KLARTEXT_ID = 921;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
 const { record } = bilanz;
@@ -1251,7 +1252,7 @@ async function main(): Promise<void> {
       `);
     }
 
-    // --- 21. Text bleibt Text neben einem Plugin, das Codeblöcke liest (nur gegen den Demo-Server, Dokument 102) ----------
+    // --- 21. Text bleibt Text neben einem Plugin, das Codeblöcke liest (nur gegen den Demo-Server, eigenes Dokument) ----------
     // Das andere Plugin liegt nicht im Repo: `CODEBLOCK_PLUGIN` nennt einen Ordner mit dessen `main.js` und `manifest.json`. Die Kontrolle belegt, dass es wirklich rechnet.
     if (demo) {
       const PUNKT_21 = "21. Der geholte Text bleibt Text, auch wenn ein anderes Plugin Codeblöcke liest";
@@ -1264,7 +1265,8 @@ async function main(): Promise<void> {
         if (existsSync(ordner)) bilanz.unmeasured(PUNKT_21, `${fremd} liegt schon im Vault, der Treiber fasst es nicht an`);
         else {
           const weg = `for (const p of ["${KONTROLLE}", "${STUB}", "${NOTIZ}"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f, true); }`;
-          DEMO_DOCUMENTS.push({ id: 102, title: "Plain text", lines: [TEXT_102] });
+          if (DEMO_DOCUMENTS.some((d) => d.id === KLARTEXT_ID)) throw new Vorbedingung(`Demo-Dokument ${KLARTEXT_ID} gibt es schon, Punkt 21 braucht eine freie Nummer`);
+          DEMO_DOCUMENTS.push({ id: KLARTEXT_ID, title: "Plain text", lines: [KLARTEXT] });
           mkdirSync(ordner, { recursive: true });
           for (const f of ["main.js", "manifest.json", "styles.css"]) if (existsSync(join(quelle, f))) copyFileSync(join(quelle, f), join(ordner, f));
           try {
@@ -1283,7 +1285,7 @@ async function main(): Promise<void> {
             await cdp.evaluate(`
               ${weg}
               await app.plugins.loadManifests(); await app.plugins.enablePlugin(${JSON.stringify(fremd)});
-              await app.vault.create("${KONTROLLE}", "Wert: \`${TEXT_102}\` Ende");
+              await app.vault.create("${KONTROLLE}", "Wert: \`${KLARTEXT}\` Ende");
               await new Promise((r) => setTimeout(r, 2000));
               return true;
             `);
@@ -1291,15 +1293,15 @@ async function main(): Promise<void> {
             if (!/Wert: 2 Ende/.test(kontrolle)) bilanz.unmeasured(PUNKT_21, `Kontrolle: ${fremd} rechnet nicht (gezeichnet: ${JSON.stringify(kontrolle.slice(0, 120))})`);
             else {
               const datei = await cdp.evaluate<string>(`
-                await app.workspace.getLeaf(false).openFile(await app.vault.create("${STUB}", JSON.stringify({ id: 102, title: "Plain text" })));
+                await app.workspace.getLeaf(false).openFile(await app.vault.create("${STUB}", JSON.stringify({ id: ${KLARTEXT_ID}, title: "Plain text" })));
                 app.commands.executeCommandById("${PLUGIN_ID}:fetch-text-note");
                 for (let i = 0; i < 40 && !app.vault.getAbstractFileByPath("${NOTIZ}"); i++) await new Promise((r) => setTimeout(r, 250));
                 return app.vault.getAbstractFileByPath("${NOTIZ}") ? await app.vault.adapter.read("${NOTIZ}") : "";
               `);
-              if (!datei.includes(`\n${TEXT_102}\n`)) record(PUNKT_21, false, `Der Text steht nicht wörtlich in der Notiz: ${JSON.stringify(datei.slice(0, 300))}`);
+              if (!datei.includes(`\n${KLARTEXT}\n`)) record(PUNKT_21, false, `Der Text steht nicht wörtlich in der Notiz: ${JSON.stringify(datei.slice(-160))}`);
               else {
                 const text = await gezeichnet(NOTIZ, "false");
-                record(PUNKT_21, text.includes(TEXT_102), `Kontrolle rechnet (${fremd}) · gezeichnet: ${JSON.stringify(text.slice(0, 200))}`);
+                record(PUNKT_21, text.includes(KLARTEXT), `Kontrolle rechnet (${fremd}) · gezeichnet: ${JSON.stringify(text.slice(0, 200))}`);
               }
             }
           } finally {
