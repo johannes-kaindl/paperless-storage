@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.2] — 2026-12-25
+
 ### Fixed
 
 - **Insert document** puts the link only into the note that was open when you ran the command. If that tab shows another note or reading view by the time the document's file exists, nothing is inserted and a notice names the file. Before, the link could land in the other note, replace text selected there or go missing without a notice, and a note could lose text.
