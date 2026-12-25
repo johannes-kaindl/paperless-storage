@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
-import { Notice, TFile, type App, type Plugin, MarkdownView, type Editor, type Menu } from "obsidian";
+import { Notice, TFile, type App, type Plugin, MarkdownView, type Menu } from "obsidian";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { mergeSettings } from "../../../kit/settings";
 import { getLang, t } from "../../../kit/i18n";
@@ -32,6 +32,7 @@ import { PaperlessFileView, VIEW_TYPE_PAPERLESS } from "./file-view";
 import { PaperlessSettingTab } from "./settings-tab";
 import { runTitleSync } from "./title-sync-runner";
 import { InsertDocumentModal } from "./insert-modal";
+import { placeInCard, placeInView, type InsertPlace } from "./insert-place";
 import { registerPaperlessStorageCli } from "./cli";
 import { PickDocumentModal } from "./search-modal";
 import { offloadDocument } from "./offload-runner";
@@ -227,7 +228,7 @@ export class PaperlessStorageController {
             settings: () => this.settings,
             sourcePath: target.path,
           },
-          target.editor,
+          target.place,
         ).open();
         return true;
       },
@@ -300,7 +301,7 @@ export class PaperlessStorageController {
   }
 
   /** Editor für "Dokument einfügen": der aktive (nicht im Lesemodus), bei Fokus in der eigenen Ansicht der zuletzt benutzten Notiz im Bearbeiten-Modus. */
-  private insertTarget(): { editor: Editor; path: string } | null {
+  private insertTarget(): { place: InsertPlace; path: string } | null {
     const { workspace } = this.app;
     const active = workspace.activeEditor;
     if (active?.editor) {
@@ -308,11 +309,13 @@ export class PaperlessStorageController {
         // Wie Obsidians `editorCallback`: nicht im Lesemodus, nicht bei Fokus im Titel oder in den Eigenschaften.
         if (active.getMode() !== "source" || activeDocument.activeElement?.closest(".inline-title, .view-header-title, .metadata-container")) return null;
       }
-      return { editor: active.editor, path: active.file?.path ?? "" };
+      const { editor, file } = active;
+      const place = active instanceof MarkdownView && file !== null ? placeInView(this.app, active, file) : placeInCard(this.app, active, editor);
+      return { place, path: file?.path ?? "" };
     }
     if (workspace.getActiveViewOfType(PaperlessFileView) === null) return null;
     const main = mainMarkdownView(this.app);
-    return main?.editor ? { editor: main.editor, path: main.file.path } : null;
+    return main?.editor ? { place: placeInView(this.app, main.view, main.file), path: main.file.path } : null;
   }
 
   /** "Verbindung testen" im Einstellungs-Tab: eine Suchanfrage prueft URL, Token und Erreichbarkeit

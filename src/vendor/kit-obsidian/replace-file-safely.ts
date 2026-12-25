@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/obsidian/replace-file-safely.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/replace-file-safely.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Eine Datei ersetzen, ohne sie zerstören zu können (Welle 36, h2b, Bestellung 13; gehoben aus `device-files.ts`, Welle 36, kp1b, Teil D).
 //
 // Messung (REGISTRY „Eine Datei ersetzen, ohne sie zerstören zu können“, gemessen an Obsidian 1.13.7): `adapter.writeBinary` kürzt das Ziel auf 0 Bytes, bevor es die ersten Bytes liefert, und `adapter.rename`
@@ -16,9 +16,9 @@
 // - **Wirft nie.** Jeder Fehler (auch des Adapters) kommt als `{ ok: false, message }`; nach einem Fehler vor Schritt 3 ist die Zieldatei unberührt, scheitert Schritt 3, kommt die alte Fassung zurück.
 // - **Der Ordner wird angelegt** (`ensureDir`, auch mehrstufig), bevor etwas geschrieben wird.
 // - **Leere Bytes werden geschrieben, wie sie sind.** Ob eine leere Datei sinnvoll ist, entscheidet der Aufrufer (`createDeviceFiles` lehnt sie ab).
-import { normalizePath, type DataAdapter } from "obsidian";
+import { normalizePath, Platform, type DataAdapter } from "obsidian";
 import { errorMessage } from "../kit/error-message";
-import { vaultDirname } from "../pure/vault-path";
+import { assertWritableName, vaultDirname } from "../pure/vault-path";
 import { ensureDir } from "../kit/ensure-dir";
 import { bytesEqual } from "../kit/bytes-equal";
 
@@ -66,6 +66,7 @@ export async function replaceFileSafely(adapter: ReplaceFileAdapter, path: strin
   const tmp = `${path}${REPLACE_TMP_SUFFIX}`;
   const prev = `${path}${REPLACE_PREV_SUFFIX}`;
   try {
+    assertWritableName(path, Platform.isWin); // das Zurücklesen in Schritt 1 fände den Verlust nicht, es liest denselben Datenstrom
     if (onlyNew && ((await adapter.exists(path)) || (await adapter.exists(prev)))) return exists;
     const dir = vaultDirname(path);
     if (dir !== "") await ensureDir(adapter, dir);

@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.168.0",
-  "sha": "80a98d1",
-  "vendored": "index.ts, strings.ts, styles.ts, cache-policy.ts, settings.ts, stub.ts, title-sync.ts, text-note.ts, app.ts, cli.ts, embed.ts, file-view.ts, http.ts, insert-modal.ts, render-core.ts, settings-tab.ts, stub-name.ts, stub-plan.ts, title-sync-runner.ts, cache.ts, document-text.ts, search-modal.ts, text-note-runner.ts, offload-links.ts, offload-runner.ts",
+  "version": "0.169.0",
+  "sha": "2ca6f17",
+  "vendored": "index.ts, strings.ts, styles.ts, cache-policy.ts, settings.ts, stub.ts, title-sync.ts, text-note.ts, app.ts, cli.ts, embed.ts, file-view.ts, http.ts, insert-modal.ts, render-core.ts, settings-tab.ts, stub-name.ts, stub-plan.ts, title-sync-runner.ts, cache.ts, document-text.ts, search-modal.ts, text-note-runner.ts, offload-links.ts, offload-runner.ts, insert-place.ts",
   "license": "AGPL-3.0-or-later"
 }

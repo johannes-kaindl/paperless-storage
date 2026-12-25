@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/pure/vault-write-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/pure/vault-write-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: obsidian-kit selbst (Opus-Review 2026-12-05 am Lauf-Schnappschuss). Regel für Pfade, die aus einer Datei auf der Platte stammen und beschrieben werden sollen.
 // Eigenes Modul statt `vault-path`: Die Regel braucht code-kit `pure/run-manifest`, und `vault-path` vendoren viele Repos ohne Läufe.
 import { foldCase } from "../kit/fold-case";
@@ -26,7 +26,7 @@ function trimDotsAndSpaces(s: string): string {
  *  ein Teil, der nach Abzug von Punkten und Leerzeichen am Ende leer ist (`.. `; Windows schneidet sie ab); ein versteckter Teil (führender Punkt, unsichtbare Format-Zeichen zählen nicht mit);
  *  der Konfigurationsordner (ohne Rücksicht auf Groß/klein, Normalform und Punkte oder Leerzeichen am Ende eines Teils); ein Ordnerteil in der 8.3-Kurzform (`OBSIDI~1`, `GIT~1`, `OBSIDI~1.MOB`, auch mit Punkten
  *  oder Leerzeichen dahinter), über die Windows einen versteckten Ordner erreicht. Die Kurzform als letzter Teil (Datei) bleibt erlaubt, weil Namen wie `x~1.md` echte Dateien sind.
- *  Erlaubt bleibt jeder andere Doppelpunkt im Namen (`12:30.md`, `Q:A.md`, `File: x.md`; macOS und Linux). Unter Windows nicht gemessen.
+ *  Erlaubt bleibt jeder andere Doppelpunkt im Namen (`12:30.md`, `Q:A.md`, `File: x.md`; macOS und Linux). Unter Windows lehnen `vault.create` und die Kit-Schreibwege über den Adapter ihn ab (`assertWritableName` in `vault-path`, dort die Messung).
  *  Nicht erkannt: Symlinks im Vault, die nach außen zeigen (der Adapter sagt es nicht).
  *  Ein Träger, der bewusst woanders schreibt (Konfigurationsdateien), prüft selbst und übergibt seine eigene Regel (`allowPath`). */
 export function isVaultContentPath(path: string, configDir: string): boolean {

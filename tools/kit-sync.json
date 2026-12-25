@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.168.0"
+      "ref": "0.169.0"
     },
     "code-kit": {
       "ref": "0.145.0"
@@ -79,7 +79,9 @@
         "snapshot-browser",
         "snapshot-strings",
         "version-list",
-        "trash-path"
+        "trash-path",
+        "insert-at-cursor",
+        "note-settled"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -250,7 +252,8 @@
         "search-modal",
         "text-note-runner",
         "offload-links",
-        "offload-runner"
+        "offload-runner",
+        "insert-place"
       ],
       "rewrite": [
         [

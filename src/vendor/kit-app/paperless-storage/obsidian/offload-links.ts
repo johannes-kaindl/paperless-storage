@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/obsidian/offload-links.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/obsidian/offload-links.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „Nach paperless auslagern“: welche Dateien die PDF noch nennen und wie Verweise auf die `.paperless`-Datei umgeschrieben werden.
 // Umgeschrieben wird nur, was der Cache als Link oder Einbettung einer Notiz mit Zeile und Spalte nennt und was dort noch genauso steht.
 // Ob danach noch etwas auf die PDF zeigt, entscheiden Index und heutiger Text zusammen: eine Quelle aus dem Index, deren Verweis nicht

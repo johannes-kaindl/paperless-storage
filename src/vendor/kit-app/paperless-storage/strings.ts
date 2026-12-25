@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Paperless Storage (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). */
 export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   notConfigured: "Paperless Storage is not set up yet — open the plugin settings.",
@@ -106,6 +106,8 @@ export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   searchPlaceholder: "Search paperless documents…",
   documentFallback: "Document {0}",
   insertFailed: "Could not insert document ({0}).",
+  insertNotOpen: "No link was inserted: \"{1}\" is no longer open for editing in that tab. The document is in your vault as {0}.",
+  insertStubKept: "The document is in your vault as {0}.",
   titlesSynced: "{0} title(s) synchronized.",
   fileViewFallback: "Paperless document",
 };
@@ -216,6 +218,8 @@ export const PAPERLESS_STORAGE_STRINGS_DE: Record<string, string> = {
   searchPlaceholder: "paperless-Dokumente durchsuchen…",
   documentFallback: "Dokument {0}",
   insertFailed: "Dokument konnte nicht eingefügt werden ({0}).",
+  insertNotOpen: "Es wurde kein Link eingefügt: „{1}“ ist in diesem Tab nicht mehr zum Bearbeiten offen. Das Dokument liegt im Vault als {0}.",
+  insertStubKept: "Das Dokument liegt im Vault als {0}.",
   titlesSynced: "{0} Titel synchronisiert.",
   fileViewFallback: "Paperless-Dokument",
 };
