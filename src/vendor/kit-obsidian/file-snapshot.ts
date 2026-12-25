@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/obsidian/file-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/obsidian/file-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: obsidian-transmute `src/obsidian/snapshot-io.ts` (`snapshotRoot`, `ensureDir`, `writeSnapshot`, `rotateSnapshots`) und `src/core/vault/snapshot.ts`
 // (`snapshotDirName`), auf eine Einzeldatei zugeschnitten; REGISTRY „Rückholbarkeit für Schreibvorgänge“ führte transmute als Kit-Kandidaten, svg-studio ist
 // der zweite Träger (K15, bedingt durch die Messung A4 vom 2026-11-04: Obsidians Dateiwiederherstellung erfasst nur Markdown, `.svg` und andere Dateien nicht).
@@ -94,6 +94,7 @@ import { TFile, type App, type DataAdapter, type Plugin } from "obsidian";
 import { sameNoteText, readNoteText, swapNote } from "../pure/note-edit";
 import { isValidPluginId } from "../pure/plugin-id";
 import { vaultDirname } from "../pure/vault-path";
+import { strictText } from "../pure/strict-text";
 import { isVaultContentPath } from "../pure/vault-write-guard";
 import { errorMessage } from "../kit/error-message";
 import { type GfsCalendar, type GfsPolicy, selectGfsRetention, stampedName, timeFromStampedName } from "../kit/rotation";
@@ -101,6 +102,7 @@ import { ensureDir } from "../kit/ensure-dir";
 import { isSafeRunPath } from "../kit/run-manifest";
 import { bytesEqual } from "../kit/bytes-equal";
 import { isReplaceRename } from "./replace-file-safely";
+import { isOtherFileByShortName } from "./short-name";
 import { obsidianWritePorts } from "./write-ports";
 import { acquirePaths } from "./path-reservation";
 
@@ -733,10 +735,7 @@ export async function listFileSnapshots(app: App, o: { pluginId: string; path: s
   return { stands, unreadable };
 }
 
-/** Text aus Bytes, nur wenn sie gültiges UTF-8 sind; ein BOM bleibt Teil des Texts (ein Zurückholen schreibt ihn wieder). */
-export function strictText(data: ArrayBuffer): string | null {
-  try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data); } catch { return null; }
-}
+export { strictText };
 
 export type CurrentTextResult = { ok: true; text: string | null; inIndex: boolean } | { ok: false; reason: "not-text" | "read-failed"; message: string };
 
@@ -876,6 +875,7 @@ async function putBom(app: App, path: string, text: string): Promise<boolean> {
 export async function restoreFileSnapshot(app: App, o: RestoreFileOptions): Promise<RestoreFileResult> {
   const allow = o.allowPath ?? ((p: string) => isVaultContentPath(p, app.vault.configDir));
   if (!isSafeRunPath(o.path) || !allow(o.path)) return { ok: false, reason: "refused-path", message: `will not write to ${JSON.stringify(o.path)}` };
+  if (await isOtherFileByShortName(app, o.path).catch(() => true)) return { ok: false, reason: "refused-path", message: `will not write to ${JSON.stringify(o.path)}: it is the short name of another file` };
   if (o.binary === true) return restoreBytes(app, o);
   const stand = await readFileSnapshot(app, o);
   if (!stand.ok) return stand;

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Paperless Storage als App im Kit: bettet Dokumente aus paperless-ngx per API-Token ein (`![[x.paperless]]`, FileView, lokaler Cache, Befehle, Einstellungs-Tab).
  *  Das Plugin im Repo traegt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountPaperlessStorage`) und `styles.css` (Kopie von `PAPERLESS_STORAGE_CSS` aus `styles.ts`; der Index exportiert die Konstante nicht, sonst stuende das CSS auch in `main.js`).
  *  Kein Export ueber das Haupt-Barrel; vendort wird `src/apps/paperless-storage/` ueber `tools/kit-sync` nach `src/vendor/kit-app/paperless-storage/`. */
@@ -20,7 +20,6 @@ export async function mountPaperlessStorage(plugin: Plugin): Promise<PaperlessSt
   const controller = new PaperlessStorageController(plugin);
   // Vor dem ersten loadData: Sync vom anderen Gerät neu einlesen (Kit `external-settings`).
   const external = watchExternalSettings(plugin, () => controller.settings, (data) => { controller.reloadSettings(data); });
-  await controller.load();
-  external.ready();
+  await external.start(() => controller.load());
   return controller;
 }

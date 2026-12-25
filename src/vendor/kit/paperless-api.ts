@@ -1,4 +1,4 @@
-// vendored from code-kit@0.145.0, src/ts/pure/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.148.1, src/ts/pure/paperless-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins paperless-storage `core/paperless-api.ts` and `core/errors.ts` (Welle 48, D41). Client for
 // Paperless-ngx without a network: it DESCRIBES requests and checks responses, the caller's transport runs them.
 // Routes checked against paperless-ngx 3.0.5 (`documents/views.py`: preview, thumb, download, metadata as actions).

@@ -1,4 +1,4 @@
-// vendored from code-kit@0.145.0, src/ts/pure/multipart-body.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.148.1, src/ts/pure/multipart-body.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: first use local-image-generator (upload of an init image to ComfyUI's `/upload/image`, 2026-11-22). Obsidian's
 // `requestUrl` has no FormData; a caller builds the body itself and sends it as an ArrayBuffer with the returned
 // content type. No other multipart builder existed in code-kit, obsidian-kit or the plugins (searched 2026-11-22).

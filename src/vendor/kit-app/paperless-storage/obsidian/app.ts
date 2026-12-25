@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustand und Ablaeufe von Paperless Storage; `mountPaperlessStorage` legt den Controller an, die Plugin-Klasse im Repo ruft nur das.
 
 import { Notice, TFile, type App, type Plugin, MarkdownView, type Menu } from "obsidian";
@@ -11,7 +11,7 @@ import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import type { ConnectionTestResult } from "../../../kit-obsidian/connection-test-setting";
 import { obsidianSecretStore } from "../../../kit-obsidian/secrets";
-import { settingsFile, settingsUnread } from "../../../kit-obsidian/external-settings";
+import { settingsFile } from "../../../kit-obsidian/external-settings";
 import { adoptLinkedSecret, ensureVaultSalt, secretIdWithin, vaultSaltMemory } from "../../../kit-obsidian/secret-link";
 import {
   DEFAULT_SETTINGS,
@@ -80,8 +80,6 @@ export class PaperlessStorageController {
     // steht er weiter unter `settings.apiToken`, die Netzwege aendern sich nicht. Nimmt der Schluesselbund
     // den Wert nicht an, bleibt er in data.json (kein stiller Verlust).
     const store = obsidianSecretStore(this.app);
-    // data.json war beim Start nicht lesbar: ihr Salz ist unbekannt, ein Umzug legte den Token unter eine Kennung, die niemand wiederfindet. Dann nur lesen.
-    const target = settingsUnread(this.plugin) ? null : store;
     const salt = ensureVaultSalt(settings.vaultSalt, vaultSaltMemory(this.app, PLUGIN_ID, settingsFile(this.plugin)));
     settings.vaultSalt = salt.salt;
     // Der Eintrag unter der früheren festen Kennung zieht unter die des Vaults; er bleibt stehen (`adoptLinkedSecret`).
@@ -92,13 +90,13 @@ export class PaperlessStorageController {
     const remembered = this.lastTokenId.get();
     // Übernimmt die gemerkte Kennung dieses Geräts; die neue Verknüpfung muss gespeichert werden, sonst gewinnt beim nächsten Start ein alter Eintrag.
     let fromRemembered = false;
-    if (remembered !== null && remembered !== fixed && !this.hasSecret(fixed) && this.hasSecret(remembered) && adoptLinkedSecret(target, { linked: remembered, fixed }).state === "adopted") {
+    if (remembered !== null && remembered !== fixed && !this.hasSecret(fixed) && this.hasSecret(remembered) && adoptLinkedSecret(store, { linked: remembered, fixed }).state === "adopted") {
       settings.secretId = fixed;
       fromRemembered = true;
     }
     // Käme das Salz vom Gerät zurück (vorerst aus, `restore` in `vaultSaltMemory`), wäre hier längst umgestellt: der Eintrag unter der früheren festen Kennung ist überholt.
     const linked = settings.secretId !== "" ? settings.secretId : salt.restored || fresh ? fixed : this.hasSecret(API_TOKEN_SECRET_ID) ? API_TOKEN_SECRET_ID : "";
-    const adopted = adoptLinkedSecret(target, { linked, fixed, previous: settings.previousSecretId, restored: salt.restored });
+    const adopted = adoptLinkedSecret(store, { linked, fixed, previous: settings.previousSecretId, restored: salt.restored });
     settings.secretId = adopted.id;
     settings.previousSecretId = adopted.previous;
     const tokenLoad = loadSecretValue(settings.apiToken, store, adopted.id || fixed);
@@ -155,7 +153,7 @@ export class PaperlessStorageController {
     // Nicht-werfende Registrierungen zuerst (PROF-OBS-13).
     this.settingTab = new PaperlessSettingTab(this.plugin, this);
     this.plugin.addSettingTab(this.settingTab);
-    // Nach onLayoutReady: der Griff braucht rootSplit.doc, das Dokument des Datei-Explorers.
+    // Nach onLayoutReady: der Griff liest die Dokumente des Workspace, auch das des Datei-Explorers.
     this.app.workspace.onLayoutReady(() => this.applyCacheFolderVisibility());
     this.plugin.register(() => {
       this.folderHide?.remove();
@@ -336,8 +334,8 @@ export class PaperlessStorageController {
   }
 
   /** Blendet den Cache-Ordner samt Inhalt im Datei-Explorer aus bzw. ein (Kit `folder-hide`).
-   *  Erster Aufruf installiert das Stylesheet, jeder weitere aktualisiert es. Ziel ist das
-   *  Dokument des Haupt-Workspace (`rootSplit.doc`), nicht `activeDocument` — das waere im
+   *  Erster Aufruf installiert das Stylesheet, jeder weitere aktualisiert es. Ziel sind die
+   *  Dokumente des Workspace, nicht `activeDocument` — das waere im
    *  ausgelagerten Einstellungsfenster (Obsidian >=1.13) oder einem Pop-out das falsche. */
   applyCacheFolderVisibility(): void {
     const folder = resolveCacheFolder(this.settings);
@@ -347,7 +345,7 @@ export class PaperlessStorageController {
       return;
     }
     // Kosmetisch: ein Fehler beim Anhaengen darf das Laden nie abbrechen (Kit meldet ihn hier).
-    this.folderHide = installFolderHide(this.app.workspace.rootSplit.doc, folder, hide, (e) => {
+    this.folderHide = installFolderHide(this.app, folder, hide, (e) => {
       console.warn("paperless-storage: Cache-Ordner konnte nicht ausgeblendet werden", e);
     });
   }

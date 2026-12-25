@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/obsidian/insert-place.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/insert-place.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Wohin "Dokument einfuegen" den Link setzt, festgehalten beim Aufruf des Befehls. Bis zum Einfuegen vergehen
 // Dialog, Suche und Anlegen des Stubs; der Editor gilt danach nur, wenn er noch dieselbe Notiz zeigt.
 

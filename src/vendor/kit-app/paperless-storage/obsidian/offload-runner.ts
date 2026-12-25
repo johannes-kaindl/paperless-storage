@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/obsidian/offload-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/offload-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „Nach paperless auslagern“: eine PDF je Aufruf hochladen, auf die Dokumentnummer warten, das Original byte-weise gegen den Download prüfen,
 // Verweise auf eine `.paperless`-Datei umschreiben und erst dann das Original in den Obsidian-Papierkorb legen. Ohne bestätigte Nummer ändert
 // sich im Vault nichts. Die Task-Nummer bleibt gemerkt, damit ein zweiter Aufruf wartet statt noch einmal hochzuladen.

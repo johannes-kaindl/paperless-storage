@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/obsidian/text-note-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/text-note-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „Text als Notiz holen“: ein Dokument je Aufruf, nur auf Befehl (kein Massenlauf, die Texte sind vertraulich und
 // landen in Sync und Suchindex). Die Notiz wird über `paperless-id` wiedergefunden.
 

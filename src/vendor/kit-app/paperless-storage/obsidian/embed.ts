@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/paperless-storage/obsidian/embed.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/embed.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // `![[x.paperless]]`-Einbettungen: duenner Adapter um denselben renderStub()-Kern wie die FileView. Registrierung und
 // Feature-Detection der inoffiziellen embedRegistry traegt das Kit (`file-embed`).
 
