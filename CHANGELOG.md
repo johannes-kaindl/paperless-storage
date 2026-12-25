@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **Get text as note** names a note of the document that it cannot read or that is not UTF-8 text, and writes nothing. Before, it only said that the note could not be written, or it created a second note next to it.
+- Renaming a note to the name of a deleted file no longer costs it its earlier versions. **Versions of this file** marks the versions of the deleted file as “probably an earlier file of this name”.
+- If `data.json` is there but cannot be read when Obsidian starts (damaged or half synced), the plugin no longer overwrites it with default settings on its own.
+- If a synced settings file arrives while the plugin is saving a change you just made, that change is no longer lost.
+
+### Security
+
+- Clearing the **API token** field also removes a copy of the token in `data.json` when the keychain refuses to delete its entry.
+- When the plugin starts without saved settings (a new vault, or installed again), it no longer picks up an API token left in the keychain, so enter the token once. On a phone, where all vaults share the keychain, it could have been the token of another vault.
+
 ### Documentation
 
 - `SECURITY.md`: how to report a vulnerability, what the plugin sends, where the token, cached PDFs and earlier versions are kept, and where the protection ends.
