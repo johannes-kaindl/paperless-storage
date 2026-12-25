@@ -69,6 +69,11 @@ Die Bilanz hat vier Zustände (grün, rot, übersprungen, nichts gemessen); die 
 13. Suche und Einfügen: Befehl `insert-document`, erster Treffer, `![[…]]` zeigt auf einen Stub und steht auch in der Datei auf der Platte. Suchwort aus dem Titel von Punkt 12 oder `--suche <wort>`.
 14. Der Zugang des Laufs liegt nirgends auf der Platte.
 15. Ein vorhandenes Token im Schlüsselbund der Instanz (Stand vor einem Update) wird nach dem Neuladen gelesen.
+16. „Text als Notiz holen“ legt die Notiz neben der `.paperless`-Datei an und öffnet sie. 17. Ein zweiter Lauf ohne Änderung schreibt nichts. 18. Von Hand Geändertes wird nur nach Bestätigung überschrieben. 19. Danach liegt der alte Stand bereit, auch nach dem Umbenennen der Notiz.
+20. „Nach paperless auslagern“: hochgeladen, Link auf die `.paperless`-Datei umgestellt, Original im Ordner `.trash`.
+21. Der geholte Text bleibt Text, auch wenn ein anderes Plugin Codeblöcke liest. `CODEBLOCK_PLUGIN=<Ordner>` nennt den Ordner mit `main.js` und `manifest.json` dieses Plugins, es liegt nicht im Repo. Eine Kontrollnotiz belegt, dass es rechnet; sonst gilt der Punkt als nicht gemessen. Ohne die Variable ist er übersprungen. Vor einem Release setzen.
+
+Die Punkte 16 bis 21 laufen nur gegen den Demo-Server.
 
 Nicht automatisiert (Hand-Runde bleibt nötig): Einstellungs-UI-Feinheiten (Autocomplete-Dropdown-Optik). Der Link-Dialog beim Umbenennen bleibt aus, weil Punkt 12 `alwaysUpdateLinks` für den Lauf setzt.
 

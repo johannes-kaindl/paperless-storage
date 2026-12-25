@@ -43,9 +43,9 @@
 
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DEMO_DOCUMENTS, DEMO_TOKEN, makePdf, startDemoServer, type DemoServer } from "./demo-paperless.js";
+import { DEMO_DOCUMENTS, DEMO_KATALOG, DEMO_TOKEN, makePdf, startDemoServer, type DemoServer } from "./demo-paperless.js";
 import { SCHLUESSELBUND_DIENST, zugangAusSchluesselbund, zugangAusUmgebung, type Security, type Zugang } from "./smoke-zugang.js";
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
 // importiert, nicht vendored: sie ist plugin-neutral und lief zuvor byte-identisch in
@@ -115,7 +115,11 @@ const PUNKTE = [
   "18. Von Hand Geändertes wird nur nach Bestätigung überschrieben (Abbrechen lässt es)",
   "19. Nach dem Überschreiben liegt der alte Stand bereit, auch nach dem Umbenennen der Notiz",
   "20. Nach paperless auslagern: hochgeladen, Link auf die .paperless-Datei umgestellt, Original im Ordner .trash",
+  "21. Der geholte Text bleibt Text, auch wenn ein anderes Plugin Codeblöcke liest",
 ] as const;
+
+/** Text von Dokument 102 des Demo-Servers, für Punkt 21: harmlos, aber für ein Plugin, das Codeblöcke liest, eine Rechnung. */
+const TEXT_102 = "= 1 + 1";
 
 const bilanz = createBilanz({ punkte: PUNKTE });
 const { record } = bilanz;
@@ -341,7 +345,7 @@ async function main(): Promise<void> {
     } else if (plugin.configured === true && !forceDemo) {
       gegenstelleName = "echt";
     } else {
-      demo = await startDemoServer(0);
+      demo = await startDemoServer(0, DEMO_TOKEN, { katalog: { ...DEMO_KATALOG, documents: [...DEMO_DOCUMENTS, { id: 102, title: "Plain text", lines: [TEXT_102] }] } });
       ziel = { serverUrl: demo.url, apiToken: DEMO_TOKEN };
       gegenstelleName = "Demo";
     }
@@ -1245,6 +1249,69 @@ async function main(): Promise<void> {
         if (await app.vault.adapter.exists(".trash/${PDF}")) await app.vault.adapter.remove(".trash/${PDF}");
         return true;
       `);
+    }
+
+    // --- 21. Text bleibt Text neben einem Plugin, das Codeblöcke liest (nur gegen den Demo-Server, Dokument 102) ----------
+    // Das andere Plugin liegt nicht im Repo: `CODEBLOCK_PLUGIN` nennt einen Ordner mit dessen `main.js` und `manifest.json`. Die Kontrolle belegt, dass es wirklich rechnet.
+    if (demo) {
+      const PUNKT_21 = "21. Der geholte Text bleibt Text, auch wenn ein anderes Plugin Codeblöcke liest";
+      const quelle = process.env["CODEBLOCK_PLUGIN"];
+      if (!quelle) bilanz.skipped(PUNKT_21, "CODEBLOCK_PLUGIN nennt keinen Ordner mit dem anderen Plugin (vor einem Release setzen)");
+      else {
+        const fremd = (JSON.parse(readFileSync(join(quelle, "manifest.json"), "utf8")) as { id: string }).id;
+        const ordner = join(vaultInfo.basePath, vaultInfo.configDir, "plugins", fremd);
+        const KONTROLLE = "_pls-kontrolle.md", STUB = "_pls-klartext.paperless", NOTIZ = "_pls-klartext.md";
+        if (existsSync(ordner)) bilanz.unmeasured(PUNKT_21, `${fremd} liegt schon im Vault, der Treiber fasst es nicht an`);
+        else {
+          const weg = `for (const p of ["${KONTROLLE}", "${STUB}", "${NOTIZ}"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f, true); }`;
+          mkdirSync(ordner, { recursive: true });
+          for (const f of ["main.js", "manifest.json", "styles.css"]) if (existsSync(join(quelle, f))) copyFileSync(join(quelle, f), join(ordner, f));
+          try {
+            /** Öffnet die Notiz in der Lesesicht und wartet, bis `fertig` zutrifft oder die Zeit um ist; liefert den gezeichneten Text. */
+            const gezeichnet = (pfad: string, fertig: string): Promise<string> => cdp.evaluate<string>(`
+              const leaf = app.workspace.getLeaf(false);
+              await leaf.openFile(app.vault.getAbstractFileByPath("${pfad}"), { state: { mode: "preview" } });
+              let text = "";
+              for (let i = 0; i < 40; i++) {
+                await new Promise((r) => setTimeout(r, 250));
+                text = leaf.view.containerEl.querySelector(".markdown-preview-view")?.textContent ?? "";
+                if (${fertig}) break;
+              }
+              return text;
+            `);
+            await cdp.evaluate(`
+              ${weg}
+              await app.plugins.loadManifests(); await app.plugins.enablePlugin(${JSON.stringify(fremd)});
+              await app.vault.create("${KONTROLLE}", "Wert: \`${TEXT_102}\` Ende\n");
+              await new Promise((r) => setTimeout(r, 2000));
+              return true;
+            `);
+            const kontrolle = await gezeichnet(KONTROLLE, "/Wert: 2 Ende/.test(text)");
+            if (!/Wert: 2 Ende/.test(kontrolle)) bilanz.unmeasured(PUNKT_21, `Kontrolle: ${fremd} rechnet nicht (gezeichnet: ${JSON.stringify(kontrolle.slice(0, 120))})`);
+            else {
+              const datei = await cdp.evaluate<string>(`
+                await app.workspace.getLeaf(false).openFile(await app.vault.create("${STUB}", JSON.stringify({ id: 102, title: "Plain text" })));
+                app.commands.executeCommandById("${PLUGIN_ID}:fetch-text-note");
+                for (let i = 0; i < 40 && !app.vault.getAbstractFileByPath("${NOTIZ}"); i++) await new Promise((r) => setTimeout(r, 250));
+                return app.vault.getAbstractFileByPath("${NOTIZ}") ? await app.vault.adapter.read("${NOTIZ}") : "";
+              `);
+              if (!datei.includes(`\n${TEXT_102}\n`)) record(PUNKT_21, false, `Der Text steht nicht wörtlich in der Notiz: ${JSON.stringify(datei.slice(0, 300))}`);
+              else {
+                const text = await gezeichnet(NOTIZ, "false");
+                record(PUNKT_21, text.includes(TEXT_102), `Kontrolle rechnet (${fremd}) · gezeichnet: ${JSON.stringify(text.slice(0, 200))}`);
+              }
+            }
+          } finally {
+            await cdp.evaluate(`
+              ${weg}
+              await app.plugins.disablePlugin(${JSON.stringify(fremd)});
+              await app.vault.adapter.rmdir(app.vault.configDir + "/plugins/" + ${JSON.stringify(fremd)}, true);
+              await app.plugins.loadManifests();
+              return true;
+            `);
+          }
+        }
+      }
     }
 
     // --- 15. Ein vorhandenes Token bleibt nach dem Neuladen lesbar --------------
