@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+
+### Fixed
+
+- If Obsidian saves an open note at the moment the plugin writes into it, for example because you switch to another note, the changed links after moving a file to paperless and the text of a document note are no longer lost. Until now they could be missing from the note although they had been reported as done.
+- A note that is not stored as UTF-8 text, for example in Latin-1, is no longer changed, and the message says why. Until now changing the links or the text of a document note replaced its umlauts and other special characters for good.
+- Inserting a document beside a numbered list no longer changes the numbers of your own lines. Until now `24. December` could become `6. December`.
+- A change that shortens the properties of an open note, or that concerns the property your cursor is in, now reaches the note.
+- On the iPhone, hiding the folder in the file explorer now works.
+- A folder that is not text in `data.json`, for example `null` after an edit by hand, no longer keeps the plugin from starting.
+- If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
+- Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
+
 ## [0.12.2] — 2026-12-25
 
 ### Fixed

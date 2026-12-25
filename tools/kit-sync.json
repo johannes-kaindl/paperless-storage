@@ -57,7 +57,9 @@
         "fences",
         "format-bytes",
         "word-diff",
-        "multipart-body"
+        "multipart-body",
+        "diff",
+        "read-value"
       ]
     },
     {
@@ -125,7 +127,13 @@
         "shared-settings",
         "desktop-require",
         "safe-redirect-request",
-        "main-markdown-view"
+        "main-markdown-view",
+        "edit-note",
+        "note-flush",
+        "plugin-dir",
+        "settings-file-notices",
+        "short-name",
+        "workspace-documents"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -152,7 +160,10 @@
         "output-target",
         "shared-settings",
         "frontmatter",
-        "frontmatter-patch"
+        "frontmatter-patch",
+        "edit-confirmed",
+        "editor-write",
+        "strict-text"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
