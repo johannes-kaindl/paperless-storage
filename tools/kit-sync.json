@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.171.0"
+      "ref": "0.172.0"
     },
     "code-kit": {
-      "ref": "0.148.1"
+      "ref": "0.152.0"
     }
   },
   "targets": [
@@ -59,7 +59,11 @@
         "word-diff",
         "multipart-body",
         "diff",
-        "read-value"
+        "read-value",
+        "decode-entities",
+        "editor-span",
+        "kept-lines",
+        "quiet-text"
       ]
     },
     {
@@ -83,7 +87,11 @@
         "version-list",
         "trash-path",
         "insert-at-cursor",
-        "note-settled"
+        "note-settled",
+        "claim-extensions",
+        "device-secrets",
+        "foreign-note",
+        "write-in-view"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
@@ -164,7 +172,11 @@
         "edit-confirmed",
         "editor-write",
         "strict-text",
-        "quiet-code"
+        "quiet-code",
+        "endpoint-origin",
+        "quiet-marks",
+        "quiet-note",
+        "quiet-places"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [

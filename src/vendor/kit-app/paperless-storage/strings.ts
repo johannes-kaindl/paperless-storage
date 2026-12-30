@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/paperless-storage/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Paperless Storage (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). */
 export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   notConfigured: "Paperless Storage is not set up yet — open the plugin settings.",
@@ -39,6 +39,9 @@ export const PAPERLESS_STORAGE_STRINGS_EN: Record<string, string> = {
   "notice.connected": "Paperless storage: connected, the server answered.",
   "notice.unreachable": "Paperless storage: the server is unreachable. Check the URL and your connection.",
   "notice.cacheKept": "Paperless storage: a file the plugin did not create was in the place of a cached document. It is kept: {0} is now {1}.",
+  "notice.tokenServerChanged": "Another device changed the paperless server to {0}. The token stored on this device is not used for it; enter the one that belongs to it in the settings.",
+  "notice.tokenInFile": "The paperless token could not be stored in the keychain, so it is still in plain text in data.json. Enter it again in the settings.",
+  "settings.token.inFile": "Right now the token is in plain text in data.json, because the keychain did not take it. Enter it again to move it.",
   "notice.tokenConflict": "The keychain holds two different paperless tokens for this vault. Enter the token again in the settings.",
   "notice.embedsUnavailable": "Paperless storage: embeds unavailable in this Obsidian version.",
   "notice.cacheCleared": "Paperless storage: {0} cached file(s) removed.",
@@ -147,10 +150,13 @@ export const PAPERLESS_STORAGE_STRINGS_DE: Record<string, string> = {
   "settings.height.placeholder": "Obsidian-Vorgabe",
   "settings.test": "Verbindung testen",
   "settings.test.desc": "Prüft Server-URL und API-Token mit einer Suchanfrage.",
-  "notice.openSettingsManually": "Paperless Storage: bitte öffne die Einstellungen selbst, unter Community-Plugins.",
+  "notice.openSettingsManually": "Paperless Storage: bitte öffne die Einstellungen selbst, unter Externe Erweiterungen.",
   "notice.connected": "Paperless Storage: verbunden, der Server hat geantwortet.",
   "notice.unreachable": "Paperless Storage: der Server ist nicht erreichbar. Prüfe die URL und deine Verbindung.",
   "notice.cacheKept": "Paperless Storage: An der Stelle eines zwischengespeicherten Dokuments lag eine Datei, die das Plugin nicht angelegt hat. Sie bleibt erhalten: {0} heißt jetzt {1}.",
+  "notice.tokenServerChanged": "Ein anderes Gerät hat den paperless-Server auf {0} geändert. Der auf diesem Gerät gespeicherte Token wird dafür nicht benutzt; gib den passenden in den Einstellungen ein.",
+  "notice.tokenInFile": "Der paperless-Token ließ sich nicht im Schlüsselbund speichern und steht noch im Klartext in data.json. Gib ihn in den Einstellungen neu ein.",
+  "settings.token.inFile": "Der Token steht derzeit im Klartext in data.json, weil der Schlüsselbund ihn nicht angenommen hat. Gib ihn neu ein, um ihn zu verschieben.",
   "notice.tokenConflict": "Im Schlüsselbund liegen für diesen Vault zwei verschiedene paperless-Token. Gib den Token in den Einstellungen neu ein.",
   "notice.embedsUnavailable": "Paperless Storage: Einbettungen sind in dieser Obsidian-Version nicht verfügbar.",
   "notice.cacheCleared": "Paperless Storage: {0} zwischengespeicherte Datei(en) entfernt.",
@@ -225,3 +231,9 @@ export const PAPERLESS_STORAGE_STRINGS_DE: Record<string, string> = {
 };
 
 export const PAPERLESS_STORAGE_STRINGS = { en: PAPERLESS_STORAGE_STRINGS_EN, de: PAPERLESS_STORAGE_STRINGS_DE };
+
+/** Was ein Neubeginn mit Standardwerten kostet (Kit `external-settings`, `startOver`). */
+export const START_OVER = {
+  en: "Enter the server address and the token again. Documents that are already in your vault stay.",
+  de: "Serveradresse und Token gibst du neu ein. Dokumente, die schon in deinem Vault liegen, bleiben.",
+};

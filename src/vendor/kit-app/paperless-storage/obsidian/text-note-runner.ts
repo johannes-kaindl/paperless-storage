@@ -1,8 +1,8 @@
-// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/text-note-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/paperless-storage/obsidian/text-note-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „Text als Notiz holen“: ein Dokument je Aufruf, nur auf Befehl (kein Massenlauf, die Texte sind vertraulich und
 // landen in Sync und Suchindex). Die Notiz wird über `paperless-id` wiedergefunden.
 
-import { Notice, TFile, type App } from "obsidian";
+import { Notice, parseYaml, TFile, type App } from "obsidian";
 import { PaperlessHttpError, PaperlessInsecureError, PaperlessTokenError } from "../../../kit/paperless-api";
 import { t } from "../../../kit/i18n";
 import { confirmAction } from "../../../kit-obsidian/confirm";
@@ -63,7 +63,7 @@ interface UncheckedNote {
   path: string;
   /** Der Index kennt an ihr die Nummer des Dokuments; sonst liegt sie nur am Zielpfad. */
   carriesId: boolean;
-  reason: "not-text" | "read-failed";
+  reason: "not-text" | "read-failed" | "busy";
   message: string;
 }
 
@@ -135,7 +135,8 @@ async function write(deps: TextNoteDeps, target: TextNoteTarget): Promise<void> 
   if ("unchecked" in search) {
     const { path, carriesId, reason, message } = search.unchecked;
     console.warn("[paperless-storage] could not read a note of the document", message);
-    new Notice(carriesId ? t(reason === "not-text" ? "textNote.notText" : "textNote.unreadable", path, target.id) : t("textNote.targetUnreadable", path), 15000);
+    // `busy`: `message` ist schon der Satz mit dem Namen der Notiz.
+    new Notice(reason === "busy" ? message : carriesId ? t(reason === "not-text" ? "textNote.notText" : "textNote.unreadable", path, target.id) : t("textNote.targetUnreadable", path), 15000);
     return;
   }
   const found = search.notes;
@@ -149,7 +150,7 @@ async function write(deps: TextNoteDeps, target: TextNoteTarget): Promise<void> 
     new Notice([text, ...hints].join("\n"), hints.length > 0 ? 10000 : 5000);
   };
   const create = async (): Promise<void> => {
-    const plan = planTextNote("", { ...input, stubLink: linkFrom(folder) });
+    const plan = planTextNote("", { ...input, stubLink: linkFrom(folder) }, parseYaml);
     if (!plan.ok) { new Notice(t("textNote.failed", t("textNote.unreadableProperties"))); return; }
     const created = await createNote(app, { folder, name, content: plan.content, caller: PLUGIN_ID });
     if (!created.ok) { writeFailed(created.message); return; }
@@ -168,25 +169,23 @@ async function write(deps: TextNoteDeps, target: TextNoteTarget): Promise<void> 
   const note = found[0];
   if (!note) { await create(); return; }
 
-  const plan = planTextNote(note.text, { ...input, stubLink: linkFrom(note.path) });
+  const plan = planTextNote(note.text, { ...input, stubLink: linkFrom(note.path) }, parseYaml);
   if (!plan.ok) { new Notice(t("textNote.unparseable", note.path), 10000); return; }
-  if (!plan.changed) {
-    done(t("textNote.unchanged", note.path), plan.kept);
-  } else {
-    if (plan.confirm !== null) {
-      const choice = await askOverwrite(app, plan.confirm, note.path, plan.kept);
-      if (choice === "new") { await create(); return; }
-      if (choice !== "overwrite") { new Notice(t("textNote.kept", note.path)); return; }
-    }
-    // Kit-Schreiber: sichert den Stand und ersetzt nur genau den Text, gegen den geplant wurde (auch im offenen Editor).
-    const written = await replaceNoteGuarded(app, { pluginId: PLUGIN_ID, path: note.path, next: plan.content, expected: note.text });
-    if (!written.ok) {
-      if (written.reason === "changed") new Notice(t("textNote.changedMeanwhile", note.path), 10000);
-      else writeFailed(written.message);
-      return;
-    }
-    done(t("textNote.updated", note.path), plan.kept);
+  if (plan.changed && plan.confirm !== null) {
+    const choice = await askOverwrite(app, plan.confirm, note.path, plan.kept);
+    if (choice === "new") { await create(); return; }
+    if (choice !== "overwrite") { new Notice(t("textNote.kept", note.path)); return; }
   }
+  // Kit-Schreiber: sichert den Stand und ersetzt nur genau den Text, gegen den geplant wurde (auch im offenen Editor). Ist nichts zu ändern, prüft er, ob der Text auf der Platte steht: Das Sichern des
+  // letzten Aufrufs kann gescheitert sein.
+  const written = await replaceNoteGuarded(app, { pluginId: PLUGIN_ID, path: note.path, next: plan.changed ? plan.content : note.text, expected: note.text });
+  if (!written.ok) {
+    if (written.reason === "changed") new Notice(t("textNote.changedMeanwhile", note.path), 10000);
+    else if (written.reason === "busy") new Notice(written.message, 10000);
+    else writeFailed(written.message);
+    return;
+  }
+  done(t(plan.changed ? "textNote.updated" : "textNote.unchanged", note.path), plan.kept);
   const file = app.vault.getFileByPath(note.path);
   if (file) await app.workspace.getLeaf(false).openFile(file);
 }

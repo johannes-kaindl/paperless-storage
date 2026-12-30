@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/paperless-storage/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Einstellungs-Tab ist deklarativ: `getSettingDefinitions()` ist die einzige Definition, der Host
 // zeichnet daraus (Floor 1.15.1, kein `display()`). Die Seite kommt aus der Kit-Übersicht (Einstellungs-
 // Angleichung Runde 2): Fachbereich „Dokumente“, dann Ablage und Verbindung. API-Token, Ordner-Ausblenden und
@@ -14,14 +14,18 @@ import type { PaperlessSettings } from "../core/settings";
 import { isConfigured, PLUGIN_ID, resolveCacheFolder, DEFAULT_SETTINGS } from "../core/settings";
 import { createConnectionTest, type ConnectionTestResult } from "../../../kit-obsidian/connection-test-setting";
 import { folderHideSettingDefinition } from "../../../kit-obsidian/folder-hide";
-import { obsidianSecretStore, secretStorageAvailable } from "../../../kit-obsidian/secrets";
+import type { SecretStore } from "../../../kit/secrets";
 import { secretSettingDefinition } from "../../../kit-obsidian/secret-setting";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { getLang, t } from "../../../kit/i18n";
 
 export interface SettingsHost {
+  /** Der Schlüsselbund, wie er auf diesem Gerät gilt (`DeviceSecrets.store`); `null`, wenn es keinen gibt. */
+  readonly secretStore: SecretStore | null;
   tokenSecretId(): string;
+  /** Der Token steht im Klartext in data.json, weil der Schlüsselbund ihn nicht nahm. */
+  readonly tokenInFile: boolean;
   setToken(value: string): Promise<void>;
   settings: PaperlessSettings;
   saveSettings(): Promise<void>;
@@ -109,22 +113,20 @@ export class PaperlessSettingTab extends PluginSettingTab {
           },
           secretSettingDefinition({
             name: t("settings.token"),
-            desc: t("settings.token.desc"),
-            store: secretStorageAvailable(this.app) ? obsidianSecretStore(this.app) : null,
+            desc: this.host.tokenInFile ? `${t("settings.token.desc")} ${t("settings.token.inFile")}` : t("settings.token.desc"),
+            store: this.host.secretStore,
             id: this.host.tokenSecretId(),
             value: () => this.host.settings.apiToken,
+            // Schon beim Tippen: Beim Verlassen des Felds rutschte die Zeile darunter weg, während jemand auf „Testen“ drückt.
+            onInput: () => { this.connectionTest.reset(); },
             onChange: async (value) => {
               const wasConfigured = isConfigured(this.host.settings);
               await this.host.setToken(value);
-              this.connectionTest.reset();
               // Der Schlüsselbund hat den Wert erst beim Verlassen des Felds: erst dann kann sich das Warnzeichen ändern.
               if (wasConfigured !== isConfigured(this.host.settings)) refreshSettingsTab(this);
             },
             // Der Schlüsselbund ließ den Eintrag nicht löschen: die Kopie in data.json und im Speicher geht trotzdem.
-            onClearFailed: async () => {
-              this.connectionTest.reset();
-              await this.host.setToken("");
-            },
+            onClearFailed: () => this.host.setToken(""),
             lang,
           }),
           this.connectionTest.definition(),

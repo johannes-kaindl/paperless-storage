@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/obsidian/workspace-documents.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/obsidian/workspace-documents.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Dokumente, in denen Obsidians Arbeitsbereich liegt: Hauptfenster, beide Seitenleisten und jedes Fenster mit einem Datei-Explorer, jedes Dokument einmal.
  *
  *  **Warum nicht nur `rootSplit.doc`:** Am iPhone hat jede Seitenleiste ihr eigenes Dokument (gemessen 2026-12-25, Obsidian 1.16.2: `about:blank#sidebar-left` und `#sidebar-right`). Ein Stylesheet oder ein Zuhörer,

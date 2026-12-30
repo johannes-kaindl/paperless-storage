@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/core/text-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/paperless-storage/core/text-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Transkript-Notiz eines paperless-Dokuments: Eigenschaften, Text und Prüfsumme. Muster: image-to-markdown
 // (`core/img-to-md`, Überschreiben nur nach Rückfrage); die Prüfsumme ersetzt dessen Sitzungsgedächtnis, weil
 // „Von Hand geändert“ hier auch Tage später und auf einem anderen Gerät erkannt werden muss.
@@ -6,6 +6,7 @@
 import { locateFrontmatter, parseFrontmatter, splitFrontmatter, type FmValue } from "../../../pure/frontmatter";
 import { patchFrontmatter } from "../../../pure/frontmatter-patch";
 import { quietBlock } from "../../../pure/quiet-code";
+import { quietHead, quietMarks, type ParseYaml } from "../../../pure/quiet-marks";
 import { wrapInFence } from "../../../kit/fences";
 import { sha256HexUtf8 } from "../../../kit/sha256";
 
@@ -105,8 +106,8 @@ function hasUnreadLines(text: string): boolean {
   return false;
 }
 
-/** Baut die neue Notiz aus der vorhandenen (`""`: neu). `ok: false`: der Eigenschaften-Block lässt sich nicht sicher ändern. */
-export function planTextNote(existing: string, input: NoteInput): NotePlan {
+/** Baut die neue Notiz aus der vorhandenen (`""`: neu). `parse`: Obsidians `parseYaml`. `ok: false`: der Eigenschaften-Block lässt sich nicht sicher ändern. */
+export function planTextNote(existing: string, input: NoteInput, parse: ParseYaml): NotePlan {
   const { detail, names, source, stubLink } = input;
   const set: Record<string, FmValue> = { [NOTE_ID_KEY]: detail.id };
   const remove: string[] = [];
@@ -126,12 +127,13 @@ export function planTextNote(existing: string, input: NoteInput): NotePlan {
 
   const patched = patchFrontmatter(existing, { set, remove, create: true });
   if (!patched.ok) return { ok: false };
-  const head = splitFrontmatter(patched.content).head;
+  // Titel und Namen kommen vom Server (`pure/quiet-marks`). Die Prüfsumme rechnet mit dem, was in der Notiz steht, auch mit dem unsichtbaren Zeichen: so erkennt sie auch eine ältere Fassung auf einem anderen Gerät.
+  const head = splitFrontmatter(quietHead(patched.content, CHECKED_KEYS, parse)).head;
   const oldBody = splitFrontmatter(existing).body;
   // Kein Text vom Server löscht nie einen vorhandenen.
   const kept = detail.content.trim() === "" && oldBody.trim() !== "";
-  // Der Text steht im Codeblock: er stammt aus fremden Dokumenten und darf weder Einbettungen, HTML noch Abfragen ausführen (`quietBlock`).
-  const body = kept ? oldBody : detail.content.trim() === "" ? "" : `${wrapInFence("text", quietBlock(detail.content.replace(/\r\n?/g, "\n")))}\n`;
+  // Der Text steht im Codeblock: er stammt aus fremden Dokumenten und bleibt Text (`quietBlock`, `quietMarks`).
+  const body = kept ? oldBody : detail.content.trim() === "" ? "" : `${wrapInFence("text", quietMarks(quietBlock(detail.content.replace(/\r\n?/g, "\n"))))}\n`;
   const draft = (body === "" || head.endsWith("\n") ? head : `${head}\n`) + body;
   const hashed = patchFrontmatter(draft, { set: { [HASH_KEY]: checksum(draft) } });
   if (!hashed.ok) return { ok: false };

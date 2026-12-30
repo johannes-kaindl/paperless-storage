@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/pure/frontmatter-patch.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/pure/frontmatter-patch.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // frontmatter-patch.ts — eigene Frontmatter-Felder setzen, fremde Zeilen byte-gleich lassen. Kein obsidian-Import.
 //
 // Zusammengeführt aus zwei unabhängigen Fassungen desselben Vorgangs (Diachronic wäre die dritte):
@@ -301,6 +301,25 @@ export function sameKeyIn(keys: Iterable<string>, key: string): string | undefin
 function entryOf(entries: ReadonlyMap<string, Entry>, key: string): Entry | undefined {
   const as = sameKeyIn(entries.keys(), key);
   return as === undefined ? undefined : entries.get(as);
+}
+
+/** Die Zeilen jedes Felds, wie sie in der Notiz stehen, in deren Reihenfolge und mit `\n` verbunden (ohne Zeilenende am Schluss). Zusammen sind es alle Zeilen des Kopfs: Leerzeilen und Zeilen ohne eigenen
+ *  Namen (die Liste unter `Autor:in:`) gehören zum Feld davor, ein Kommentar auf eigener Zeile zum Feld danach. Steht ein Schlüssel zweimal da, stehen beide Einträge unter dem ersten. Ohne Kopf leer. */
+export function rawFrontmatterEntries(text: string): Map<string, string> {
+  const lines = readDoc(text)?.doc.lines ?? [];
+  const entries = scanAll(lines);
+  const out = new Map<string, string>();
+  let from = 0;
+  for (const [i, { key, end }] of entries.entries()) {
+    const next = entries[i + 1]?.start ?? lines.length;
+    let to = i === entries.length - 1 ? lines.length : end;
+    for (let j = to; j < next; j++) if (!/^(?:\s*$|#)/.test(lines[j] ?? "")) to = j + 1;
+    while (to < lines.length && lines[to]?.trim() === "") to++;
+    const own = lines.slice(from, to).join("\n"), first = out.get(key);
+    out.set(key, first === undefined ? own : `${first}\n${own}`);
+    from = to;
+  }
+  return out;
 }
 
 function readDoc(text: string): { doc: Doc; bodyFrom: number } | null {

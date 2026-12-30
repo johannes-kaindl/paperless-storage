@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/offload-links.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/paperless-storage/obsidian/offload-links.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „Nach paperless auslagern“: welche Dateien die PDF noch nennen und wie Verweise auf die `.paperless`-Datei umgeschrieben werden.
 // Umgeschrieben wird nur, was der Cache als Link oder Einbettung einer Notiz mit Zeile und Spalte nennt und was dort noch genauso steht.
 // Ob danach noch etwas auf die PDF zeigt, entscheiden Index und heutiger Text zusammen: eine Quelle aus dem Index, deren Verweis nicht
@@ -9,6 +9,7 @@ import { TFile, getLinkpath, type App } from "obsidian";
 import { withMovedNames } from "../../../pure/link-retarget";
 import { readCurrentText } from "../../../kit-obsidian/file-snapshot";
 import { replaceNoteGuarded } from "../../../kit-obsidian/guarded-write";
+import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
 import { linkSourcesTo, type ResolvedLinks } from "../../../pure/link-sources";
 import { plainNoteText } from "../../../pure/note-edit";
 import { PLUGIN_ID } from "../core/settings";
@@ -36,11 +37,13 @@ function mentions(text: string, name: string): boolean {
   return [text, percent(text), unescaped(text), percent(unescaped(text))].some((variant) => fold(variant).includes(wanted));
 }
 
-/** Heutiger Text (aus dem Editor, wenn offen); `null`, wenn er sich nicht lesen lässt. Fremde Kodierungen werden verlustbehaftet gelesen. */
-async function textOf(app: App, path: string): Promise<string | null> {
+/** Nennt die Datei den Namen, im offenen Editor oder auf der Platte? Solange der Editor nicht gesichert ist, tragen beide Verschiedenes, und bleiben kann jedes. Was sich nicht lesen lässt, zählt mit, auch
+ *  eine Notiz, die Obsidian gerade lädt oder sichert. Fremde Kodierungen werden verlustbehaftet gelesen. */
+async function namesFile(app: App, path: string, name: string): Promise<boolean> {
   const now = await readCurrentText(app, path);
-  if (now.ok) return now.text ?? "";
-  try { return new TextDecoder().decode(await app.vault.adapter.readBinary(path)); } catch { return null; }
+  if (now.ok ? mentions(now.text ?? "", name) : now.reason === "read-failed" || now.reason === "busy") return true;
+  if (now.ok && obsidianWritePorts(app).editorFor(path) === null) return false;
+  try { return mentions(new TextDecoder().decode(await app.vault.adapter.readBinary(path)), name); } catch { return true; }
 }
 
 /** Die Dateien, in denen `file` noch genannt wird; eine unlesbare zählt mit. */
@@ -48,13 +51,12 @@ export async function filesMentioning(app: App, file: TFile): Promise<string[]> 
   const hits: string[] = [];
   for (const other of app.vault.getFiles()) {
     if (!TEXT_EXTENSIONS.has(other.extension.toLowerCase())) continue;
-    const text = await textOf(app, other.path);
-    if (text === null || mentions(text, file.name)) hits.push(other.path);
+    if (await namesFile(app, other.path, file.name)) hits.push(other.path);
   }
   return hits.sort();
 }
 
-interface Spot { line: number; col: number; endCol: number; original: string; next: string }
+interface Spot { line: number; col: number; original: string; next: string }
 
 /** Die umschreibbaren Stellen einer Notiz und die Zahl der Verweise auf `file`, die es nicht sind. */
 function spotsIn(app: App, source: TFile, file: TFile, stubPath: string): { spots: Spot[]; open: number; seen: number } {
@@ -69,7 +71,7 @@ function spotsIn(app: App, source: TFile, file: TFile, stubPath: string): { spot
     seen += 1;
     const next = withMovedNames(ref.original, [[file.path, stubPath]]);
     const { start, end } = ref.position;
-    if (next !== ref.original && start.line === end.line) spots.push({ line: start.line, col: start.col, endCol: end.col, original: ref.original, next });
+    if (next !== ref.original && start.line === end.line) spots.push({ line: start.line, col: start.col, original: ref.original, next });
     else open += 1;
   }
   return { spots, open, seen };
@@ -94,16 +96,20 @@ export async function retargetReferences(app: App, file: TFile, stubPath: string
     const lines = text.split("\n");
     const found = spotsIn(app, note, file, stubPath);
     let open = found.open;
-    // Von rechts nach links je Zeile, damit die Spalten der übrigen Stellen gelten.
-    for (const s of found.spots.sort((a, b) => a.line - b.line || b.col - a.col)) {
-      const line = lines[s.line] ?? "";
-      if (line.slice(s.col, s.endCol) !== s.original) { open += 1; continue; }
-      lines[s.line] = line.slice(0, s.col) + s.next + line.slice(s.endCol);
+    // Von links nach rechts je Zeile. `shift`: um so viel liegt der Rest der Zeile neben den Spalten des Cache. Steht der neue Verweis schon da, war das Sichern des letzten Laufs gescheitert, und der Cache
+    // kennt noch die Platte.
+    let row = -1, shift = 0;
+    for (const s of found.spots.sort((a, b) => a.line - b.line || a.col - b.col)) {
+      if (s.line !== row) { row = s.line; shift = 0; }
+      const line = lines[s.line] ?? "", at = s.col + shift;
+      if (line.startsWith(s.original, at)) lines[s.line] = line.slice(0, at) + s.next + line.slice(at + s.original.length);
+      else if (!line.startsWith(s.next, at)) { open += 1; continue; }
+      shift += s.next.length - s.original.length;
     }
-    const next = lines.join("\n");
-    const written = next === text ? null : await replaceNoteGuarded(app, { pluginId: PLUGIN_ID, path, next, expected: text });
-    // Der Index nennt die Notiz, der Cache zeigt keinen Verweis: er hinkt, also bleibt das Original.
-    if (known && (open > 0 || found.seen === 0 || written?.ok === false)) left.push(path);
+    // Auch ohne Änderung: Trägt nur der offene Editor den neuen Verweis, sichert der Schreiber jetzt nach.
+    const written = await replaceNoteGuarded(app, { pluginId: PLUGIN_ID, path, next: lines.join("\n"), expected: text });
+    // Der Index nennt die Notiz, der Cache zeigt keinen Verweis: er hinkt, also bleibt das Original. Nicht gesichert zählt immer.
+    if (!written.ok || (known && (open > 0 || found.seen === 0))) left.push(path);
   }
   return left;
 }

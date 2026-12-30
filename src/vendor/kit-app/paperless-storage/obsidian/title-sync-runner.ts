@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/paperless-storage/obsidian/title-sync-runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Fuehrt den Befehl "Synchronize document titles" aus: alle .paperless-Stubs im Vault
 // lesen, aktuelle Titel vom Server holen, das reine planTitleSync() (core/title-sync.ts)
 // entscheiden lassen, dann per app.fileManager.renameFile umbenennen — Obsidian zieht
@@ -225,6 +225,7 @@ async function applyPlans(deps: TitleSyncDeps, plans: RenamePlan[], stubByPath: 
       await deps.app.fileManager.renameFile(file, newPath);
       const renamedFile = deps.app.vault.getFileByPath(newPath);
       if (renamedFile) {
+        // Direkt in die Datei: Eine .paperless-Datei steht nie in einem Editor, und `process` wirft, wenn die Platte sie nicht annimmt.
         // Auf dem Stand beim Schreiben, nicht auf dem vor der Rueckfrage gelesenen Stub. Was kein Stub desselben Dokuments (mehr) ist, bleibt.
         await deps.app.vault.process(renamedFile, (data) => {
           let current: DocumentStub;
