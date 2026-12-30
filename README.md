@@ -88,7 +88,7 @@ The settings are grouped as **Documents**, **Storage** and **Connection**. **Tes
 | Hide cache folder in the file explorer | Hides the cache folder in the file explorer (it stays a normal, syncable folder — only the display is suppressed). | on |
 | Server URL | Base URL of your paperless-ngx instance. | *(empty)* |
 | Allow unencrypted on the home network | Also sends the API token over `http` to other computers. The token then travels unencrypted and anyone on the network can read it. | off |
-| API token | Token for that instance, created under paperless' own settings. Stored in Obsidian's keychain on this device under an entry of its own for this vault, so two vaults on one phone do not share or overwrite each other's token (enter it again on each device). A token set up with an earlier version is taken over; the old keychain entry stays. If the keychain refuses the token, it stays in the plugin's `data.json` as plain text. | *(empty)* |
+| API token | Token for that instance, created under paperless' own settings. Stored in Obsidian's keychain on this device under an entry of its own for this vault, so two vaults on one phone do not share or overwrite each other's token (enter it again on each device). A token set up with an earlier version is taken over; the old keychain entry stays. The token belongs to the server it was entered for. If the keychain refuses the token, it stays in the plugin's `data.json` as plain text, and the settings page says so. | *(empty)* |
 
 ## Command line
 

@@ -89,7 +89,7 @@ Die Einstellungen sind in **Dokumente** (im Bild „Documents“), **Ablage** (�
 | Cache-Ordner im Datei-Explorer ausblenden („Hide cache folder in the file explorer“) | Blendet den Cache-Ordner im Dateibaum aus (er bleibt ein normaler, synchronisierbarer Ordner — nur die Anzeige wird unterdrückt). | an |
 | Server-URL („Server URL“) | Basis-URL deiner paperless-ngx-Instanz. | *(leer)* |
 | Unverschlüsselt im Heimnetz erlauben („Allow unencrypted on the home network“) | Schickt den API-Token auch über `http` an andere Rechner. Er geht dann unverschlüsselt über das Netz, jeder im selben Netz kann ihn mitlesen. | aus |
-| API-Token („API token“) | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät unter einem eigenen Eintrag für diesen Vault, zwei Vaults auf einem Telefon teilen oder überschreiben sich den Token also nicht (auf jedem Gerät neu eingeben). Ein mit einer früheren Version eingetragener Token wird übernommen; der alte Schlüsselbund-Eintrag bleibt. Nimmt der Schlüsselbund den Token nicht an, bleibt er im Klartext in der `data.json` des Plugins. | *(leer)* |
+| API-Token („API token“) | Token für diese Instanz, in paperless selbst angelegt. Liegt im Schlüsselbund von Obsidian auf diesem Gerät unter einem eigenen Eintrag für diesen Vault, zwei Vaults auf einem Telefon teilen oder überschreiben sich den Token also nicht (auf jedem Gerät neu eingeben). Ein mit einer früheren Version eingetragener Token wird übernommen; der alte Schlüsselbund-Eintrag bleibt. Der Token gilt für den Server, für den er eingegeben wurde. Nimmt der Schlüsselbund ihn nicht an, bleibt er im Klartext in der `data.json` des Plugins, und die Einstellungsseite sagt das. | *(leer)* |
 
 ## Kommandozeile
 

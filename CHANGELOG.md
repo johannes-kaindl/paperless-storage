@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+**Update all devices that share a vault.** A device with an earlier version handles the token the old way.
+
+### Changed
+
+- Each device keeps the API token for the server it was entered for. If another device changes the server, a notice asks for the token that belongs to it. A token that is stored already keeps working after the update.
+- An upload does not follow a redirect to another server; it stops with an error. Enter the final address of your server.
+- If the keychain does not take the token and it stays in `data.json` as plain text, a notice and the settings page say so.
+
+### Fixed
+
+- **Move to paperless** keeps the original if the new link is not saved in every note, and the message names the notes.
+- The link to a document is saved right after it is inserted. If that fails, a message names the note and the document.
+- A change to a note that is being edited in a Canvas card, in the page preview, in a table cell or in a second window stays, and typed text stays with it.
+- Title, correspondent, type, tags and text of a document stay plain text in the text note. In the properties a value can carry an invisible character (U+2060).
+- The token is found again when the settings file does not name where it is stored.
+- A token that is only in plain text in `data.json` stays when a settings file without it arrives from another device.
+- An old connection test result disappears while you type a new token.
+- A damaged or half-synced `data.json`: the notice says what starting over with default settings costs, and several rare cases in which a setting could be lost are closed.
+
 ## [0.12.3] — 2026-12-25
 
 ### Changed
