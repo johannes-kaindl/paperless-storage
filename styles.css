@@ -82,7 +82,7 @@ body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16)
 
 .okit-vlist-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--size-4-1);
   width: 100%;
   text-align: left;
@@ -110,6 +110,8 @@ body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16)
   color: var(--text-faint);
   flex-shrink: 0;
 }
+
+/* align-items: center, weil Obsidian Knöpfen eine feste Höhe gibt (--input-height, am Handy höher): mit baseline klebte der Text am oberen Rand. */
 
 /* Schmale Seitenleiste (Befund Diachronic, 2026-10-22): die Meta-Spalte war starr und verdrängte das Label. Jetzt ist die Meta auf 45 %
    der Zeile gedeckelt und wird mit einer Ellipse gekürzt (der volle Text steht im title); das Label darf unter seinen Inhalt schrumpfen

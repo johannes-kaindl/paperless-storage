@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The token is found again when the settings file does not name where it is stored.
 - A token that is only in plain text in `data.json` stays when a settings file without it arrives from another device.
 - An old connection test result disappears while you type a new token.
+- In the list of earlier versions, the text of a button sits in its middle.
 - A damaged or half-synced `data.json`: the notice says what starting over with default settings costs, and several rare cases in which a setting could be lost are closed.
 
 ## [0.12.3] — 2026-12-25
