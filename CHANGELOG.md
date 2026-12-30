@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - Each device keeps the API token for the server it was entered for. If another device changes the server, a notice asks for the token that belongs to it. A token that is stored already keeps working after the update.
-- An upload does not follow a redirect to another server; it stops with an error. Enter the final address of your server.
+- An upload does not follow a redirect to another server; it stops, and the message says that the server is unreachable. Enter the final address of your server, one that does not redirect.
 - If the keychain does not take the token and it stays in `data.json` as plain text, a notice and the settings page say so.
 
 ### Fixed
