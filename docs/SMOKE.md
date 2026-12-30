@@ -73,7 +73,11 @@ Die Bilanz hat vier Zustände (grün, rot, übersprungen, nichts gemessen); die 
 20. „Nach paperless auslagern“: hochgeladen, Link auf die `.paperless`-Datei umgestellt, Original im Ordner `.trash`.
 21. Der geholte Text bleibt Text, auch wenn ein anderes Plugin Codeblöcke liest. `CODEBLOCK_PLUGIN=<Ordner>` nennt den Ordner mit `main.js` und `manifest.json` dieses Plugins, es liegt nicht im Repo. Eine Kontrollnotiz belegt, dass es rechnet; sonst gilt der Punkt als nicht gemessen. Ohne die Variable ist er übersprungen. Vor einem Release setzen.
 
-Die Punkte 16 bis 21 laufen nur gegen den Demo-Server.
+22. Die Serveradresse wird von außen geändert (`data.json` neu geschrieben, wie durch Sync): Beim nächsten Abruf und Verbindungstest bekommt der neue Server keinen Token. Der neue Server ist ein lokaler Mitschreib-Server auf anderem Port; der Abruf am ersten Server vorher ist die Kontrolle.
+23. „Nach paperless auslagern“, der Server antwortet auf den Upload mit 307 auf einen anderen Server: Dort kommt keine PDF an, der Befehl meldet einen Fehler, Original und Links bleiben.
+24. Übernahme beim Update, im selben Profil und Vault: Token mit der veröffentlichten Fassung speichern, dann den gemessenen Build laden; Abruf und „Nach paperless auslagern“ laufen ohne neue Eingabe. `VORFASSUNG=<Ordner>` nennt den Ordner mit `main.js`, `manifest.json` und `styles.css` der veröffentlichten Fassung (aus deren Tag gebaut, außerhalb des Repos). Ohne die Variable ist der Punkt übersprungen. Vor einem Release setzen.
+
+Die Punkte 16 bis 24 laufen nur gegen den Demo-Server. 22 bis 24 (`scripts/smoke-server.ts`) speichern den Demo-Token über den echten Weg im Schlüsselbund der Test-Instanz und stellen `data.json`, Gerätezustand und Einträge danach wieder her.
 
 Nicht automatisiert (Hand-Runde bleibt nötig): Einstellungs-UI-Feinheiten (Autocomplete-Dropdown-Optik). Der Link-Dialog beim Umbenennen bleibt aus, weil Punkt 12 `alwaysUpdateLinks` für den Lauf setzt.
 

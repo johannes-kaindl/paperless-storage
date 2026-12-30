@@ -46,6 +46,7 @@ import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DEMO_DOCUMENTS, DEMO_TOKEN, makePdf, startDemoServer, type DemoServer } from "./demo-paperless.js";
+import { PUNKT_22, PUNKT_23, PUNKT_24, pruefeServer } from "./smoke-server.js";
 import { SCHLUESSELBUND_DIENST, zugangAusSchluesselbund, zugangAusUmgebung, type Security, type Zugang } from "./smoke-zugang.js";
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
 // importiert, nicht vendored: sie ist plugin-neutral und lief zuvor byte-identisch in
@@ -116,6 +117,9 @@ const PUNKTE = [
   "19. Nach dem Überschreiben liegt der alte Stand bereit, auch nach dem Umbenennen der Notiz",
   "20. Nach paperless auslagern: hochgeladen, Link auf die .paperless-Datei umgestellt, Original im Ordner .trash",
   "21. Der geholte Text bleibt Text, auch wenn ein anderes Plugin Codeblöcke liest",
+  PUNKT_22,
+  PUNKT_23,
+  PUNKT_24,
 ] as const;
 
 /** Text von Dokument 102 des Demo-Servers, für Punkt 21: harmlos, aber für ein Plugin, das Codeblöcke liest, eine Rechnung. */
@@ -1346,6 +1350,22 @@ async function main(): Promise<void> {
     `);
     if (gelesen === "belegt") bilanz.unmeasured(PUNKT_15, "die Instanz trägt schon ein Token, der Treiber überschreibt es nicht.");
     else record(PUNKT_15, gelesen.gleich && !gelesen.inData, `gelesen: ${gelesen.gleich} · in data.json: ${gelesen.inData}`);
+
+    // --- 22.–24. Zugang und Serveradresse (`smoke-server.ts`; nur gegen den Demo-Server) --------------------------------
+    // Nach Punkt 15: das Neuladen hat den im Speicher gesetzten Zugang verworfen, gespeichert wird wieder echt.
+    if (!demo) for (const p of [PUNKT_22, PUNKT_23, PUNKT_24] as const) bilanz.skipped(p, "nur gegen den Demo-Server (--demo)");
+    else {
+      await pruefeServer({
+        cdp,
+        pluginId: PLUGIN_ID,
+        pluginDir: join(vaultInfo.basePath, vaultInfo.configDir, "plugins", PLUGIN_ID),
+        demo,
+        vorfassung: process.env["VORFASSUNG"],
+        record,
+        unmeasured: (punkt, grund) => bilanz.unmeasured(punkt, grund),
+        skipped: (punkt, grund) => bilanz.skipped(punkt, grund),
+      });
+    }
   } finally {
     // Normalweg: die Schritte rueckwaerts schliessen (Demo-Server, Dateien, Einstellungen). Nach Ctrl-C raeumt das Modul
     // auf, druckt die Bilanz und beendet den Prozess; dieser Zweig darf dann weder ein zweites Mal aufraeumen noch die
