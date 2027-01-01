@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/obsidian/claim-extensions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/obsidian/claim-extensions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Dateiendungen für eine eigene Ansicht anmelden. `registerExtensions` wirft, wenn die Endung schon vergeben ist (anderes
  * Plugin); ungefangen bricht das `onload` ab und nimmt alles danach mit. Je Endung ein eigener Versuch: eine vergebene

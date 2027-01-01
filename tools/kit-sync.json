@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.172.0"
+      "ref": "0.178.0"
     },
     "code-kit": {
-      "ref": "0.152.0"
+      "ref": "0.153.0"
     }
   },
   "targets": [
@@ -91,12 +91,17 @@
         "claim-extensions",
         "device-secrets",
         "foreign-note",
-        "write-in-view"
+        "write-in-view",
+        "notes-rewritten-by-move"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
+          "../kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
           "../kit/"
         ]
       ]
@@ -148,6 +153,10 @@
         [
           "../vendor/code-kit/pure/",
           "../kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
+          "../kit/"
         ]
       ]
     },
@@ -176,13 +185,22 @@
         "endpoint-origin",
         "quiet-marks",
         "quiet-note",
-        "quiet-places"
+        "quiet-places",
+        "link-after-move"
       ],
       "vendorJson": "src/vendor/kit",
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
           "../kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
+          "../kit/"
+        ],
+        [
+          "../obsidian/",
+          "../kit-obsidian/"
         ]
       ]
     },
@@ -232,6 +250,10 @@
         [
           "../../vendor/code-kit/pure/",
           "../../kit/"
+        ],
+        [
+          "../../vendor/code-kit/web/",
+          "../../kit/"
         ]
       ]
     },
@@ -251,6 +273,14 @@
         [
           "../../../vendor/code-kit/pure/",
           "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
         ]
       ]
     },
@@ -287,6 +317,10 @@
         [
           "../../../obsidian/",
           "../../../kit-obsidian/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
         ]
       ]
     }

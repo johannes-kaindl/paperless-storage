@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/obsidian/file-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/obsidian/file-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: obsidian-transmute `src/obsidian/snapshot-io.ts` (`snapshotRoot`, `ensureDir`, `writeSnapshot`, `rotateSnapshots`) und `src/core/vault/snapshot.ts`
 // (`snapshotDirName`), auf eine Einzeldatei zugeschnitten; REGISTRY „Rückholbarkeit für Schreibvorgänge“ führte transmute als Kit-Kandidaten, svg-studio ist
 // der zweite Träger (K15, bedingt durch die Messung A4 vom 2026-11-04: Obsidians Dateiwiederherstellung erfasst nur Markdown, `.svg` und andere Dateien nicht).
@@ -288,8 +288,9 @@ interface SnapshotBase extends SnapshotLimits {
   now?: Date;
   /** `id`s von Ständen (aus `listFileSnapshots`), die dieser Aufruf nicht löschen darf, etwa der, den ein Zurückholen gleich schreibt. */
   protect?: readonly string[];
-  /** `false`: nur sichern, nichts überführen und nichts ausdünnen (die Sicherung vor einem Zurückholen darf nichts löschen). */
-  thin?: boolean;
+  /** `false`: nur sichern, nichts überführen und nichts ausdünnen (die Sicherung vor einem Zurückholen darf nichts löschen).
+   *  `"own"`: Staffelung und Anzahl gelten nur für die Stände dieser Datei, Alter und Gesamtdeckel für alle. Für Apps, in denen eine Datei auf den gesicherten Stand einer anderen verweist: den dünnte sonst eine Sicherung ganz woanders aus. */
+  thin?: boolean | "own";
 }
 
 /** Was gesichert wird: der Text (`content`, `adapter.write`) oder die Bytes (`data`, `adapter.writeBinary`), nie beides. */
@@ -398,15 +399,15 @@ export async function snapshotFile(
     const future = new Map<string, Stand[]>();
     for (const [group, stands] of groups) {
       const isOwn = fold(group) === fold(ownGroup);
-      const sel = selectGfsRetention(stands.map((s) => ({ name: s.name, time: s.time })), ownTime, {
+      const alone = o.thin === "own" && !isOwn;
+      const sel = alone ? null : selectGfsRetention(stands.map((s) => ({ name: s.name, time: s.time })), ownTime, {
         policy: o.policy, calendar: o.calendar, protect: [...(isOwn ? [ownName] : []), ...stands.filter((s) => protectedPaths.has(nfc(s.path))).map((s) => s.name)],
       });
-      const dropByStaffel = new Set(sel.drop);
       const byName = new Map(stands.map((s) => [s.name, s]));
-      for (const name of dropByStaffel) { const s = byName.get(name); if (s) doomed.add(s.path); }
+      for (const name of new Set(sel?.drop)) { const s = byName.get(name); if (s) doomed.add(s.path); }
       const survivors: Stand[] = [];
       const later: Stand[] = [];
-      for (const k of sel.keep) {
+      for (const k of sel?.keep ?? stands.map((s) => ({ name: s.name, bucket: s.time > ownTime ? "future" : "kept" }))) {
         const s = byName.get(k.name);
         if (!s) continue;
         if (k.bucket === "future") later.push(s); else survivors.push(s);
@@ -419,7 +420,7 @@ export async function snapshotFile(
       }
       // Stufe 3: Anzahl, die ältesten zuerst. Der eben geschriebene Stand zählt mit, fällt aber nie (er bleibt in `rest`, damit der Deckel ihn mitzählt).
       young.sort((a, b) => a.time - b.time || (a.name < b.name ? -1 : 1));
-      let over = young.length - maxPerFile;
+      let over = alone ? 0 : young.length - maxPerFile;
       const rest: Stand[] = [];
       for (const s of young) {
         if (over > 0 && !isHeld(s.path)) { doomed.add(s.path); over--; } else rest.push(s);

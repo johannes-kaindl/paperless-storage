@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/obsidian/run-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/obsidian/run-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: obsidian-transmute `src/obsidian/snapshot-io.ts:21` (`writeSnapshot`, `finalizeSnapshot`, `restoreSnapshot`, `rotateSnapshots`; bestes Exemplar), settings-assistant
 // `src/obsidian/snapshots.ts:34` (`beginSnapshot` mit `existed`, `pruneSnapshots` mit `protect`, `freeDirName`), vault-crews `src/obsidian/snapshot-store.ts:19` (`capture` je Schreibvorgang,
 // `captureMove`, `finalize`, GFS mit `keepNewest`). Divergenz-Lauf 2026-11-25, Task „Schnappschuss je Lauf mit Manifest und Rückholen“, gebaut Welle 39 (kw39c). Der reine Teil (Format,
@@ -982,7 +982,7 @@ async function restore(app: App, o: RestoreRunOptions): Promise<RestoreRunResult
     for (const step of steps) {
       for (const a of step.actions) {
         if (a.op !== "move") continue;
-        const bad = await nonUtf8Linkers(app, a.from);
+        const bad = await nonUtf8Linkers(app, a.from, a.to);
         if (bad.length === 0) continue;
         result.failed.push({ path: step.path, message: say(linkerRefusal(a.from, bad), "not moved back: a note that links to it is not UTF-8 text") });
         (result.linkerBlocked ??= []).push({ path: step.path, linkers: bad });
@@ -1044,7 +1044,7 @@ async function restore(app: App, o: RestoreRunOptions): Promise<RestoreRunResult
           if (a.op === "move") {
             // `renameFile` liest jede Notiz mit Verweis auf die Datei als UTF-8 und schreibt sie beim Nachziehen neu; eine Nicht-UTF-8-Notiz verlöre dabei ihre Bytes (gemessen an 1.15.1).
             // Gesichert ist sie nicht (nur Text ist es), also wird gar nicht erst verschoben: der Eintrag steht in `failed`, mit den Pfaden.
-            const bad = await nonUtf8Linkers(app, a.from);
+            const bad = await nonUtf8Linkers(app, a.from, a.to);
             if (bad.length > 0) throw refuse(linkerRefusal(a.from, bad), "not moved back: a note that links to it is not UTF-8 text");
             await still(a.from);
             await still(a.to);

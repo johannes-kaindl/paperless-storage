@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/obsidian/guarded-write.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/obsidian/guarded-write.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Eine bestehende Notiz überschreiben: erst den heutigen Stand sichern (Kit `file-snapshot`), dann nur über GENAU dem gesicherten Text schreiben (Kit `swapConfirmed`, also Editor, wenn offen, sonst `vault.process`).
 // Scheitert die Sicherung, wird nicht geschrieben. Herkunft: App `image-to-markdown` `obsidian/guarded-write.ts` (gehoben Welle 48, E20). Unterschied zur Vorlage, mit Grund: Ergebnisse sind Werte statt
 // geworfener, übersetzter Fehler (Kit-Konvention; der Text gehört dem Aufrufer). Die Migration über viele Notizen als EIN Lauf (`run-snapshot`) bleibt in der App: ihre Datenform ist app-eigen.
@@ -42,10 +42,12 @@ async function currentText(app: App, path: string): Promise<{ text: string } | G
 /** Nichts zu ändern. Trägt nur der offene Editor den Text (das Sichern des letzten Versuchs ist gescheitert), wird jetzt gesichert, und gelingt das nicht, ist es kein Erfolg. */
 const unchanged = async (app: App, path: string, text: string): Promise<GuardedWriteResult> =>
   ((await isOnDisk(obsidianWritePorts(app), path, text)) ? { ok: true, changed: false } : fail("write-failed", new NoteNotSavedError(path).message));
+/** Wohin geschrieben wird. `thin: "own"`: die Sicherung dünnt nur die Stände dieser Notiz aus (`file-snapshot`). */
+interface GuardedTarget { pluginId: string; path: string; thin?: "own" }
 
 /** Sichert `current` und tauscht ihn gegen `next`. `changed: false`: die Notiz trägt inzwischen etwas anderes. */
-async function secureAndSwap(app: App, pluginId: string, path: string, current: string, next: string): Promise<GuardedWriteResult> {
-  const saved = await snapshotFile(app, { pluginId, path, content: current });
+async function secureAndSwap(app: App, { pluginId, path, thin }: GuardedTarget, current: string, next: string): Promise<GuardedWriteResult> {
+  const saved = await snapshotFile(app, { pluginId, path, content: current, ...(thin === undefined ? {} : { thin }) });
   if (!saved.ok) return fail("no-stand", saved.message);
   const r = await swapConfirmed(obsidianWritePorts(app), path, current, next);
   if (r.kind === "error") return fail(r.reason === "busy" ? "busy" : "write-failed", errorMessage(r.error));
@@ -54,22 +56,22 @@ async function secureAndSwap(app: App, pluginId: string, path: string, current: 
 }
 
 /** Ersetzt die Notiz durch `next`, wenn sie noch `expected` enthält (verglichen ohne BOM, `\r\n` als `\n`); sonst wird nichts geschrieben. */
-export async function replaceNoteGuarded(app: App, o: { pluginId: string; path: string; next: string; expected: string }): Promise<GuardedWriteResult> {
+export async function replaceNoteGuarded(app: App, o: GuardedTarget & { next: string; expected: string }): Promise<GuardedWriteResult> {
   const now = await currentText(app, o.path);
   if (!("text" in now)) return now;
   if (!sameNoteText(now.text, o.expected)) return fail("changed", `the note changed: ${o.path}`);
   if (sameNoteText(now.text, o.next)) return await unchanged(app, o.path, now.text);
-  return await secureAndSwap(app, o.pluginId, o.path, now.text, o.next);
+  return await secureAndSwap(app, o, now.text, o.next);
 }
 
 /** Wendet `edit` auf den heutigen Text an und versucht es bei einer Änderung dazwischen neu; für Änderungen, die sich auf jedem Stand wiederholen lassen. `edit` muss rein sein. */
-export async function editNoteGuarded(app: App, o: { pluginId: string; path: string; edit: (current: string) => string }): Promise<GuardedWriteResult> {
+export async function editNoteGuarded(app: App, o: GuardedTarget & { edit: (current: string) => string }): Promise<GuardedWriteResult> {
   let last: GuardedWriteResult = fail("changed", `the note changed: ${o.path}`);
   for (let tries = 0; tries < EDIT_TRIES; tries++) {
     const now = await currentText(app, o.path);
     if (!("text" in now)) return now;
     const next = o.edit(now.text);
-    last = next === now.text ? await unchanged(app, o.path, now.text) : await secureAndSwap(app, o.pluginId, o.path, now.text, next);
+    last = next === now.text ? await unchanged(app, o.path, now.text) : await secureAndSwap(app, o, now.text, next);
     if (last.ok || last.reason !== "changed") return last;
   }
   return last;
