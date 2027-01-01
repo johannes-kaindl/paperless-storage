@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The record of saved API tokens on each device is now kept up to date per entry. In some cases you are asked to enter one again.
+
 ## [0.13.0] — 2026-12-30
 
 **Update all devices that share a vault.** A device with an earlier version handles the token the old way.
