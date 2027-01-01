@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.13.1] — 2027-01-01
+
 ### Changed
 
 - The record of saved API tokens on each device is now kept up to date per entry. In some cases you are asked to enter one again.
